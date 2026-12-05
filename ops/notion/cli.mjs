@@ -36,7 +36,8 @@ const HELP = `노션 입출력 CLI
   minutes sync <저장소 경로.md>      회의록 사본 동기화
 
 일반
-  query <review|reports|decisions|oplog|roadmap|minutes|docs> [--filter JSON] [--limit N]
+  query <review|reports|decisions|oplog|roadmap|minutes|docs> [--filter JSON] [--sorts JSON] [--limit N]
+        예: query oplog --sorts '[{"property":"시각","direction":"descending"}]' --limit 50
 
 환경변수
   NOTION_VERSION (기본 2026-12-01), NOTION_TOKEN (Actions 전용. 클라우드 세션은 네트워크 시크릿이 헤더를 붙인다)
@@ -148,8 +149,9 @@ export async function run(argv, { client = new NotionClient(), out = (x) => cons
     case 'query': {
       const key = sub;
       const filter = flags.filter ? JSON.parse(flags.filter) : undefined;
+      const sorts = flags.sorts ? JSON.parse(flags.sorts) : undefined;
       const limit = flags.limit ? Number(flags.limit) : undefined;
-      return out(await ops.query(client, requireIds(), key, { filter, limit }));
+      return out(await ops.query(client, requireIds(), key, { filter, sorts, limit }));
     }
   }
   throw new Error(`알 수 없는 명령: ${argv.join(' ')}\n\n${HELP}`);
