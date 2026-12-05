@@ -1,0 +1,45 @@
+name: auto-merge
+
+# C등급 PR만 자동 머지한다. 조건은 scripts/automerge.mjs (기준 브랜치 버전)가 판단한다.
+# 머지 자체는 GitHub 자동 머지 기능이 필수 검사(ci, grade-guard) 통과를 기다린 뒤 한다.
+# 저장소 설정에서 "Allow auto-merge"가 켜져 있어야 한다.
+
+on:
+  pull_request_target:
+    types: [labeled, synchronize, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    if: github.event_name == 'pull_request_target' || (github.event.issue.pull_request && startsWith(github.event.comment.body, 'REVIEW:'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 기준 브랜치 체크아웃 (PR 코드 아님)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 판단
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/automerge.mjs ${{ github.event.pull_request.number || github.event.issue.number }}
+      - name: 자동 머지 켜기
+        if: steps.decide.outputs.merge == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --auto

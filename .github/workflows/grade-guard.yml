@@ -1,0 +1,32 @@
+name: grade-guard
+
+# 바뀐 경로로 필요한 등급을 계산해 PR 라벨과 대조한다.
+# pull_request_target 은 기준 브랜치(main)의 워크플로와 스크립트로 돈다.
+# 그래서 PR이 이 파일이나 scripts/grade.mjs 를 고쳐도 검사를 무력화할 수 없다.
+# 보안: PR 쪽 코드는 체크아웃하지도 실행하지도 않는다. API로 파일 목록과 라벨만 읽는다.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  grade-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 기준 브랜치 체크아웃 (PR 코드 아님)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 등급 검사
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/grade.mjs --pr ${{ github.event.pull_request.number }}
