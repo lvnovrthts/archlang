@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[예시] 보고서 파이프라인 시험: 한 실의 평면과 단면</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); }
+  main { max-width: 760px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-12); }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-8); }
+  .meta a { color: var(--text-secondary); }
+  section { margin: 0 0 var(--space-12); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-6); }
+  ul, ol { margin: 0; padding-left: var(--space-6); }
+  li + li { margin-top: var(--space-2); }
+  p { margin: 0 0 var(--space-4); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  th { font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+  td.id { color: var(--text-muted); white-space: nowrap; }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-4); font-size: var(--fs-small); color: var(--text-secondary); }
+  figure { margin: 0 0 var(--space-8); }
+  figure svg { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); margin-top: var(--space-2); }
+  .fig-label { font: 400 16px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 14px var(--font-sans); fill: var(--text-muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin: 0 0 var(--space-4); }
+  .sources li { font-size: var(--fs-small); color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); }
+</style>
+</head>
+<body>
+<main>
+<h1>[예시] 보고서 파이프라인 시험: 한 실의 평면과 단면</h1>
+<p class="meta">2026-12-05 · research · R-2026-12-05-pipeline-sample</p>
+
+<section><h2>요약</h2><div class="card"><ul><li>이 보고서는 리서치 결론이 아니라 보고서 생성 파이프라인을 시험하는 예시다.</li><li>같은 실을 평면과 단면으로 그려, 도형의 역할(role)마다 선 종류가 달라지는지 확인한다.</li><li>모든 도판은 data.json 의 실제 좌표(m)에서 생성됐다.</li><li>주장 4개 중 2개는 내부 문서로 확인했고, 2개는 추정이라 별도 이슈에서 검증한다.</li></ul></div></section>
+<section><h2>질문</h2><ol><li>data.json 하나로 평면과 단면 도판을 일관된 선 위계로 그릴 수 있는가?</li><li>주장표의 등급 표시가 읽는 사람에게 충분히 구분되는가?</li></ol></section>
+<section><h2>방법과 자료</h2><p>가상의 6.0 × 4.0m 실(벽 두께 0.2m, 층고 3.0m)을 정의하고, 저장소의 보고서 템플릿이 정한 role 체계로 평면과 단면 도형을 직접 입력했다. 일반 제도 관례에 관한 주장은 작성자 지식에 기댔으므로 추정으로 표시했다.</p></section>
+<section><h2>사실</h2>
+<div class="tally"><span class="badge g-원문확인">원문확인 2</span><span class="badge g-2차자료">2차자료 0</span><span class="badge g-추정">추정 2</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th><th>검증</th></tr></thead>
+<tbody>
+<tr><td class="id">C1</td><td>보고서 도판은 data.json 의 좌표에서 스크립트로 생성하며 손으로 그리지 않는다.</td><td><a href="#src-S1">S1</a></td><td>생성과 검사 절</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C2</td><td>절단된 요소는 굵은 실선과 채움, 너머의 요소는 가는 실선, 가려진 요소는 점선으로 그린다.</td><td><a href="#src-S1">S1</a></td><td>도형의 role 표</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C3</td><td>건축 평면도는 보통 바닥에서 일정 높이(대략 1~1.5m)를 수평으로 자른 단면으로 그린다.</td><td><a href="#src-S2">S2</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C4</td><td>IFC에서 개구부는 벽에 구멍을 내는 요소로 따로 있고, 문과 창은 그 구멍을 채우는 요소로 다뤄진다.</td><td><a href="#src-S2">S2</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>해석</h2><ul><li>도면 표현을 요소의 속성이 아니라 (요소 × 뷰 × 절단 여부)의 규칙으로 두면, 같은 요소 데이터에서 평면과 단면을 규칙만으로 생성할 수 있다.</li><li>개구부가 요소인지 관계인지는 C4 검증 결과에 따라 정한다. 이 예시에서는 벽을 문 폭만큼 나눈 두 조각으로 그렸는데, 이는 &quot;관계&quot; 쪽 표현에 가깝다.</li></ul></section>
+<section><h2>도판</h2>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" /></svg>숨은선</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+<figure id="F1">
+  <svg viewBox="0 0 640 476" role="img" aria-label="한 실의 평면: 절단된 벽, 문, 창, 너머의 카운터, 위쪽 보(숨은선), 구조 축" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="73.33,402.22 566.67,402.22 566.67,73.33 73.33,73.33" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 실 6.0 × 4.0</title></polygon>
+    <polygon points="517.33,336.44 566.67,336.44 566.67,172 517.33,172" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 카운터</title></polygon>
+    <polyline points="73.33,237.78 566.67,237.78" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선: 보(위)</title></polyline>
+    <polyline points="262.44,67.58 426.89,67.58" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="262.44,62.64 426.89,62.64" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부: 창</title></polyline>
+    <polyline points="139.11,402.22 139.11,328.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="139.11,328.22 148.73,328.88 158.27,330.77 167.4,333.9 176.11,338.17 184.17,343.52 191.4,349.93 197.82,357.16 203.16,365.22 207.44,373.94 210.56,383.06 212.45,392.6 213.11,402.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부: 문</title></polyline>
+    <polygon points="56.89,418.67 139.11,418.67 139.11,402.22 56.89,402.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="213.11,418.67 583.11,418.67 583.11,402.22 213.11,402.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="56.89,73.33 262.44,73.33 262.44,56.89 56.89,56.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="426.89,73.33 583.11,73.33 583.11,56.89 426.89,56.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="56.89,402.22 73.33,402.22 73.33,73.33 56.89,73.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="566.67,402.22 583.11,402.22 583.11,73.33 566.67,73.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="65.11,443.33 65.11,32.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="574.89,443.33 574.89,32.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="32.22,410.44 607.78,410.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="32.22,65.11 607.78,65.11" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="320" y="320" text-anchor="middle" dominant-baseline="central" class="fig-label">실 6.0 × 4.0</text>
+    <text x="344.67" y="38.8" text-anchor="middle" dominant-baseline="central" class="fig-label">창</text>
+    <text x="217.22" y="336.44" text-anchor="middle" dominant-baseline="central" class="fig-label">문</text>
+    <text x="542" y="254.22" text-anchor="middle" dominant-baseline="central" class="fig-label">카운터</text>
+    <text x="172" y="217.22" text-anchor="middle" dominant-baseline="central" class="fig-label">보(위)</text>
+    <g class="fig-scale"><line x1="24" y1="468" x2="106.22" y2="468" /><text x="112.22" y="468" dominant-baseline="central">1m</text></g>
+  </svg>
+  <figcaption>F1. 한 실의 평면: 절단된 벽, 문, 창, 너머의 카운터, 위쪽 보(숨은선), 구조 축 (평면, 7.2×5.2m)</figcaption>
+</figure>
+<figure id="F2">
+  <svg viewBox="0 0 640 481" role="img" aria-label="같은 실의 남북 단면: 절단된 바닥·천장 슬래브, 벽, 보와 창, 너머의 동쪽 벽면과 카운터" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="92.31,411.08 547.69,411.08 547.69,92.31 92.31,92.31" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="183.38,411.08 411.08,411.08 411.08,308.62 183.38,308.62" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 카운터(너머)</title></polygon>
+    <polyline points="555.66,308.62 555.66,149.23" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="562.49,308.62 562.49,149.23" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="46.77,433.85 593.23,433.85 593.23,411.08 46.77,411.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 바닥 슬래브</title></polygon>
+    <polygon points="46.77,92.31 593.23,92.31 593.23,69.54 46.77,69.54" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 천장 슬래브</title></polygon>
+    <polygon points="69.54,411.08 92.31,411.08 92.31,92.31 69.54,92.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="547.69,411.08 570.46,411.08 570.46,308.62 547.69,308.62" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="547.69,149.23 570.46,149.23 570.46,92.31 547.69,92.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="302.92,149.23 337.08,149.23 337.08,92.31 302.92,92.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 보</title></polygon>
+    <polyline points="80.92,456.62 80.92,35.38" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="559.08,456.62 559.08,35.38" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="143.54" y="386.03" text-anchor="middle" dominant-baseline="central" class="fig-label">바닥 슬래브</text>
+    <text x="422.46" y="117.35" text-anchor="middle" dominant-baseline="central" class="fig-label">천장 슬래브</text>
+    <text x="320" y="174.28" text-anchor="middle" dominant-baseline="central" class="fig-label">보</text>
+    <text x="297.23" y="359.85" text-anchor="middle" dominant-baseline="central" class="fig-label">카운터(너머)</text>
+    <g class="fig-scale"><line x1="24" y1="473" x2="137.85" y2="473" /><text x="143.85" y="473" dominant-baseline="central">1m</text></g>
+  </svg>
+  <figcaption>F2. 같은 실의 남북 단면: 절단된 바닥·천장 슬래브, 벽, 보와 창, 너머의 동쪽 벽면과 카운터 (단면, 5.2×3.8m)</figcaption>
+</figure>
+</section>
+<section><h2>한계</h2><ul><li>가상의 실이며 실제 사례가 아니다.</li><li>선 굵기는 화면용 값이고 제도 표준의 굵기 등급과 아직 맞추지 않았다.</li><li>C3, C4는 추정이다.</li></ul></section>
+<section><h2>다음 질문</h2><ul><li>제도 표준의 선 종류·굵기 위계 확인 (시드 이슈: 도면 표현 규칙)</li><li>IFC의 개구부·문·창 관계 원문 확인 (시드 이슈: IFC 물리 요소)</li></ul></section>
+<section><h2>출처</h2><ol class="sources"><li id="src-S1">S1. docs/templates/research-report.md (보고서 템플릿) · 내부 문서</li><li id="src-S2">S2. 작성자의 일반 지식 (검증 필요) · 추정</li></ol></section>
+<footer>이 페이지는 data.json 에서 생성됐다. 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
