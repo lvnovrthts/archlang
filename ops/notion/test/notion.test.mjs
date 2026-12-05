@@ -285,3 +285,11 @@ test('resolveDate: today, yesterday, 형식 검사', () => {
   assert.equal(ops.resolveDate('yesterday', now), '2026-12-05');
   assert.throws(() => ops.resolveDate('12/5'));
 });
+
+test('query: 이미 인코딩된 속성 ID를 두 번 인코딩하지 않는다', async () => {
+  const { fake, client, ids } = await bootstrap();
+  ids.databases.review.props['상태'] = '%40Ztx';
+  await ops.query(client, ids, 'review');
+  const call = fake.calls.filter((c) => c.path.endsWith('/query')).at(-1);
+  assert.ok(call.query.getAll('filter_properties').includes('@Ztx'));
+});

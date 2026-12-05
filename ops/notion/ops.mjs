@@ -43,7 +43,15 @@ function db(ids, key) {
 
 export async function query(client, ids, key, { filter, sorts, limit } = {}) {
   const d = db(ids, key);
-  const filterProperties = d.props ? Object.values(d.props) : undefined;
+  // 노션의 속성 ID는 이미 URL 인코딩된 문자열(예: "%40Ztx")로 온다. 쿼리 문자열을 만들 때 다시 인코딩되므로 먼저 풀어 둔다.
+  const decode = (s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  };
+  const filterProperties = d.props ? Object.values(d.props).map(decode) : undefined;
   const pages = await client.queryDataSource(
     d.data_source_id,
     { ...(filter ? { filter } : {}), ...(sorts ? { sorts } : {}) },

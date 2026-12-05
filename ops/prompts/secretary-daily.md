@@ -22,6 +22,8 @@
    `node ops/notion/cli.mjs report create 일일 /tmp/daily.md --result <정상|일부실패|실패>`.
 6. 사본 동기화: 지난 24시간에 머지된 `docs/prd/`, `docs/spec/` 파일은 `doc sync`, `meetings/` 파일은 `minutes sync`.
 7. 에스컬레이션 기준(`ops/handbook.md` 9절)에 해당하면 보고 맨 위에 `[긴급]` 을 붙인다.
+8. 보고를 올린 뒤 시간이 남으면 `dept:secretary` + `st:ready` 이슈 1개를 처리한다(로드맵 등록, 책임자의 [질문]에 답하기 등).
+   질문에 대한 답은 다음 날 일일 보고의 "메모" 절에도 한 줄로 남긴다.
 
 ## 성공 기준
 - 노션 보고 DB에 '일일' 1건, 템플릿의 7개 절이 모두 있다.
