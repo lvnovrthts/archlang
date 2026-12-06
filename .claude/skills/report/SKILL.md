@@ -30,7 +30,7 @@ HTML을 손으로 쓰거나 고치지 않는다. 형식 전체는 `docs/template
    node scripts/report/check-report.mjs research/reports/<폴더>
    npm run build   # 사이트 목록에 들어가는지 확인
    ```
-7. 요약은 5줄 이하. 노션에는 비서실이 요약과 링크만 옮긴다.
+7. 요약은 5줄 이하. 저녁 회의의 현황 보고가 PR과 미리보기 링크로 이 보고서를 보여준다.
 
 ## 요소 정의서, 유형 카드
 

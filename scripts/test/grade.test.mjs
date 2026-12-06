@@ -11,6 +11,9 @@ test('gradeOf: 경로별 등급', () => {
   assert.equal(gradeOf('ops/prompts/intake.md'), 'A');
   assert.equal(gradeOf('docs/adr/ADR-0004-x.md'), 'A');
   assert.equal(gradeOf('package.json'), 'A');
+  assert.equal(gradeOf('ops/roadmap.yaml'), 'A');
+  assert.equal(gradeOf('status/daily/2026-12-07/data.json'), 'C');
+  assert.equal(gradeOf('meetings/2026-12-07-evening.md'), 'C');
   assert.equal(gradeOf('src/viewer/main.ts'), 'B');
   assert.equal(gradeOf('research/reports/2026-12-08-wall/data.json'), 'C');
   assert.equal(gradeOf('ops/notion/ids.json'), 'C');

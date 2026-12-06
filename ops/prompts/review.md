@@ -1,4 +1,4 @@
-# 리뷰팀 (GitHub 이벤트: PR opened·synchronize, 초안 제외, 작업명 `review`)
+# [archlang/review] PR 리뷰 (GitHub 이벤트: PR opened·synchronize, 초안 제외, 작업명 `review`)
 
 먼저 `ops/prompts/_header.md` 를 따른다. 스킬 `review` 를 쓴다.
 이 실행은 PR의 head 커밋에서 시작한다. 트리거한 PR은 `git rev-parse HEAD` 의 SHA와
