@@ -17,6 +17,7 @@ export const LABELS = [
   ['st:review', '5319e7', 'PR 리뷰 중'],
   ['st:decision', 'd93f0b', '결정 대기'],
   ['st:blocked', '000000', '막힘'],
+  ['eval:redo', 'd93f0b', '저녁 회의 평가: 다시 (고치면 뗀다)'],
   ['P0', 'b60205', '장애'],
   ['P1', 'd93f0b', '이번 주'],
   ['P2', 'fbca04', '이번 달'],

@@ -14,9 +14,9 @@ import { reportDirs, REPO_ROOT } from './report/reports.mjs';
 import { esc, TOKENS as tokens } from './report/lib.mjs';
 import { statusDirs } from './status/build.mjs';
 import { parseYaml } from './status/yaml.mjs';
-import { isoWeek } from './status/metrics.mjs';
+import { isoWeek, addDays } from './status/metrics.mjs';
 import { frontMatter } from './site/markdown.mjs';
-import { planPage, meetingsIndex, meetingPage, meetingInfo, elementsIndex, elementPage, shell } from './site/pages.mjs';
+import { planPage, meetingsIndex, meetingPage, meetingInfo, elementsIndex, elementPage, shell, parseSchedule } from './site/pages.mjs';
 
 const DIST = join(REPO_ROOT, 'dist');
 rmSync(DIST, { recursive: true, force: true });
@@ -47,8 +47,10 @@ for (const k of ['daily', 'weekly']) statuses[k].sort((a, b) => (a.date < b.date
 // ---- 계획 ----
 const roadmap = parseYaml(readFileSync(join(REPO_ROOT, 'ops', 'roadmap.yaml'), 'utf8'));
 let snapshot = null;
+const snapshots = [];
 for (const s of statusDirs()) {
   const d = JSON.parse(readFileSync(join(s.dir, 'data.json'), 'utf8'));
+  snapshots.push(d);
   if (!snapshot || d.generated_at > snapshot.generated_at) snapshot = d;
 }
 const readMd = (dir) =>
@@ -75,11 +77,23 @@ for (const [k, m] of meetings.entries()) {
   const info = infos[k];
   const pos = order.findIndex((x) => x.slug === info.slug);
   const statusHref =
-    info.kind === 'weekly'
-      ? statuses.weekly.find((x) => x.date === isoWeek(info.date).id)?.href
-      : statuses.daily.find((x) => x.date === info.date)?.href;
+    (info.kind === 'weekly' && statuses.weekly.find((x) => x.date === isoWeek(info.date).id)?.href) ||
+    statuses.daily.find((x) => x.date === info.date)?.href;
+  // 다음 실행: 회의 다음 날부터 처음으로 카드가 있는 날 (같은 주 또는 다음 주 스프린트)
+  let upcoming = null;
+  if (info.date) {
+    const snap = snapshots.find((x) => x.today === info.date) || snapshot;
+    for (let k = 1; k <= 7 && !upcoming; k++) {
+      const d = addDays(info.date, k);
+      const sid = isoWeek(d).id;
+      const sp = sprints.find((x) => x.id === sid);
+      const rows = sp ? parseSchedule(sp.body, sid) : [];
+      const dayRows = rows.filter((r) => r.day === d);
+      if (dayRows.length) upcoming = { day: d, rows: dayRows, weekRows: rows.filter((r) => r.day >= d), issues: snap?.issues || [], sprintId: sid, asOf: snap ? `${snap.generated_at.slice(0, 16).replace('T', ' ')} 현황 보고` : '' };
+    }
+  }
   mkdirSync(join(DIST, 'meetings', info.slug), { recursive: true });
-  writeFileSync(join(DIST, 'meetings', info.slug, 'index.html'), meetingPage(m, { statusHref, prev: order[pos - 1], next: order[pos + 1] }));
+  writeFileSync(join(DIST, 'meetings', info.slug, 'index.html'), meetingPage(m, { statusHref, prev: order[pos - 1], next: order[pos + 1], upcoming }));
 }
 // ---- 요소 정의서 ----
 const elements = readMd(join(REPO_ROOT, 'research', 'elements'));

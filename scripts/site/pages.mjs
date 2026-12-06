@@ -81,6 +81,34 @@ const EXTRA_CSS = `<style>
   .doc blockquote { margin: 0; padding-left: var(--space-4); border-left: 3px solid var(--border-strong); color: var(--text-secondary); }
   .doc table { margin: var(--space-3) 0; }
   @media (max-width: 600px) { .doc { padding: var(--space-4); } }
+  .board { display: grid; gap: var(--space-4); }
+  .bday { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); }
+  .bday.is-today { border-color: var(--text); }
+  .bday h3 { font-size: var(--fs-body); font-weight: 500; margin: 0 0 var(--space-2); }
+  .bslot { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+  .bslot:first-of-type { border-top: none; }
+  .btime { font-size: var(--fs-small); color: var(--text-secondary); font-variant-numeric: tabular-nums; padding-top: var(--space-2); }
+  .bcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); }
+  .bcard { display: flex; flex-direction: column; gap: var(--space-1); text-decoration: none; color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-2) var(--space-3); background: var(--bg); min-height: 44px; }
+  .bhead { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-small); }
+  .bhead b { font-weight: 500; }
+  .bst { font-size: var(--fs-caption); color: var(--text-secondary); white-space: nowrap; }
+  .btitle { font-size: var(--fs-small); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .bdeps { font-size: var(--fs-caption); color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .dep { border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; }
+  .dep.ok { color: var(--success); border-color: var(--success-border); background: var(--success-bg); }
+  .s-ready { border-left-color: var(--border-strong); }
+  .s-doing { border-left-color: var(--series-1); }
+  .s-review { border-left-color: var(--warning); }
+  .s-decision, .s-blocked { border-left-color: var(--danger); }
+  .s-done { border-left-color: var(--success); }
+  .s-done .btitle { color: var(--text-muted); }
+  .s-redo { border-left-color: var(--danger); }
+  .bcard.s-review .bst { color: var(--warning); } .bcard.s-redo .bst, .bcard.s-blocked .bst { color: var(--danger); } .bcard.s-done .bst { color: var(--success); } .bcard.s-doing .bst { color: var(--series-1); }
+  .blegend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-secondary); margin: var(--space-2) 0 0; }
+  .blegend span { border-left-width: 4px; border-left-style: solid; padding-left: 6px; }
+  .next { margin: 0 0 var(--space-8); }
+  .next h2 { margin-bottom: var(--space-2); }
 </style>`;
 
 function shell({ title, here, body, tip = false }) {
@@ -113,6 +141,73 @@ const issueTable = (list) =>
     : '<p class="empty">이슈 없음</p>';
 const byPrio = (a, b) => (prio(a) || 'P9').localeCompare(prio(b) || 'P9') || a.number - b.number;
 
+
+// ---- 스케줄 보드: 스프린트 파일의 스케줄표를 날 × 실행 칸 × 카드로 그린다 ----
+// 스케줄표(ops/sprints/<주차>.md 의 <!-- schedule:start --> 구역) 한 줄: | 월 12/7 | 02:07 | 리서치 | #4 제목 | #1, #2 |
+export function parseSchedule(text, sprintId) {
+  const range = sprintRange(sprintId);
+  const src = String(text || '');
+  const a = src.indexOf('<!-- schedule:start -->');
+  const b = src.indexOf('<!-- schedule:end -->');
+  if (!range || a < 0 || b < a) return [];
+  const rows = [];
+  for (const line of src.slice(a, b).split('\n')) {
+    const m = line.match(/^\|\s*\S+\s+(\d{1,2})\/(\d{1,2})\s*\|\s*(\d{2}:\d{2})\s*\|\s*([^|]+?)\s*\|\s*#(\d+)\s+([^|]*?)\s*\|\s*([^|]*?)\s*\|\s*$/);
+    if (!m) continue;
+    const mm = String(m[1]).padStart(2, '0');
+    const dd = String(m[2]).padStart(2, '0');
+    // 주가 해를 넘을 수 있으므로 스프린트 범위 안의 날짜를 고른다
+    const day = [range.start.slice(0, 4), range.end.slice(0, 4)].map((y) => `${y}-${mm}-${dd}`).find((d) => d >= range.start && d <= range.end);
+    if (!day) continue;
+    rows.push({ day, time: m[3], dept: m[4], number: Number(m[5]), title: m[6], deps: [...m[7].matchAll(/#(\d+)/g)].map((x) => Number(x[1])) });
+  }
+  return rows;
+}
+
+// 카드 상태: 이슈 라벨과 상태에서. eval:redo 라벨은 저녁 회의의 "다시" 평가.
+export function cardState(issue) {
+  if (!issue) return { key: 'unknown', label: '알 수 없음' };
+  const has = (l) => issue.labels.includes(l);
+  if (issue.state === 'closed') return { key: 'done', label: '완료' };
+  if (has('eval:redo')) return { key: 'redo', label: '다시' };
+  if (has('st:review')) return { key: 'review', label: '평가 대기' };
+  if (has('st:doing')) return { key: 'doing', label: '진행 중' };
+  if (has('st:decision')) return { key: 'decision', label: '결정 대기' };
+  if (has('st:blocked')) return { key: 'blocked', label: '막힘' };
+  return { key: 'ready', label: '대기' };
+}
+
+export function scheduleBoard(rows, issues = [], { days = null, today = null } = {}) {
+  const byNum = new Map(issues.map((i) => [i.number, i]));
+  const list = days ? rows.filter((r) => days.includes(r.day)) : rows;
+  if (!list.length) return '<p class="empty">배정된 카드가 없다.</p>';
+  const dayKeys = [...new Set(list.map((r) => r.day))].sort();
+  const card = (r) => {
+    const i = byNum.get(r.number);
+    const st = cardState(i);
+    const title = (i ? i.title : r.title).replace(/^\[[\w-]+\]\s*/, '');
+    const deps = r.deps
+      .map((d) => {
+        const done = byNum.get(d)?.state === 'closed';
+        return `<span class="dep${done ? ' ok' : ''}">${done ? '✓ ' : ''}#${d}</span>`;
+      })
+      .join('');
+    const href = i?.url || '';
+    return `<a class="bcard s-${st.key}"${href ? ` href="${esc(href)}"` : ''}>
+<span class="bhead"><b>#${r.number}</b><span class="bst">${esc(st.label)}</span></span>
+<span class="btitle">${esc(title)}</span>
+${deps ? `<span class="bdeps">선행 ${deps}</span>` : ''}</a>`;
+  };
+  return `<div class="board">${dayKeys
+    .map((d) => {
+      const times = [...new Set(list.filter((r) => r.day === d).map((r) => r.time))].sort();
+      return `<div class="bday${today && d === today ? ' is-today' : ''}"><h3>${wd(d)} ${md(d)}${today && d === today ? ' <span class="pill now">오늘</span>' : ''}</h3>
+${times.map((t) => `<div class="bslot"><span class="btime">${esc(t)}</span><div class="bcards">${list.filter((r) => r.day === d && r.time === t).map(card).join('')}</div></div>`).join('')}</div>`;
+    })
+    .join('')}</div>
+<p class="blegend"><span class="s-ready">대기</span><span class="s-doing">진행 중</span><span class="s-review">평가 대기</span><span class="s-done">완료</span><span class="s-redo">다시</span></p>`;
+}
+
 export function planPage({ roadmap, snapshot, sprints = [], today }) {
   const issues = (snapshot?.issues || []).filter((i) => !i.labels.includes('ops-log'));
   const day = today || snapshot?.today || roadmap.start;
@@ -132,7 +227,10 @@ export function planPage({ roadmap, snapshot, sprints = [], today }) {
     const done = mine.filter((i) => i.state === 'closed').length;
     const file = sprints.find((x) => x.id === s.id);
     const state = s.start <= day && day <= s.end ? '<span class="pill now">이번 주</span>' : s.start > day ? '<span class="pill">예정</span>' : '<span class="pill">지난 주</span>';
-    const goal = file ? `<div class="goal">${markdown(file.body.replace(/^#\s+.*\n/m, '')).html}</div>` : '<p class="empty">계획 메모 없음. 회의에서 <code>ops/sprints/' + esc(s.id) + '.md</code> 를 만든다.</p>';
+    const rows = file ? parseSchedule(file.body, s.id) : [];
+    const goalMd = file ? file.body.replace(/^#\s+.*\n/m, '').replace(/##\s*스케줄표\s*\n<!-- schedule:start -->[\s\S]*?<!-- schedule:end -->\n?/, '') : '';
+    const board = rows.length ? `<h4 style="margin:var(--space-4) 0 var(--space-2);font-weight:500">스케줄</h4>${scheduleBoard(rows, issues, { today: day })}` : '';
+    const goal = file ? `<div class="goal">${markdown(goalMd).html}</div>${board}` : '<p class="empty">계획 메모 없음. 회의에서 <code>ops/sprints/' + esc(s.id) + '.md</code> 를 만든다.</p>';
     return `<div class="card${s.start <= day && day <= s.end ? ' now' : ''}" id="s-${esc(s.id)}"><h3>${esc(s.id)} ${state}</h3>
 <p class="sub">${wd(s.start)} ${md(s.start)} ~ ${wd(s.end)} ${md(s.end)} · 이슈 ${done}/${mine.length} 완료${file?.meta.status ? ` · 계획 ${esc(file.meta.status)}` : ''}</p>
 ${goal}${issueTable(mine)}</div>`;
@@ -187,8 +285,15 @@ export function meetingsIndex(meetings) {
   return shell({ title: 'archlang 회의록', here: '/meetings/', body });
 }
 
-export function meetingPage(m, { statusHref = null, prev = null, next = null } = {}) {
+export function meetingPage(m, { statusHref = null, prev = null, next = null, upcoming = null } = {}) {
   const info = meetingInfo(m);
+  // upcoming: { day, rows, weekRows, issues, sprintId, asOf } — 이 회의 다음 날의 카드
+  const nextBlock = upcoming
+    ? `<section class="next"><h2>다음 실행 <span class="pill">${esc(wd(upcoming.day))} ${esc(md(upcoming.day))}</span></h2>
+<p class="meta" style="margin-bottom:var(--space-3)">${esc(upcoming.sprintId)} 스케줄표 기준${upcoming.asOf ? ` · 카드 상태는 ${esc(upcoming.asOf)} 기준` : ''}</p>
+${scheduleBoard(upcoming.rows, upcoming.issues)}
+${upcoming.weekRows.length > upcoming.rows.length ? `<details><summary>이번 주 전체 보기</summary>${scheduleBoard(upcoming.weekRows, upcoming.issues, { today: upcoming.day })}</details>` : ''}</section>`
+    : '';
   const { html } = markdown(m.body);
   const links = [
     `<span class="pill">${KIND_LABEL[info.kind]}</span>`,
@@ -197,7 +302,7 @@ export function meetingPage(m, { statusHref = null, prev = null, next = null } =
   ].filter(Boolean).join(' · ');
   const pager = [prev ? `<a href="${esc(prev.href)}">← ${esc(prev.title)}</a>` : '', next ? `<a href="${esc(next.href)}">${esc(next.title)} →</a>` : ''].filter(Boolean).join(' · ');
   const body = `<p class="meta">${links}${m.meta.version ? ` · v${esc(m.meta.version)}` : ''}${m.meta.updated ? ` · ${esc(m.meta.updated)}` : ''}</p>
-<article class="doc">${html}</article>
+${nextBlock}<article class="doc">${html}</article>
 ${pager ? `<p class="meta" style="margin-top:var(--space-6)">${pager}</p>` : ''}`;
   return shell({ title: info.title, here: '/meetings/', body });
 }

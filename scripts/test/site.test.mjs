@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { frontMatter, markdown, inline } from '../site/markdown.mjs';
-import { planPage, meetingsIndex, meetingPage, meetingKind, sprintRange, elementsIndex, elementPage } from '../site/pages.mjs';
+import { planPage, meetingsIndex, meetingPage, meetingKind, sprintRange, elementsIndex, elementPage, parseSchedule, cardState, scheduleBoard } from '../site/pages.mjs';
 import { parseYaml } from '../status/yaml.mjs';
 import { fixture } from './status.test.mjs';
 
@@ -86,4 +86,42 @@ test('elementsIndex와 elementPage: 부류별로 나눈다', () => {
   assert.match(idx, /<h2>질서 요소<\/h2><ul class="plain"><li><a href="\/elements\/EL-X-grid\/">격자/);
   assert.match(idx, /<h2>공간 요소<\/h2><p class="empty">/);
   assert.match(elementPage(els[0]), /<code>IfcWall<\/code>/);
+});
+
+const SCHED = `# 스프린트\n\n## 스케줄표\n<!-- schedule:start -->\n| 날 | 시각 | 부서 | 카드 | 선행 |\n|---|---|---|---|---|\n| 월 12/7 | 02:07 | 리서치 | #4 IFC 확인 | - |\n| 월 12/7 | 02:07 | 리서치 | #5 선 위계 | - |\n| 화 12/8 | 08:07 | 리서치 | #13 명세 1 | #4, #5 |\n<!-- schedule:end -->\n`;
+
+test('parseSchedule: 스케줄표 구역의 줄만 읽는다', () => {
+  const rows = parseSchedule(SCHED, '2026-W50');
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows[2], { day: '2026-12-08', time: '08:07', dept: '리서치', number: 13, title: '명세 1', deps: [4, 5] });
+  // 해를 넘는 주: 2026-W53 은 12/28~1/3
+  const y = parseSchedule('<!-- schedule:start -->\n| 토 1/2 | 02:07 | 리서치 | #9 x | - |\n<!-- schedule:end -->', '2026-W53');
+  assert.equal(y[0]?.day, '2027-01-02');
+});
+
+test('cardState와 scheduleBoard: 상태 색과 선행 배지', () => {
+  const L = (number, state, labels) => ({ number, title: `[research] 카드 ${number}`, state, labels, url: `https://github.com/o/r/issues/${number}` });
+  assert.equal(cardState(L(1, 'closed', [])).key, 'done');
+  assert.equal(cardState(L(1, 'open', ['st:review'])).key, 'review');
+  assert.equal(cardState(L(1, 'open', ['st:review', 'eval:redo'])).key, 'redo');
+  assert.equal(cardState(L(1, 'open', ['st:ready'])).key, 'ready');
+  const issues = [L(4, 'closed', []), L(5, 'open', ['st:doing']), L(13, 'open', ['st:ready'])];
+  const html = scheduleBoard(parseSchedule(SCHED, '2026-W50'), issues, { days: ['2026-12-08'] });
+  assert.match(html, /<h3>화 12\/8<\/h3>/);
+  assert.doesNotMatch(html, /#4<\/b>/);
+  assert.match(html, /class="bcard s-ready" href="https:\/\/github.com\/o\/r\/issues\/13"/);
+  assert.match(html, /<span class="dep ok">✓ #4<\/span><span class="dep">#5<\/span>/);
+});
+
+test('meetingPage: 다음 실행 보드', () => {
+  const rows = parseSchedule(SCHED, '2026-W50');
+  const page = meetingPage({ file: '2026-12-06-planning.md', meta: {}, body: '# 회의록\n' }, { upcoming: { day: '2026-12-07', rows: rows.filter((r) => r.day === '2026-12-07'), weekRows: rows, issues: [], sprintId: '2026-W50', asOf: '' } });
+  assert.match(page, /다음 실행 <span class="pill">월 12\/7<\/span>/);
+  assert.match(page, /이번 주 전체 보기/);
+});
+
+test('planPage: 스프린트 카드에 보드를 그리고 마크다운 표는 숨긴다', () => {
+  const html = planPage({ roadmap, snapshot: null, today: '2026-12-07', sprints: [{ id: '2026-W50', meta: {}, body: SCHED }] });
+  assert.match(html, /class="board"/);
+  assert.doesNotMatch(html, /<th>시각<\/th>/);
 });
