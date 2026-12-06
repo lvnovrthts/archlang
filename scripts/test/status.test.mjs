@@ -54,9 +54,10 @@ test('parseYaml: 로드맵 파일을 읽는다', () => {
 test('parseYaml: 스케줄 파일과 주석, 따옴표, 불리언', () => {
   const s = parseYaml(readFileSync(new URL('../../ops/schedule.yaml', import.meta.url), 'utf8'));
   const research = s.tasks.find((t) => t.name === 'research');
-  assert.equal(research.cron, '7 2 * * *');
+  assert.equal(research.cron, '7 2,10,18 * * *');
   assert.equal(research.enabled, true);
-  assert.deepEqual(runsPerDay(s), { research: 1 });
+  assert.equal(research.parallel, 2);
+  assert.deepEqual(runsPerDay(s), { research: 6 });
 });
 
 test('parseYaml: 형식이 틀리면 행 번호와 함께 실패', () => {

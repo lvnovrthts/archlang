@@ -3,6 +3,7 @@
 //   /                         대시보드 첫 화면: 최신 현황, 계획 요약, 회의록, 주간 보고, 리서치 보고서 목록
 //   /plan/                    로드맵, 마일스톤, 주간 스프린트 계획, 대기 이슈
 //   /meetings/                회의록 목록(일간·주간·주제)과 /meetings/<파일 이름>/ 각 회의록
+//   /elements/                요소 정의서 목록(물리·공간·질서)과 /elements/<파일 이름>/ 각 정의서
 //   /status/daily/<날짜>/      일일 현황 보고
 //   /status/weekly/<주차>/     주간 보고
 //   /reports/<폴더>/           리서치 보고서
@@ -15,7 +16,7 @@ import { statusDirs } from './status/build.mjs';
 import { parseYaml } from './status/yaml.mjs';
 import { isoWeek } from './status/metrics.mjs';
 import { frontMatter } from './site/markdown.mjs';
-import { planPage, meetingsIndex, meetingPage, meetingInfo, shell } from './site/pages.mjs';
+import { planPage, meetingsIndex, meetingPage, meetingInfo, elementsIndex, elementPage, shell } from './site/pages.mjs';
 
 const DIST = join(REPO_ROOT, 'dist');
 rmSync(DIST, { recursive: true, force: true });
@@ -80,6 +81,16 @@ for (const [k, m] of meetings.entries()) {
   mkdirSync(join(DIST, 'meetings', info.slug), { recursive: true });
   writeFileSync(join(DIST, 'meetings', info.slug, 'index.html'), meetingPage(m, { statusHref, prev: order[pos - 1], next: order[pos + 1] }));
 }
+// ---- 요소 정의서 ----
+const elements = readMd(join(REPO_ROOT, 'research', 'elements'));
+mkdirSync(join(DIST, 'elements'), { recursive: true });
+writeFileSync(join(DIST, 'elements', 'index.html'), elementsIndex(elements));
+for (const e of elements) {
+  const slug = e.file.replace(/\.md$/, '');
+  mkdirSync(join(DIST, 'elements', slug), { recursive: true });
+  writeFileSync(join(DIST, 'elements', slug, 'index.html'), elementPage(e));
+}
+
 const meetingList = [...infos]
   .sort((a, b) => (a.slug < b.slug ? 1 : -1))
   .map((m) => ({ href: m.href, title: m.title, meta: `${m.date} · ${{ daily: '일간', weekly: '주간', topic: '주제' }[m.kind]}` }));
@@ -107,8 +118,9 @@ writeFileSync(
 <section><h2>현황</h2>${list(statuses.daily, '아직 현황 보고가 없다.', 7)}</section>
 <section><h2>계획</h2>${list(planItems, '', 3)}</section>
 <section><h2>회의록</h2>${list(meetingList, '아직 회의록이 없다.', 5)}${meetingList.length > 5 ? '<p><a href="/meetings/">전체 보기</a></p>' : ''}</section>
+<section><h2>요소</h2>${list([{ href: '/elements/', title: '요소 정의서', meta: `${elements.length}개 · 엔진의 계약` }], '', 1)}</section>
 <section><h2>주간 보고</h2>${list(statuses.weekly, '아직 주간 보고가 없다.', 5)}</section>
 <section><h2>리서치 보고서</h2>${list(reports, '아직 보고서가 없다.', 50)}</section>`,
   }),
 );
-console.log(`dist/ 생성: 현황 ${statuses.daily.length}, 주간 ${statuses.weekly.length}, 보고서 ${reports.length}, 회의록 ${meetings.length}, 스프린트 메모 ${sprints.length}`);
+console.log(`dist/ 생성: 현황 ${statuses.daily.length}, 주간 ${statuses.weekly.length}, 보고서 ${reports.length}, 회의록 ${meetings.length}, 스프린트 메모 ${sprints.length}, 요소 ${elements.length}`);

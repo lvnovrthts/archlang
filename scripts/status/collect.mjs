@@ -16,14 +16,15 @@ export function readSchedule() {
   return parseYaml(readFileSync(join(REPO_ROOT, 'ops', 'schedule.yaml'), 'utf8'));
 }
 
-// 예약 작업의 부서별 하루 실행 횟수 (크론의 요일 칸으로 계산)
+// 예약 작업의 부서별 하루 처리 카드 수 (크론의 시·요일 칸 × parallel)
 export function runsPerDay(schedule) {
   const out = {};
   for (const t of schedule.tasks || []) {
     if (t.enabled !== true || t.trigger !== 'schedule' || !t.cron) continue;
-    const dow = String(t.cron).trim().split(/\s+/)[4] || '*';
+    const [, hour = '0', , , dow = '*'] = String(t.cron).trim().split(/\s+/);
     const perWeek = dow === '*' ? 7 : dow.split(',').length;
-    out[t.dept] = +((out[t.dept] || 0) + perWeek / 7).toFixed(2);
+    const perDay = hour.split(',').length * Math.max(1, Number(t.parallel) || 1);
+    out[t.dept] = +((out[t.dept] || 0) + (perWeek / 7) * perDay).toFixed(2);
   }
   return out;
 }

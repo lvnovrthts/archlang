@@ -6,21 +6,23 @@ owner: secretary
 updated: YYYY-MM-DD
 ---
 
-# 회의록 YYYY-MM-DD <저녁 회의 | 주간 회의 | 주제>
+# 회의록 YYYY-MM-DD <저녁 회의 | 조립 회의 | 계획 회의 | 주제>
 
 - 대화: <세션 링크>
 - 현황 보고: `status/daily/YYYY-MM-DD/` (주간이면 `status/weekly/YYYY-Www/`)
 
-파일 경로: `meetings/YYYY-MM-DD-evening.md` / `-weekly.md` / `-<주제>.md`. 회의가 끝나기 전에 PR로 올린다.
+파일 경로: `meetings/YYYY-MM-DD-evening.md`(월~금) / `-assembly.md`(토) / `-planning.md`(일) / `-<주제>.md`. 회의가 끝나기 전에 PR로 올린다.
 
 ## 현황 요약
 - 밤사이: (실행 결과 한 줄)
 - 스프린트: 완료 n / 계획 n, 이상선 대비 ±n
 - 페이스 경고: (없으면 "없음")
 
-## QA
-| PR | 결과 | 메모 |
-|---|---|---|
+## 카드 평가
+저녁 회의의 카드별 보고 결과. 커밋한 카드는 PR이 머지되고, 다시인 카드는 PR이 열린 채 메모가 다음 실행의 지시가 된다.
+| 카드 | PR | 평가 | 메모 |
+|---|---|---|---|
+| #n 제목 | #n | 커밋 / 다시 | (다시면 무엇을 어떻게) |
 
 ## 논의와 결정
 ### 1. <안건>

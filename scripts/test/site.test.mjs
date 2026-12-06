@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { frontMatter, markdown, inline } from '../site/markdown.mjs';
-import { planPage, meetingsIndex, meetingPage, meetingKind, sprintRange } from '../site/pages.mjs';
+import { planPage, meetingsIndex, meetingPage, meetingKind, sprintRange, elementsIndex, elementPage } from '../site/pages.mjs';
 import { parseYaml } from '../status/yaml.mjs';
 import { fixture } from './status.test.mjs';
 
@@ -25,6 +25,12 @@ test('markdown: 제목, 목록, 표, 코드, 링크', () => {
   assert.match(html, /<a href="https:\/\/f.com">https:\/\/f.com<\/a>/);
 });
 
+test('markdown: HTML 주석은 보이지 않는다', () => {
+  const { html } = markdown('<!-- schedule:start -->\n표\n<!-- 여러\n줄 -->\n끝');
+  assert.doesNotMatch(html, /schedule:start|여러|&lt;!--/);
+  assert.match(html, /<p>표<\/p>/);
+});
+
 test('inline: HTML은 이스케이프하고 위험한 링크는 막는다', () => {
   assert.equal(inline('<script>'), '&lt;script&gt;');
   assert.match(inline('[x](javascript:alert(1))'), /href="#"/);
@@ -34,6 +40,8 @@ test('meetingKind와 sprintRange', () => {
   assert.equal(meetingKind('2026-12-07-evening.md'), 'daily');
   assert.equal(meetingKind('2026-12-12-weekly.md'), 'weekly');
   assert.equal(meetingKind('2026-12-06-operations-v2.md'), 'topic');
+  assert.equal(meetingKind('2026-12-12-assembly.md'), 'weekly');
+  assert.equal(meetingKind('2026-12-13-planning.md'), 'weekly');
   assert.deepEqual(sprintRange('2026-W50'), { id: '2026-W50', start: '2026-12-07', end: '2026-12-13' });
   assert.deepEqual(sprintRange('2027-W01'), { id: '2027-W01', start: '2027-01-04', end: '2027-01-10' });
 });
@@ -62,8 +70,20 @@ test('meetingsIndex와 meetingPage', () => {
   ];
   const idx = meetingsIndex(ms);
   assert.match(idx, /<h2>일간 회의<\/h2><ul class="plain"><li><a href="\/meetings\/2026-12-07-evening\/">회의록 2026-12-07 저녁 회의/);
-  assert.match(idx, /<h2>주간 회의<\/h2><ul class="plain"><li><a href="\/meetings\/2026-12-12-weekly\/">/);
+  assert.match(idx, /<h2>주간 회의 <span class="pill">토 조립 · 일 계획<\/span><\/h2><ul class="plain"><li><a href="\/meetings\/2026-12-12-weekly\/">/);
   const page = meetingPage(ms[0], { statusHref: '/status/daily/2026-12-07/' });
   assert.match(page, /그날 현황 보고/);
   assert.match(page, /<li>하나<\/li>/);
+});
+
+test('elementsIndex와 elementPage: 부류별로 나눈다', () => {
+  const els = [
+    { file: 'EL-IfcWall-wall.md', meta: { category: 'physical', status: 'draft', version: '0.1.0' }, body: '# 요소 정의: 벽\n\n## 1. IFC 대응\n- `IfcWall`' },
+    { file: 'EL-X-grid.md', meta: { category: 'order   # 주석' }, body: '# 요소 정의: 격자\n' },
+  ];
+  const idx = elementsIndex(els);
+  assert.match(idx, /<h2>물리 요소<\/h2><ul class="plain"><li><a href="\/elements\/EL-IfcWall-wall\/">벽<\/a>/);
+  assert.match(idx, /<h2>질서 요소<\/h2><ul class="plain"><li><a href="\/elements\/EL-X-grid\/">격자/);
+  assert.match(idx, /<h2>공간 요소<\/h2><p class="empty">/);
+  assert.match(elementPage(els[0]), /<code>IfcWall<\/code>/);
 });

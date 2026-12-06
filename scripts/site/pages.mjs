@@ -27,25 +27,27 @@ export function sprintRange(id) {
   return { id, start, end: M.addDays(start, 6) };
 }
 
-// 회의록 파일 이름 → 종류. evening=일간, weekly=주간, 나머지는 주제 회의.
+// 회의록 파일 이름 → 종류. evening=일간(월~금), assembly(토 조립)·planning(일 계획)·weekly=주간, 나머지는 주제 회의.
 export function meetingKind(file) {
   if (/-evening\.md$/.test(file)) return 'daily';
-  if (/-weekly\.md$/.test(file)) return 'weekly';
+  if (/-(weekly|assembly|planning)\.md$/.test(file)) return 'weekly';
   return 'topic';
 }
 const KIND_LABEL = { daily: '일간 회의', weekly: '주간 회의', topic: '주제 회의' };
+const SUB_LABEL = (file) => (/-assembly\.md$/.test(file) ? '토 조립' : /-planning\.md$/.test(file) ? '일 계획' : '');
 
 export function meetingInfo({ file, meta, body }) {
   const slug = file.replace(/\.md$/, '');
   const date = (slug.match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
   const h1 = String(body).match(/^#\s+(.+)$/m);
-  return { slug, date, kind: meetingKind(file), title: h1 ? h1[1].trim() : slug, status: meta.status || '', href: `/meetings/${slug}/` };
+  return { slug, date, kind: meetingKind(file), sub: SUB_LABEL(file), title: h1 ? h1[1].trim() : slug, status: meta.status || '', href: `/meetings/${slug}/` };
 }
 
 const NAV = [
   ['/', '홈'],
   ['/plan/', '계획'],
   ['/meetings/', '회의록'],
+  ['/elements/', '요소'],
 ];
 
 const EXTRA_CSS = `<style>
@@ -173,13 +175,13 @@ export function meetingsIndex(meetings) {
   const group = (kind) => {
     const list = infos.filter((m) => m.kind === kind);
     return list.length
-      ? `<ul class="plain">${list.map((m) => `<li><a href="${esc(m.href)}">${esc(m.title)}</a><small>${esc(m.date)} ${wd(m.date || '2026-01-01')}${m.status ? ` · ${esc(m.status)}` : ''}</small></li>`).join('')}</ul>`
+      ? `<ul class="plain">${list.map((m) => `<li><a href="${esc(m.href)}">${esc(m.title)}</a><small>${esc(m.date)} ${wd(m.date || '2026-01-01')}${m.sub ? ` · ${esc(m.sub)}` : ''}${m.status ? ` · ${esc(m.status)}` : ''}</small></li>`).join('')}</ul>`
       : '<p class="empty">아직 없다.</p>';
   };
   const body = `<h1>회의록</h1>
 <p class="meta">일간 ${infos.filter((m) => m.kind === 'daily').length} · 주간 ${infos.filter((m) => m.kind === 'weekly').length} · 주제 ${infos.filter((m) => m.kind === 'topic').length}</p>
 <section><h2>일간 회의</h2>${group('daily')}</section>
-<section><h2>주간 회의</h2>${group('weekly')}</section>
+<section><h2>주간 회의 <span class="pill">토 조립 · 일 계획</span></h2>${group('weekly')}</section>
 <section><h2>주제 회의</h2>${group('topic')}</section>
 <footer>원본은 저장소의 <code>meetings/</code> 마크다운이다.</footer>`;
   return shell({ title: 'archlang 회의록', here: '/meetings/', body });
@@ -198,6 +200,41 @@ export function meetingPage(m, { statusHref = null, prev = null, next = null } =
 <article class="doc">${html}</article>
 ${pager ? `<p class="meta" style="margin-top:var(--space-6)">${pager}</p>` : ''}`;
   return shell({ title: info.title, here: '/meetings/', body });
+}
+
+// 요소 정의서 (research/elements/*.md): 엔진의 계약. 부류별 목록과 각 정의서 페이지.
+const CAT = { physical: '물리 요소', space: '공간 요소', order: '질서 요소' };
+export function elementInfo({ file, meta, body }) {
+  const slug = file.replace(/\.md$/, '');
+  const h1 = String(body).match(/^#\s+(.+)$/m);
+  const cat = String(meta.category || '').split(/\s/)[0];
+  return { slug, title: h1 ? h1[1].replace(/^요소 정의:\s*/, '').trim() : slug, category: CAT[cat] ? cat : 'other', status: meta.status || '', version: meta.version || '', href: `/elements/${slug}/` };
+}
+
+export function elementsIndex(elements) {
+  const infos = elements.map(elementInfo).sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+  const group = (c) => {
+    const list = infos.filter((e) => e.category === c);
+    return list.length
+      ? `<ul class="plain">${list.map((e) => `<li><a href="${esc(e.href)}">${esc(e.title)}</a><small>${esc(e.slug)}${e.status ? ` · ${esc(e.status)}` : ''}${e.version ? ` · v${esc(e.version)}` : ''}</small></li>`).join('')}</ul>`
+      : '<p class="empty">아직 없다.</p>';
+  };
+  const other = infos.some((e) => e.category === 'other') ? `<section><h2>분류 없음</h2>${group('other')}</section>` : '';
+  const body = `<h1>요소</h1>
+<p class="meta">정의서 ${infos.length}개 · 물리 ${infos.filter((e) => e.category === 'physical').length} · 공간 ${infos.filter((e) => e.category === 'space').length} · 질서 ${infos.filter((e) => e.category === 'order').length}</p>
+<section><h2>물리 요소</h2>${group('physical')}</section>
+<section><h2>공간 요소</h2>${group('space')}</section>
+<section><h2>질서 요소</h2>${group('order')}</section>
+${other}
+<footer>원본은 저장소의 <code>research/elements/</code> 마크다운이다. 요소 정의서는 엔진의 계약이다.</footer>`;
+  return shell({ title: 'archlang 요소', here: '/elements/', body });
+}
+
+export function elementPage(e) {
+  const info = elementInfo(e);
+  const body = `<p class="meta"><span class="pill">${esc(CAT[info.category] || '분류 없음')}</span> · <a href="/elements/">요소 목록</a>${info.status ? ` · ${esc(info.status)}` : ''}${info.version ? ` · v${esc(info.version)}` : ''}</p>
+<article class="doc">${markdown(e.body).html}</article>`;
+  return shell({ title: info.title, here: '/elements/', body });
 }
 
 export { shell };
