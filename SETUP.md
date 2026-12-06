@@ -8,21 +8,17 @@
 - [x] GitHub 저장소 `lvnovrthts/archlang` (공개, SHA-1, 라이선스 없음)
 - [x] Claude GitHub App 설치
 - [x] 첫 커밋과 자동 검사(ci) 통과
+- [x] 운영 v2 PR 머지 (#1)
+- [x] Vercel 연결: https://archlang.vercel.app/ (GitHub 로그인 대신 별도 이메일 계정으로 가입, 저장소는 lvnovrthts 그대로)
 
 ## 휴대폰으로 할 일
 
-### 1. 운영 v2 PR 머지 (2분)
-GitHub 앱 → archlang → Pull requests → `[secretary] 운영 v2` → 검사가 초록색이면 **Merge**.
+### Vercel 메모
+- 사이트: https://archlang.vercel.app/ . main 머지마다 다시 배포되고, PR마다 미리보기 주소가 생긴다.
+- 주의: Vercel 화면의 "Clone"(새 저장소 만들기)은 쓰지 않는다. 기존 저장소는 Import로만 가져온다.
+- 저장소가 공개라 배포 보호(로그인)는 켜지 않아도 된다. 무료(Hobby) 요금제는 비상업 용도다.
 
-### 2. Vercel 연결 (10분)
-1. 브라우저로 vercel.com → **Continue with GitHub** 로 가입·로그인
-2. **Add New → Project** → `archlang` 의 **Import**
-3. 설정은 건드리지 않는다(저장소의 `vercel.json` 을 따른다) → **Deploy**
-4. 배포가 끝나면 나오는 주소(예: `archlang-xxxx.vercel.app`)를 저녁 회의에서 알려준다.
-- 저장소가 공개라 배포 보호(로그인)는 켜지 않아도 된다.
-- 무료(Hobby) 요금제는 비상업 용도다. 사업으로 넘어가면 바꾼다.
-
-### 3. Claude 프로젝트 (5분)
+### 1. Claude 프로젝트 (5분)
 1. claude.ai → **프로젝트** → 새 프로젝트 `archlang`
 2. 프로젝트 지침에 아래를 붙여 넣는다:
    ```
@@ -32,14 +28,13 @@ GitHub 앱 → archlang → Pull requests → `[secretary] 운영 v2` → 검사
    부대·군 관련 정보는 어디에도 쓰지 않는다.
    ```
 3. 프로젝트 지식 파일은 넣지 않는다(매 대화마다 읽혀 사용량을 먹고, 저장소와 어긋난다).
-4. 개인 스킬 `archlang-session` 을 저장한다(계획 대화에서 보낸 카드).
+4. 개인 스킬 `archlang-session` 을 저장한다(계획 대화에서 보낸 카드). (완료)
 
 ## 클로드가 할 일 (PR 머지 후)
-- [ ] 라벨 만들기 `node scripts/labels.mjs`
-- [ ] 시드 이슈 만들기 `node scripts/seed-issues.mjs`
-- [ ] 운영 로그 이슈 만들기 `node scripts/runlog.mjs setup 성공 "운영 로그 시작"`
-- [ ] 예약 작업 `archlang · 리서치 · 매일 02:07` 만들기(`ops/prompts/README.md` 의 문장), 한 번 시험 실행
-  - 실행 중 승인을 기다리다 멈추면, 작업 설정에서 자동 승인을 켠다(책임자, 휴대폰에서 안 되면 사지방)
+- [x] 라벨 만들기 `node scripts/labels.mjs`
+- [x] 시드 이슈 만들기 `node scripts/seed-issues.mjs` (#3~#7)
+- [x] 운영 로그 이슈 만들기 (#8)
+- [x] 예약 작업 `archlang · 리서치 · 매일 02:07` 만들기 (자동 승인). 첫 실행은 2026-12-07 02:07
 
 ## 첫 저녁 회의
 프로젝트에서 새 대화를 열고 "archlang 저녁 회의 시작"이라고 쓴다. 확인할 것:
@@ -57,6 +52,7 @@ GitHub 앱 → archlang → Pull requests → `[secretary] 운영 v2` → 검사
    - Restrict deletions, Block force pushes
    - **Require a pull request before merging**, 필요한 승인 수 **0** (에이전트 PR은 내 명의라 내가 승인할 수 없다. 내가 머지하는 것으로 통제한다)
    - **Require status checks to pass**: `ci`, `grade-guard`
+   - 참고: 공개 저장소의 `pull_request_target` 은 2026-12-02부터 기본 차단이라 워크플로에서 쓰지 않는다. 이벤트 정책은 바꾸지 않는다.
 3. 공용 PC 규칙: 시크릿 창, 비밀번호 저장 안 함, 끝나면 로그아웃. 2단계 인증 복구 코드는 따로 보관.
 
 C등급 자동 머지는 리뷰팀을 켤 때(`ops/schedule.yaml`) 의미가 생긴다. 그 전까지는 모든 PR을 책임자가 머지한다.

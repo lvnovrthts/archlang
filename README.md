@@ -4,6 +4,7 @@
 액션(동사)과 이름 붙은 요소(명사), 기술자(형용사)로 설계안을 표현한다.
 목표는 기하, 형식 언어, 자연어가 서로 환원되는 웹 BIM 프로덕트다.
 
+- 사이트: https://archlang.vercel.app/ (현황 `/status/`, 리서치 `/reports/`)
 - 운영 방식: `ops/handbook.md` (v2: 저녁 회의 + Vercel 대시보드, ADR-0004)
 - 처음 설정: `SETUP.md`
 - 리서치 로드맵: `research/README.md`
