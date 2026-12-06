@@ -3,10 +3,11 @@ name: auto-merge
 # C등급 PR만 자동 머지한다. 조건은 scripts/automerge.mjs (기준 브랜치 버전)가 판단한다.
 # 머지 자체는 GitHub 자동 머지 기능이 필수 검사(ci, grade-guard) 통과를 기다린 뒤 한다.
 # 저장소 설정에서 "Allow auto-merge"가 켜져 있어야 한다.
+# 리뷰 코멘트(REVIEW: ...)가 달릴 때만 돈다. issue_comment 는 항상 기준 브랜치의 워크플로로 돌아서
+# PR이 이 파일이나 scripts/automerge.mjs 를 고쳐도 판단이 바뀌지 않는다.
+# (pull_request_target 은 2026-12-02부터 공개 저장소에서 기본 차단이라 쓰지 않는다.)
 
 on:
-  pull_request_target:
-    types: [labeled, synchronize, ready_for_review]
   issue_comment:
     types: [created]
 
@@ -15,12 +16,12 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: auto-merge-${{ github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
   auto-merge:
-    if: github.event_name == 'pull_request_target' || (github.event.issue.pull_request && startsWith(github.event.comment.body, 'REVIEW:'))
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, 'REVIEW:')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -36,10 +37,10 @@ jobs:
         id: decide
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/automerge.mjs ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: node scripts/automerge.mjs ${{ github.event.issue.number }}
       - name: 자동 머지 켜기
         if: steps.decide.outputs.merge == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR: ${{ github.event.issue.number }}
         run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --auto
