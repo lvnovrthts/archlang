@@ -31,11 +31,10 @@
 4. 개인 스킬 `archlang-session` 을 저장한다(계획 대화에서 보낸 카드). (완료)
 
 ## 클로드가 할 일 (PR 머지 후)
-- [ ] 라벨 만들기 `node scripts/labels.mjs`
-- [ ] 시드 이슈 만들기 `node scripts/seed-issues.mjs`
-- [ ] 운영 로그 이슈 만들기 `node scripts/runlog.mjs setup 성공 "운영 로그 시작"`
-- [ ] 예약 작업 `archlang · 리서치 · 매일 02:07` 만들기(`ops/prompts/README.md` 의 문장), 한 번 시험 실행
-  - 실행 중 승인을 기다리다 멈추면, 작업 설정에서 자동 승인을 켠다(책임자, 휴대폰에서 안 되면 사지방)
+- [x] 라벨 만들기 `node scripts/labels.mjs`
+- [x] 시드 이슈 만들기 `node scripts/seed-issues.mjs` (#3~#7)
+- [x] 운영 로그 이슈 만들기 (#8)
+- [x] 예약 작업 `archlang · 리서치 · 매일 02:07` 만들기 (자동 승인). 첫 실행은 2026-12-07 02:07
 
 ## 첫 저녁 회의
 프로젝트에서 새 대화를 열고 "archlang 저녁 회의 시작"이라고 쓴다. 확인할 것:
