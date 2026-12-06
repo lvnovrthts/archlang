@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 바뀐 파일 경로로 PR의 최소 등급을 계산하고, PR 라벨과 대조한다.
-// GitHub Actions(grade-guard)에서는 기준 브랜치의 이 파일로 돌기 때문에, PR이 이 파일을 고쳐도 검사는 바뀌지 않는다.
+// GitHub Actions(grade-guard, auto-merge)에서는 기준 커밋의 이 파일로 돌기 때문에, PR이 이 파일을 고쳐도 검사는 바뀌지 않는다.
 //
 // 사용법
 //   node scripts/grade.mjs --files a b c            # 등급만 출력
