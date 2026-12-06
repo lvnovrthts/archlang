@@ -82,7 +82,7 @@ node scripts/status/build.mjs daily        # 토요일이면 weekly 도
 6. 브랜치 `claude/secretary-meeting-YYYYMMDD`, PR 제목 `[secretary] MM-DD <회의 종류> 회의록`, 라벨: ADR이나 A등급 파일이 있으면 `grade:A`, 아니면 `grade:C`.
 7. `node scripts/runlog.mjs meeting 성공 "<회의 요약 한 줄>" --pr <번호> --session <세션 링크>`.
 8. 마지막 메시지(한 화면): 결정 목록, 평가한 카드, 다음 칸에 돌 카드(스케줄표 기준), PR 링크. "PR을 머지하면 확정됩니다."
-   예약 작업은 저장소의 스케줄표를 읽으므로, 회의 PR은 다음 실행 칸(02:07, 10:07, 18:07) 전에 머지돼야 반영된다.
+   예약 작업은 저장소의 스케줄표를 읽으므로, 회의 PR은 다음 실행 칸(02:07, 08:07, 14:07) 전에 머지돼야 반영된다.
 
 ## 지킬 것
 

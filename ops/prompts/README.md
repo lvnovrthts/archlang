@@ -6,7 +6,7 @@
 
 | 예약 작업 이름 | 트리거 | 상태 | 프롬프트 칸에 넣을 문장 |
 |---|---|---|---|
-| archlang · 리서치 · 매일 02:07 10:07 18:07 | 매일 02:07, 10:07, 18:07 (12-06 회의: 하루 3번 × 카드 2개) | 켜짐 | `[archlang/research] 야간 리서치. 저장소의 ops/prompts/_header.md 와 ops/prompts/research.md 를 읽고 그대로 수행한다. 작업명은 research 다.` |
+| archlang · 리서치 · 매일 02:07 08:07 14:07 | 매일 02:07, 08:07, 14:07 (12-06 회의: 하루 3번 × 카드 2개) | 켜짐 | `[archlang/research] 야간 리서치. 저장소의 ops/prompts/_header.md 와 ops/prompts/research.md 를 읽고 그대로 수행한다. 작업명은 research 다.` |
 | archlang · 리뷰 · PR 열릴 때 | GitHub: pull_request opened, synchronize (is draft = false) | 나중 | `[archlang/review] PR 리뷰. 저장소의 ops/prompts/_header.md 와 ops/prompts/review.md 를 읽고 그대로 수행한다. 작업명은 review 다.` |
 | archlang · 개발 · 매일 09:07 | 매일 09:07 | 나중 | `[archlang/dev] 개발. 저장소의 ops/prompts/_header.md 와 ops/prompts/dev.md 를 읽고 그대로 수행한다. 작업명은 dev 다.` |
 | archlang · 언어설계 · 화목토 06:07 | 화·목·토 06:07 | 나중 | `[archlang/lang] 언어 설계. 저장소의 ops/prompts/_header.md 와 ops/prompts/lang.md 를 읽고 그대로 수행한다. 작업명은 lang 다.` |

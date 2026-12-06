@@ -1,4 +1,4 @@
-# [archlang/research] 리서치 (매일 02:07, 10:07, 18:07, 작업명 `research`)
+# [archlang/research] 리서치 (매일 02:07, 08:07, 14:07, 작업명 `research`)
 
 먼저 `ops/prompts/_header.md` 를 따른다. 스킬 `report` 를 쓴다.
 
