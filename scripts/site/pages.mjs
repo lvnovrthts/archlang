@@ -108,6 +108,9 @@ const EXTRA_CSS = `<style>
   .blegend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-secondary); margin: var(--space-2) 0 0; }
   .blegend span { border-left-width: 4px; border-left-style: solid; padding-left: 6px; }
   .next { margin: 0 0 var(--space-8); }
+  .dgoal { margin: 0 0 var(--space-3); font-size: var(--fs-body); }
+  #daily .board .bday { border: none; padding: 0; background: none; }
+  #daily .board .bday h3 { display: none; }
   .next h2 { margin-bottom: var(--space-2); }
 </style>`;
 
@@ -164,6 +167,23 @@ export function parseSchedule(text, sprintId) {
   return rows;
 }
 
+// 일간 목표: 스프린트 파일의 "## 일간 목표" 절. 한 줄 = "- 월 12/7: 목표". 저녁 회의가 다음 날 것을 쓴다.
+export function parseDailyGoals(text, sprintId) {
+  const range = sprintRange(sprintId);
+  const m = String(text || '').match(/^##\s*일간 목표\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
+  if (!range || !m) return {};
+  const out = {};
+  for (const line of m[1].split('\n')) {
+    const g = line.match(/^\s*[-*]\s*(?:\S+\s+)?(\d{1,2})\/(\d{1,2})\s*[:：]\s*(.+)$/);
+    if (!g) continue;
+    const mm = g[1].padStart(2, '0');
+    const dd = g[2].padStart(2, '0');
+    const day = [range.start.slice(0, 4), range.end.slice(0, 4)].map((y) => `${y}-${mm}-${dd}`).find((d) => d >= range.start && d <= range.end);
+    if (day) out[day] = g[3].trim();
+  }
+  return out;
+}
+
 // 카드 상태: 이슈 라벨과 상태에서. eval:redo 라벨은 저녁 회의의 "다시" 평가.
 export function cardState(issue) {
   if (!issue) return { key: 'unknown', label: '알 수 없음' };
@@ -208,7 +228,7 @@ ${times.map((t) => `<div class="bslot"><span class="btime">${esc(t)}</span><div 
 <p class="blegend"><span class="s-ready">대기</span><span class="s-doing">진행 중</span><span class="s-review">평가 대기</span><span class="s-done">완료</span><span class="s-redo">다시</span></p>`;
 }
 
-export function planPage({ roadmap, snapshot, sprints = [], today }) {
+export function planPage({ roadmap, snapshot, sprints = [], today, now = null }) {
   const issues = (snapshot?.issues || []).filter((i) => !i.labels.includes('ops-log'));
   const day = today || snapshot?.today || roadmap.start;
   const ms = M.milestoneProgress(issues, roadmap.milestones);
@@ -228,7 +248,12 @@ export function planPage({ roadmap, snapshot, sprints = [], today }) {
     const file = sprints.find((x) => x.id === s.id);
     const state = s.start <= day && day <= s.end ? '<span class="pill now">이번 주</span>' : s.start > day ? '<span class="pill">예정</span>' : '<span class="pill">지난 주</span>';
     const rows = file ? parseSchedule(file.body, s.id) : [];
-    const goalMd = file ? file.body.replace(/^#\s+.*\n/m, '').replace(/##\s*스케줄표\s*\n<!-- schedule:start -->[\s\S]*?<!-- schedule:end -->\n?/, '') : '';
+    const goalMd = file
+      ? file.body
+          .replace(/^#\s+.*\n/m, '')
+          .replace(/##\s*스케줄표\s*\n<!-- schedule:start -->[\s\S]*?<!-- schedule:end -->\n?/, '')
+          .replace(/^##\s*일간 목표\s*\n[\s\S]*?(?=^##\s|(?![\s\S]))/m, '')
+      : '';
     const board = rows.length ? `<h4 style="margin:var(--space-4) 0 var(--space-2);font-weight:500">스케줄</h4>${scheduleBoard(rows, issues, { today: day })}` : '';
     const goal = file ? `<div class="goal">${markdown(goalMd).html}</div>${board}` : '<p class="empty">계획 메모 없음. 회의에서 <code>ops/sprints/' + esc(s.id) + '.md</code> 를 만든다.</p>';
     return `<div class="card${s.start <= day && day <= s.end ? ' now' : ''}" id="s-${esc(s.id)}"><h3>${esc(s.id)} ${state}</h3>
@@ -255,9 +280,31 @@ ${mine.length ? `<details><summary>이슈 ${mine.length}개</summary>${issueTabl
     .map((p) => `<tr${phase && p.id === phase.id ? ' style="font-weight:500"' : ''}><td>${esc(p.id)}</td><td>${esc(p.name)}${phase && p.id === phase.id ? ' <span class="pill now">지금</span>' : ''}</td><td>${esc(p.start)}</td><td>${esc(p.end)}</td><td>${esc(roadmap.milestones.filter((m) => m.phase === p.id).map((m) => m.id).join(', ') || '-')}</td></tr>`)
     .join('');
 
+  // ---- 일간 목표: 오늘과 다음 실행 날 ----
+  const base = now || day;
+  const dayInfo = (d) => {
+    const sid = M.isoWeek(d).id;
+    const f = sprints.find((x) => x.id === sid);
+    return { day: d, rows: f ? parseSchedule(f.body, sid).filter((r) => r.day === d) : [], goal: f ? parseDailyGoals(f.body, sid)[d] || '' : '' };
+  };
+  const todayInfo = dayInfo(base);
+  let nextInfo = null;
+  for (let k = 1; k <= 7 && !nextInfo; k++) {
+    const x = dayInfo(M.addDays(base, k));
+    if (x.rows.length || x.goal) nextInfo = x;
+  }
+  const dailyCard = (x, tag) =>
+    `<div class="card${tag === '오늘' ? ' now' : ''}"><h3>${tag} <span class="pill${tag === '오늘' ? ' now' : ''}">${wd(x.day)} ${md(x.day)}</span></h3>
+<p class="dgoal">${x.goal ? esc(x.goal) : '<span class="empty">목표 없음. 저녁 회의에서 정한다.</span>'}</p>
+${x.rows.length ? scheduleBoard(x.rows, issues) : '<p class="empty">배정된 카드가 없다.</p>'}</div>`;
+  // 오늘 카드도 목표도 없으면(주말 등) 오늘 칸은 숨긴다
+  const showToday = todayInfo.rows.length || todayInfo.goal || !nextInfo;
+  const daily = `<section id="daily"><h2>일간 목표</h2>${showToday ? dailyCard(todayInfo, '오늘') : ''}${nextInfo ? dailyCard(nextInfo, nextInfo.day === M.addDays(base, 1) ? '내일' : '다음') : ''}</section>`;
+
   const body = `<h1>계획</h1>
 <p class="meta">기준 ${esc(day)} · 단계 ${esc(phase ? `${phase.id} ${phase.name}` : '-')} · 스프린트 ${esc(cur.id)}${snapshot ? ` · 이슈는 ${esc(snapshot.generated_at.slice(0, 16).replace('T', ' '))} 현황 보고 기준` : ''}</p>
-<nav class="jump"><a href="#roadmap">로드맵</a><a href="#milestones">마일스톤</a><a href="#sprints">주간 스프린트</a><a href="#backlog">대기 이슈</a>${past.length ? '<a href="#past">지난 스프린트</a>' : ''}</nav>
+<nav class="jump"><a href="#daily">일간 목표</a><a href="#roadmap">로드맵</a><a href="#milestones">마일스톤</a><a href="#sprints">주간 스프린트</a><a href="#backlog">대기 이슈</a>${past.length ? '<a href="#past">지난 스프린트</a>' : ''}</nav>
+${daily}
 <section id="roadmap"><h2>로드맵</h2><div class="chart">${ganttSvg(roadmap, ms, day)}</div>
 <details><summary>표로 보기</summary><div class="table-wrap"><table><thead><tr><th>단계</th><th>이름</th><th>시작</th><th>끝</th><th>마일스톤</th></tr></thead><tbody>${phaseRows}</tbody></table></div></details></section>
 <section id="milestones"><h2>마일스톤</h2>${msCards}</section>
@@ -285,15 +332,8 @@ export function meetingsIndex(meetings) {
   return shell({ title: 'archlang 회의록', here: '/meetings/', body });
 }
 
-export function meetingPage(m, { statusHref = null, prev = null, next = null, upcoming = null } = {}) {
+export function meetingPage(m, { statusHref = null, prev = null, next = null } = {}) {
   const info = meetingInfo(m);
-  // upcoming: { day, rows, weekRows, issues, sprintId, asOf } — 이 회의 다음 날의 카드
-  const nextBlock = upcoming
-    ? `<section class="next"><h2>다음 실행 <span class="pill">${esc(wd(upcoming.day))} ${esc(md(upcoming.day))}</span></h2>
-<p class="meta" style="margin-bottom:var(--space-3)">${esc(upcoming.sprintId)} 스케줄표 기준${upcoming.asOf ? ` · 카드 상태는 ${esc(upcoming.asOf)} 기준` : ''}</p>
-${scheduleBoard(upcoming.rows, upcoming.issues)}
-${upcoming.weekRows.length > upcoming.rows.length ? `<details><summary>이번 주 전체 보기</summary>${scheduleBoard(upcoming.weekRows, upcoming.issues, { today: upcoming.day })}</details>` : ''}</section>`
-    : '';
   const { html } = markdown(m.body);
   const links = [
     `<span class="pill">${KIND_LABEL[info.kind]}</span>`,
@@ -302,7 +342,7 @@ ${upcoming.weekRows.length > upcoming.rows.length ? `<details><summary>이번 �
   ].filter(Boolean).join(' · ');
   const pager = [prev ? `<a href="${esc(prev.href)}">← ${esc(prev.title)}</a>` : '', next ? `<a href="${esc(next.href)}">${esc(next.title)} →</a>` : ''].filter(Boolean).join(' · ');
   const body = `<p class="meta">${links}${m.meta.version ? ` · v${esc(m.meta.version)}` : ''}${m.meta.updated ? ` · ${esc(m.meta.updated)}` : ''}</p>
-${nextBlock}<article class="doc">${html}</article>
+<article class="doc">${html}</article>
 ${pager ? `<p class="meta" style="margin-top:var(--space-6)">${pager}</p>` : ''}`;
   return shell({ title: info.title, here: '/meetings/', body });
 }

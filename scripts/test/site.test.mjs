@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { frontMatter, markdown, inline } from '../site/markdown.mjs';
-import { planPage, meetingsIndex, meetingPage, meetingKind, sprintRange, elementsIndex, elementPage, parseSchedule, cardState, scheduleBoard } from '../site/pages.mjs';
+import { planPage, meetingsIndex, meetingPage, meetingKind, sprintRange, elementsIndex, elementPage, parseSchedule, parseDailyGoals, cardState, scheduleBoard } from '../site/pages.mjs';
 import { parseYaml } from '../status/yaml.mjs';
 import { fixture } from './status.test.mjs';
 
@@ -113,11 +113,23 @@ test('cardState와 scheduleBoard: 상태 색과 선행 배지', () => {
   assert.match(html, /<span class="dep ok">✓ #4<\/span><span class="dep">#5<\/span>/);
 });
 
-test('meetingPage: 다음 실행 보드', () => {
-  const rows = parseSchedule(SCHED, '2026-W50');
-  const page = meetingPage({ file: '2026-12-06-planning.md', meta: {}, body: '# 회의록\n' }, { upcoming: { day: '2026-12-07', rows: rows.filter((r) => r.day === '2026-12-07'), weekRows: rows, issues: [], sprintId: '2026-W50', asOf: '' } });
-  assert.match(page, /다음 실행 <span class="pill">월 12\/7<\/span>/);
-  assert.match(page, /이번 주 전체 보기/);
+test('parseDailyGoals와 planPage 일간 목표: 오늘과 다음 실행 날', () => {
+  const body = SCHED + `\n## 일간 목표\n- 월 12/7: IFC와 선 위계 확보\n- 화 12/8: 명세 1\n\n## 위험\n- 없음\n`;
+  assert.deepEqual(parseDailyGoals(body, '2026-W50'), { '2026-12-07': 'IFC와 선 위계 확보', '2026-12-08': '명세 1' });
+  const html = planPage({ roadmap, snapshot: null, today: '2026-12-06', now: '2026-12-06', sprints: [{ id: '2026-W50', meta: {}, body }] });
+  assert.match(html, /<section id="daily"><h2>일간 목표<\/h2>/);
+  assert.doesNotMatch(html, /오늘 <span class="pill now">일 12\/6/); // 카드도 목표도 없는 오늘은 숨긴다
+  const mon = planPage({ roadmap, snapshot: null, today: '2026-12-07', now: '2026-12-07', sprints: [{ id: '2026-W50', meta: {}, body }] });
+  assert.match(mon, /오늘 <span class="pill now">월 12\/7<\/span><\/h3>\n<p class="dgoal">IFC와 선 위계 확보/);
+  assert.match(mon, /내일 <span class="pill">화 12\/8<\/span>/);
+  assert.match(html, /내일 <span class="pill">월 12\/7<\/span><\/h3>\n<p class="dgoal">IFC와 선 위계 확보<\/p>/);
+  // 스프린트 카드 쪽에는 일간 목표 절을 다시 보여주지 않는다
+  assert.equal(html.split('IFC와 선 위계 확보').length - 1, 1);
+});
+
+test('meetingPage: 카드 보드를 싣지 않는다', () => {
+  const page = meetingPage({ file: '2026-12-06-planning.md', meta: {}, body: '# 회의록\n' });
+  assert.doesNotMatch(page, /class="board"/);
 });
 
 test('planPage: 스프린트 카드에 보드를 그리고 마크다운 표는 숨긴다', () => {

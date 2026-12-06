@@ -41,7 +41,8 @@ node scripts/status/build.mjs daily        # 토요일이면 weekly 도
    - 커밋: PR에서 `needs-human-qa` 를 떼고 머지를 기다린다(C등급은 리뷰 통과 시 자동 머지, A·B는 책임자가 머지).
    - 다시: 이슈를 `st:ready` 로 돌리고 `eval:redo` 라벨을 붙인다(사이트 보드에 빨간 줄로 보인다). 메모가 다음 실행의 지시다(리서치 프롬프트 1단계).
 3. 남은 날의 스케줄표를 다시 짠다: `node scripts/sprint/schedule.mjs <주차> --write --from <내일>`. 바뀐 칸만 한 줄로 말한다.
-4. 저녁 회의는 짧게 끝낸다. 새 방향 논의가 길어지면 토·일 회의 안건으로 넘긴다.
+4. 내일의 **일간 목표** 한 줄을 정한다. 스프린트 파일의 "## 일간 목표" 절에서 내일 줄을 책임자와 확인해 고친다. 사이트 `/plan/` 맨 위에 내일 카드와 함께 보인다.
+5. 저녁 회의는 짧게 끝낸다. 새 방향 논의가 길어지면 토·일 회의 안건으로 넘긴다.
 
 ## 3. 토요일 조립 회의
 
@@ -58,7 +59,7 @@ node scripts/status/build.mjs daily        # 토요일이면 weekly 도
 2. 카드(이슈)를 만든다(`.github/ISSUE_TEMPLATE/`). 카드마다 반드시: 질문, **가져올 것**(체크리스트), **확인 방법**(2~3줄), **선행**(`#번호` 또는 없음), 범위 밖.
    라벨: 부서, 등급, 우선순위, `ms:M#`, `sprint:YYYY-Www`, `st:ready`. 스프린트 라벨이 없으면 만든다:
    `gh api repos/{owner}/{repo}/labels -X POST -f name=sprint:2026-W51 -f color=bfd4f2`.
-3. 스프린트 파일 `ops/sprints/YYYY-Www.md` 를 템플릿(`docs/templates/sprint-plan.md`)으로 만들고 스케줄표를 생성한다:
+3. 스프린트 파일 `ops/sprints/YYYY-Www.md` 를 템플릿(`docs/templates/sprint-plan.md`)으로 만들고, 요일마다 일간 목표 한 줄을 쓰고, 스케줄표를 생성한다:
    `node scripts/sprint/schedule.mjs YYYY-Www --write`. 표를 한 화면으로 보여주고 순서를 확인받는다. 순서를 바꾸려면 우선순위나 선행을 고치고 다시 생성한다.
 4. 버퍼: 평일에 비는 칸이 있으면 "다시" 평가를 받을 여유로 둔다. 칸보다 카드가 많으면 넘치는 카드를 다음 주로 미루자고 제안한다.
 
