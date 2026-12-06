@@ -42,7 +42,7 @@ updated: 2026-12-06
 | 결정 | `docs/adr/` (승인된 것), 회의록 `meetings/` |
 | 현황 보고 | `status/daily/<날짜>/`, `status/weekly/<주차>/` (data.json + 생성된 index.html) |
 
-책임자가 보는 곳은 Vercel 사이트 하나다: `/`(첫 화면), `/status/`, `/reports/`, 나중에 `/app/`.
+책임자가 보는 곳은 Vercel 사이트(https://archlang.vercel.app/) 하나다: `/`(첫 화면), `/status/`, `/reports/`, 나중에 `/app/`.
 저장소가 공개이므로 모든 내용은 공개된다. 공개돼도 되는 것만 쓴다.
 
 ## 4. 라벨
