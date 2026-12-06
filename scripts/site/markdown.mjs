@@ -1,5 +1,5 @@
 // 사이트용 최소 마크다운 변환. 외부 의존성을 두지 않기 위해 저장소 문서가 쓰는 형식만 지원한다.
-// 지원: 첫머리 메타데이터(--- key: value ---), 제목(#~####), 문단, 목록(-, *, 1.), 표(|), 인용(>),
+// 지원: HTML 주석 제거, 첫머리 메타데이터(--- key: value ---), 제목(#~####), 문단, 목록(-, *, 1.), 표(|), 인용(>),
 //       코드 블록(```), 가로줄(---), 인라인 코드·굵게·기울임·링크·맨 URL.
 import { esc } from '../report/lib.mjs';
 
@@ -32,7 +32,8 @@ const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(
 const isSep = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 
 export function markdown(body) {
-  const lines = String(body).replace(/\r\n/g, '\n').split('\n');
+  // HTML 주석(<!-- ... -->, 스케줄표 표시 등)은 보이지 않게 뺀다
+  const lines = String(body).replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
   const out = [];
   const headings = [];
   let i = 0;
