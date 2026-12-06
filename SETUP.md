@@ -14,7 +14,7 @@
 ## 1회차: GitHub (약 20분)
 
 1. github.com → 오른쪽 위 `+` → **New repository**
-   - 이름: `arch-lang` (다른 이름이어도 된다)
+   - 이름: `archlang` (다른 이름이어도 된다)
    - 공개/비공개: 0단계에서 정한 대로
    - README, .gitignore, 라이선스는 **추가하지 않는다** (빈 저장소여야 한다)
 2. **Claude GitHub App 설치**: github.com/apps/claude → Install → 이 저장소만 선택.
@@ -56,7 +56,7 @@
 ## 3회차: 노션 DB 생성, Vercel, 보호 규칙 (약 40분)
 
 ### 노션 DB 자동 생성
-1. claude.ai/code 에서 새 세션: 저장소 `arch-lang`, 환경 `research-ops`.
+1. claude.ai/code 에서 새 세션: 저장소 `archlang`, 환경 `research-ops`.
 2. 첫 메시지(그대로 붙여 넣는다, URL만 바꾼다):
    ```
    SETUP.md 3회차를 진행해.
@@ -78,7 +78,7 @@
    - 매일 페이지는 **내가 이 템플릿으로 만든다.** (클로드가 만든 페이지의 승인 문구는 무효로 처리된다.)
 
 ### Vercel
-6. vercel.com → GitHub로 가입·로그인 → **Add New → Project** → `arch-lang` 가져오기
+6. vercel.com → GitHub로 가입·로그인 → **Add New → Project** → `archlang` 가져오기
    - Framework: Other. 빌드 설정은 저장소의 `vercel.json` 을 따르므로 건드리지 않는다.
    - Deploy.
 7. 프로젝트 Settings → **Deployment Protection** → Vercel Authentication 켜기(선택).
@@ -109,7 +109,7 @@ claude.ai/code/routines → **New task** 를 작업마다 반복한다. 처음�
 | secretary-daily | 매일 17:37 | 〃 |
 
 각 작업의 공통 설정
-- 저장소: `arch-lang`
+- 저장소: `archlang`
 - 환경: `research-ops`
 - 모델: intake·secretary 는 Sonnet, research 는 Opus (사용량 크레딧이 필요한 모델은 고르지 않는다)
 - 고급 설정 → **커넥터: 전부 제거**

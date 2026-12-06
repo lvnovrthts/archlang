@@ -30,7 +30,7 @@ writeFileSync(
   join(DIST, 'index.html'),
   `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>arch-lang 보고서</title>
+<title>archlang 보고서</title>
 ${tokens}
 <style>
   main { max-width: 760px; margin: 0 auto; padding: var(--space-8) var(--space-4); }
