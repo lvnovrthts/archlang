@@ -19,6 +19,7 @@ export const RULES = [
   { grade: 'A', re: /^ops\/prompts\// },
   { grade: 'A', re: /^ops\/handbook\.md$/ },
   { grade: 'A', re: /^ops\/schedule\.yaml$/ },
+  { grade: 'A', re: /^ops\/roadmap\.yaml$/ },
   { grade: 'A', re: /^ops\/notion\/schema\.mjs$/ },
   { grade: 'A', re: /^scripts\/grade\.mjs$/ },
   { grade: 'A', re: /^scripts\/automerge\.mjs$/ },

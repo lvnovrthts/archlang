@@ -2,7 +2,8 @@
 // 실행 기록을 GitHub "운영 로그" 이슈에 코멘트 한 줄로 남긴다. PR이 생기지 않은 실패도 기록이 남게 하려는 것이다.
 // 사용법:
 //   node scripts/runlog.mjs <작업명> 시작
-//   node scripts/runlog.mjs <작업명> <성공|부분|실패> "<요약 한 줄>" [--issue 12] [--pr 15]
+//   node scripts/runlog.mjs <작업명> <성공|부분|실패> "<요약 한 줄>" [--issue 12] [--pr 15] [--session URL]
+// 세션 링크는 환경변수에서 자동으로 만든다. 대화 세션처럼 환경변수가 없으면 --session 으로 준다.
 // 형식: RUN | 2026-12-07T02:07+09:00 | research | #12 | PR #15 | 성공 | 요약 | 세션 URL
 import { ghApi, ghList } from './gh.mjs';
 
@@ -42,12 +43,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   };
   const issue = flag('issue');
   const pr = flag('pr');
+  const session = flag('session') || sessionUrl();
   const [task, result, summary = ''] = args;
   if (!task || !RESULTS.includes(result)) {
-    console.error(`사용법: node scripts/runlog.mjs <작업명> <${RESULTS.join('|')}> "<요약>" [--issue N] [--pr N]`);
+    console.error(`사용법: node scripts/runlog.mjs <작업명> <${RESULTS.join('|')}> "<요약>" [--issue N] [--pr N] [--session URL]`);
     process.exit(1);
   }
-  const line = formatRun({ time: kstNow(), task, issue, pr, result, summary, session: sessionUrl() });
+  const line = formatRun({ time: kstNow(), task, issue, pr, result, summary, session });
   try {
     const n = ensureLogIssue();
     ghApi('POST', `repos/{owner}/{repo}/issues/${n}/comments`, { body: line });
