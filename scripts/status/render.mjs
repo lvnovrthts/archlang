@@ -65,7 +65,7 @@ ${actual ? `<polyline points="${actual}" class="actual"/>` : ''}${markers}${labe
 </svg>`;
 }
 
-function ganttSvg(roadmap, milestones, today) {
+export function ganttSvg(roadmap, milestones, today) {
   const W = 640, L = 150, R = 16, T = 30, row = 34;
   const H = T + roadmap.phases.length * row + 12;
   const t0 = M.dayStart(roadmap.start);
@@ -110,7 +110,7 @@ ${todayLine}
 }
 
 // ---- 페이지 ----
-const CSS = `<style>
+export const CSS = `<style>
   main { max-width: 760px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-12); }
   .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-8); }
   section { margin: 0 0 var(--space-12); }
@@ -174,7 +174,7 @@ const CSS = `<style>
   footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); }
 </style>`;
 
-const TIP_JS = `<script>
+export const TIP_JS = `<script>
 (() => {
   const tip = document.getElementById('tip');
   const show = (el, x, y) => { tip.textContent = el.getAttribute('data-tip'); tip.style.display = 'block';
