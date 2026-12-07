@@ -16,7 +16,7 @@
 4. **선행 읽기**: 카드의 "## 선행" 이슈가 아직 닫히지 않았으면 그 카드 브랜치(`claude/research-<선행번호>-*`)의 산출물을 읽고 진행한다(평가를 기다리지 않는다). 브랜치 목록: `gh api 'repos/{owner}/{repo}/branches?per_page=100'`.
 5. **조사**: `research/README.md`, `ops/progress.md` 의 research 절, 최근 회의록(`meetings/`)을 읽는다. 카드가 2개면 카드마다 서브에이전트 하나에 맡기고(같은 지시와 이 파일의 규칙을 넘긴다), 결과를 받아 각자 카드 브랜치로 커밋한다.
    카드 브랜치는 자기 폴더와 그 카드의 요소 정의서·유형 카드만 바꾼다. `ops/progress.md`, 용어집, `research/README.md` 같은 공용 파일은 바꾸지 않는다(회의가 모을 때 충돌하지 않게). 공용 파일에 넣을 것은 `결과:` 코멘트에 적는다.
-   스킬 `report` 대로 `research/reports/YYYY-MM-DD-<slug>/` 를 만든다. 대상이면 요소 정의서(`research/elements/`)·유형 카드도 만든다.
+   스킬 `report` 대로 `research/reports/YYYY-MM-DD-<slug>/` 를 만든다. 보고서는 아티클 형식(초록 → 본문 문단과 그림 → 결론 → 부록 근거), 도판 4장 이상이다(12-07 회의). 대상이면 요소 정의서(`research/elements/`)·유형 카드도 만든다.
 6. 쟁점이 생기면 결정 요청 초안을 보고서 폴더의 `decisions.md` 에 쓰고, 가장 중요한 것 하나는 이슈 코멘트로 올리고 `st:decision` 을 붙인다.
 7. 검사: `node scripts/report/check-report.mjs <폴더>`, `npm test`, `npm run build` 모두 통과.
 8. **푸시**: 카드마다 브랜치 `claude/research-<이슈번호>-<slug>` 를 `main` 에서 만들어 커밋하고 푸시한다. 커밋 메시지 `research(research): 요약 (#이슈)`. PR은 열지 않는다.

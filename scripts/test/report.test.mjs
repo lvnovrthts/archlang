@@ -85,3 +85,67 @@ test('check: 폴더 이름 규칙', () => {
   buildDir(dir);
   assert.match(checkDir(dir).join(), /폴더 이름/);
 });
+
+// ---- 아티클 형식 (12-07 회의) ----
+const fig = (id) => ({ id, caption: `그림 ${id}`, view: 'diagram', width: 4, height: 2, shapes: [{ kind: 'polygon', role: 'zone', points: [[0, 0], [4, 0], [4, 2]] }, { kind: 'text', at: [1, 1], text: '이름' }] });
+const article = () => ({
+  ...ok(),
+  interpretation: undefined,
+  abstract: '초록 한 문단.',
+  sections: [
+    { title: '하나', body: ['문단 [C1].', { figure: 'F1' }, { figure: 'F2' }] },
+    { title: '둘', body: ['문단 [C1] 그리고 [F3].', { figure: 'F3' }, { figure: 'F4' }, { table: { head: ['a', 'b'], rows: [['1', '2 [C1]']] } }] },
+  ],
+  conclusion: ['결론 [C1].'],
+  figures: ['F1', 'F2', 'F3', 'F4'].map(fig),
+});
+
+test('아티클: 올바른 데이터는 통과하고 초록·본문·부록 순으로 그린다', () => {
+  const d = article();
+  assert.deepEqual(validate(d), []);
+  const html = render(d);
+  assert.ok(html.indexOf('초록') < html.indexOf('1. 하나') && html.indexOf('1. 하나') < html.indexOf('결론') && html.indexOf('결론') < html.indexOf('부록 A'));
+  assert.match(html, /<sup class="refs"><a class="ref" href="#C1">C1<\/a><\/sup>/);
+  assert.match(html, /<tr id="C1">/);
+  assert.match(html, /\(<a class="fref" href="#F3">F3<\/a>\)/);
+});
+
+test('아티클: 도판 4개 미만, 놓이지 않은 도판, 없는 근거, 숨은선, 근거 없는 절', () => {
+  const a = article();
+  a.figures = a.figures.slice(0, 3);
+  assert.match(validate(a).join('\n'), /도판은 최소 4개/);
+  const b = article();
+  b.sections[0].body = ['문단 [C9].', { figure: 'F1' }];
+  const p = validate(b).join('\n');
+  assert.match(p, /F2 가 본문 어디에도/);
+  assert.match(p, /\[C9\]/);
+  const c = article();
+  c.figures[0].shapes.push({ kind: 'polyline', role: 'hidden', points: [[0, 0], [1, 1]] });
+  assert.match(validate(c).join('\n'), /숨은선/);
+  const e = article();
+  e.sections[1].body = ['근거 없음', { figure: 'F3' }, { figure: 'F4' }];
+  assert.match(validate(e).join('\n'), /sections\[1\].*근거/);
+});
+
+test('아티클: 범위 표기 [C1~C3] 는 각각을 확인한다', () => {
+  const d = article();
+  d.conclusion = ['결론 [C1~C3].'];
+  assert.match(validate(d).join('\n'), /\[C2\]/);
+});
+
+test('figureSvg: 여러 칸, 화살표, 치수선, 글자', () => {
+  const html = render({ ...article(), figures: [{ id: 'F1', caption: 'c', view: 'plan', flow: true, panels: [
+    { title: '전', width: 4, height: 2, shapes: [{ kind: 'polygon', role: 'cut', points: [[0, 0], [4, 0], [4, 0.2]] }, { kind: 'dim', points: [[0, 0], [4, 0]] }] },
+    { title: '후', width: 4, height: 2, shapes: [{ kind: 'arrow', role: 'accent', points: [[0, 1], [3, 1]], text: '이동' }, { kind: 'dot', at: [2, 1], text: 'A' }] },
+  ] }, ...['F2', 'F3', 'F4'].map(fig)] });
+  assert.match(html, /\(a\) 전/);
+  assert.match(html, /panel-arrow/);
+  assert.match(html, /class="fig-dim".*>4<\/text>/s);
+  assert.match(html, />이동<\/text>/);
+});
+
+test('옛 형식 보고서는 그대로 그린다 (abstract 없음)', () => {
+  const html = render(ok());
+  assert.match(html, /<h2>요약<\/h2>/);
+  assert.doesNotMatch(html, /부록 A/);
+});
