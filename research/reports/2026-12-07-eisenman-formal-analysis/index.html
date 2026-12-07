@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아이젠만의 형식 분석: 심층 구조와 변형</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); }
+  main { max-width: 760px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-12); }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-8); }
+  .meta a { color: var(--text-secondary); }
+  section { margin: 0 0 var(--space-12); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-6); }
+  ul, ol { margin: 0; padding-left: var(--space-6); }
+  li + li { margin-top: var(--space-2); }
+  p { margin: 0 0 var(--space-4); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  th { font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+  td.id { color: var(--text-muted); white-space: nowrap; }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-4); font-size: var(--fs-small); color: var(--text-secondary); }
+  figure { margin: 0 0 var(--space-8); }
+  figure svg { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); margin-top: var(--space-2); }
+  .fig-label { font: 400 16px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 14px var(--font-sans); fill: var(--text-muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin: 0 0 var(--space-4); }
+  .sources li { font-size: var(--fs-small); color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); }
+</style>
+</head>
+<body>
+<main>
+<h1>아이젠만의 형식 분석: 심층 구조와 변형</h1>
+<p class="meta">2026-12-07 · research · 이슈 #11 · R-2026-12-07-eisenman-formal-analysis</p>
+
+<section><h2>요약</h2><div class="card"><ul><li>아이젠만(주택 연작 기준)의 단위는 입방 볼륨·수직 면·9칸 격자(와 기둥), 결합은 이동·회전·압축·신장 같은 변형 규칙의 단계 적용과 두 체계의 겹침, 통제는 심층 구조(개념 질서)와 그것을 드러내는 표지·흔적이다. 기능은 통제가 아니다.</li><li>계보에서 처음으로 격자 자체가 변형의 대상이 된다. 그래서 &quot;변형하기&quot; 질서 액션 후보 표(이동·회전·압축·신장·전단·축척·겹침·분할 → 매개변수와 대상)를 만들 수 있었다. F1은 격자 하나에 이동과 회전을 적용하고 실체가 따라가게 그렸다.</li><li>어긋나는 곳: 아이젠만은 볼륨·면(우리로는 실체)에도 변형을 직접 건다. 흔적(과정의 기록)은 변형된 질서의 ID 문제로 이어진다. 결정 요청 초안 셋(가장 중요한 것은 1번: 변형하기의 대상).</li><li>주장 38개: 원문확인 8 / 2차자료 27 / 추정 3. 아이젠만 본인 텍스트(Five Architects, Notes on Conceptual Architecture, 박사논문 본문)는 공개 사본이 없어 열지 못했다.</li></ul></div></section>
+<section><h2>질문</h2><ol><li>아이젠만에서 (1) 기본 단위는 무엇인가 (2) 단위는 어떻게 결합하는가 (3) 결합을 무엇이 통제하는가(축, 격자, 규칙 등)?</li><li>아이젠만이 말하는 변형(이동, 회전, 겹침, 분할 등)을 질서 요소에 대한 &quot;변형하기&quot; 액션 후보로 옮길 수 있는가?</li></ol></section>
+<section><h2>방법과 자료</h2><p>원전 우선으로 찾았으나 아이젠만 본인의 글(Five Architects 1972, Casabella 1971, 박사논문, Diagram Diaries)은 공개 사본을 찾지 못했다. 그래서 (1) 설계사무소 공식 사이트의 하우스 IV 설명문, 출판사 책 소개, CCA 아이젠만 기록물 목록을 원문으로 읽고(원문확인), (2) 학위논문(Kormoss 2007), 학술지 글(Canclini 2025, Graafland 2007, Marcos), 기관 해설(SAH Archipedia, Drawing Matter)과 Diagram Diaries 발췌 전사본을 2차자료로 읽었다. 모두 WebFetch 도구로 열었다. 주장마다 [단위]·[결합]·[통제]·[변형]·[배경] 태그를 달아 세 질문과 변형 목록의 근거로 삼았다. 이론사 정리는 하지 않았고, 범위 밖(벽체 구성, 조명, 설비, 경사 슬래브·램프·스킵 플로어)은 다루지 않았다. 원 도판을 옮기지 않고, 해석 결과를 우리 폴리곤으로 새로 그렸다(F1, F2).</p></section>
+<section><h2>사실</h2>
+<div class="tally"><span class="badge g-원문확인">원문확인 8</span><span class="badge g-2차자료">2차자료 27</span><span class="badge g-추정">추정 3</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th><th>검증</th></tr></thead>
+<tbody>
+<tr><td class="id">C1</td><td>[배경] 『The Formal Basis of Modern Architecture』는 아이젠만이 1963년 케임브리지 대학에 낸 박사논문이고, 2006년 라스 뮐러가 팩시밀리로 처음 출간했다(384쪽, 도판 600점).</td><td><a href="#src-S2">S2</a></td><td>책 소개문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C2</td><td>[단위] 박사논문은 총칭적 형태(generic form: 플라톤적, 3차원)와 구체적 형태(specific form: 의도·기능에 응답하는 물리적 배치)를 나눈다.<br><q>The generic form is Platonic, a form in three dimensions</q></td><td><a href="#src-S3">S3</a></td><td>p.93</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C3</td><td>[단위] 박사논문의 형식 어휘는 볼륨(volume), 매스(mass), 표면(surface), 움직임(movement) 넷이고, 그중 볼륨이 가장 중요한 범주다.</td><td><a href="#src-S3">S3</a></td><td>pp.93–94</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C4</td><td>[통제] 박사논문은 설계 과정 안에서 건축 형태를 질서 짓는 모든 조직을 &quot;체계(system)&quot;라 부르고, 형태 생성을 변형 규칙으로 다룬다.<br><q>Any ordering or organization of architectural form within the design process can be called a system</q></td><td><a href="#src-S4">S4</a></td><td>p.70</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C5</td><td>[통제] 박사논문에서 격자와 축은 일반 범주가 아니라 개별 건물 분석 안에서 나온다: 르 코르뷔지에는 매스·표면보다 먼저 격자를 놓고, 테라니의 카사 델 파쇼는 교차축이 지배한다.</td><td><a href="#src-S3">S3</a></td><td>pp.94–95</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C6</td><td>[배경] 아이젠만은 1969년부터 촘스키의 심층 구조·표층 구조·변형 규칙에 관심을 두었고 『Syntactic Structures』를 길잡이로 삼았다.</td><td><a href="#src-S4">S4</a></td><td>p.70</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C7</td><td>[통제] 아이젠만은 표층의 지각적 질서(perceptual order)와 심층의 개념적 질서(conceptual order)를 나누어 이론화했다.</td><td><a href="#src-S4">S4</a></td><td>p.70</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C8</td><td>[통제] &quot;Notes on Conceptual Architecture&quot;는 1970~74년에 여러 판이 있었고, 모든 판에서 의미를 낳는 &quot;형식 보편(formal universals)&quot;을 말하며 이를 심층 구조·개념 구조라고도 불렀다.</td><td><a href="#src-S4">S4</a></td><td>pp.71–72</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C9</td><td>[통제] CCA 기록물에는 1972년 &quot;Notes on Conceptual Architecture II: Dual Deep Structures&quot; 원고(여러 사본, 수정본, 스페인어 번역 포함)가 있다. 심층 구조를 둘로 겹쳐 생각했다는 근거다.<br><q>Notes on Conceptual Architecture II: Dual Deep Structures</q></td><td><a href="#src-S7">S7</a></td><td>DR2000:0052 목록 설명</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C10</td><td>[배경] 간델소나스(1973 &quot;Linguistics in Architecture&quot;)는 통사·심층 구조를 언어학에서 건축으로 옮길 때 엄밀히 정의해야 한다고 비판했고, 이후 아이젠만은 촘스키 직접 언급을 거두었다.</td><td><a href="#src-S4">S4</a></td><td>p.72</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C11</td><td>[단위] House IV의 출발 요소는 한정된 세 가지다: 입방 볼륨, 수직 면, 공간적 9칸 격자.<br><q>a limited set of elements (cubic volume, vertical planes, spatial nine-square grid)</q></td><td><a href="#src-S1">S1</a></td><td>프로젝트 설명문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C12</td><td>[결합] House IV는 이 요소들에 한정된 규칙 넷을 적용했다: 이동(shift), 회전(rotation), 압축(compression), 신장(extension).</td><td><a href="#src-S1">S1</a></td><td>프로젝트 설명문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C13</td><td>[통제] House IV의 방법은 단계별 절차 모델(&quot;logical formula&quot;)로 스스로 굴러가게 의도되었고, 평면·입면이 건축답게 나오는지는 판단 기준이 아니었다.</td><td><a href="#src-S1">S1</a></td><td>프로젝트 설명문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C14</td><td>[통제] 같은 설명문은 House IV의 다이어그램이 건축 언어의 통사 영역 안에서 공간 관계의 코드를 세운다고 쓴다.</td><td><a href="#src-S1">S1</a></td><td>프로젝트 설명문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C15</td><td>[결합] CCA는 House IV를 주로 &quot;원래 입방체의 변형&quot;을 보여 주는 액소노메트릭 연작으로 기록한다.<br><q>showing the transformations of the original cube</q></td><td><a href="#src-S8">S8</a></td><td>프로젝트 기록 본문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C16</td><td>[단위] 초기 주택의 어휘는 볼륨·표면·격자, 구체적으로 입방체·면·기둥·격자이며, 이들에 이동·회전·압축·신장 규칙을 적용한다.</td><td><a href="#src-S5">S5</a></td><td>pp.26, 31</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C17</td><td>[결합] 요소들은 이항 관계로 짜인다: 솔리드-보이드, 중심형-선형, 면-볼륨, 정면-사선, 수평-수직.</td><td><a href="#src-S5">S5</a></td><td>p.27</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C18</td><td>[통제] House I은 리듬이 다른 두 격자 체계(ABABA 와 ABAA)를 겹쳐 고전적 표기 체계를 문제 삼는다.<br><q>an ABABA grid vs. a ABAA</q></td><td><a href="#src-S5">S5</a></td><td>p.33</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C19</td><td>[결합] House II는 벽 체계를 기둥 격자 체계 위에 겹쳐 구조를 이중화한다. 둘 중 하나는 구조적으로 잉여(redundancy)다.</td><td><a href="#src-S5">S5</a></td><td>p.33</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C20</td><td>[통제] 코르보는 House II에서 9칸 격자를 프로젝트를 촉발하는 잠재적 생성 모체로 읽고, 기둥 격자가 한 번의 변위와 회전(또는 분리)으로 조작된다고 쓴다.<br><q>latent generative matrix that triggers the project</q></td><td><a href="#src-S11">S11</a></td><td>&quot;The Houses Series&quot;·&quot;Through axonometric projections&quot; 문단</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C21</td><td>[결합] House II는 미끄러진(slipped) 격자와 면으로 된 3차원 형태를 만들어 실제 집으로 옮긴 것으로, 3베이 2층이다.</td><td><a href="#src-S12">S12</a></td><td>항목 본문</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C22</td><td>[변형] 주택 연작에서 변형은 집마다 중심이 다르다: 이동(House II), 회전(House III), 연속(House IV, VI), 반전(House VI).</td><td><a href="#src-S5">S5</a></td><td>p.33</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C23</td><td>[변형] 1971~73년 글을 정리한 표는 늘이기(elongation), 압축, 회전, 전단(shear), 긴장(tension), 물러남(recession)을 변형으로 든다. 다른 곳에서는 겹치기(doubling), 빼기·더하기도 든다.</td><td><a href="#src-S5">S5</a></td><td>p.27 표(출처 표기 71/2, 73/1–3), p.31</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C24</td><td>[통제] 변형의 과정은 굴절·색·재료 같은 표지(marking)로 결과물에 드러나게 한다.</td><td><a href="#src-S5">S5</a></td><td>p.31</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C25</td><td>[통제] 세메뉴크(2023)는 아이젠만이 형태를 &quot;표지·표기 체계&quot;로 보았고, House II에서 이중 심층 구조가 통사 수준의 이중 읽기를 허용한다고 요약한다.</td><td><a href="#src-S14">S14</a></td><td>초록</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C26</td><td>[통제] 하우스 VI에 대해 아이젠만은 집을 대상이 아니라 &quot;과정의 기록&quot;이라 했고, 단계별 과정은 액소노메트릭 다이어그램 연작으로 남았다. 지어진 집은 개념안과 다른 곳이 있다.<br><q>record of a process</q></td><td><a href="#src-S15">S15</a></td><td>첫 절, 불일치 절</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C27</td><td>[단위] 하우스 X에서 아이젠만은 처음 다섯 집의 생성 볼륨이던 입방체 대신 &quot;엘(el)&quot; 넷을 다룬다. 엘은 속 빈 입방체의 세 면 부분이다. 13개 안이 만들어졌다.<br><q>the three-sided portion of a hollow cube</q></td><td><a href="#src-S9">S9</a></td><td>프로젝트 기록 본문</td><td><span class="badge g-원문확인">원문확인</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C28</td><td>[변형] 1978~85년 작업(카나레조, 메르카토르 격자)에는 축척 변경(scaling)과 겹침(superposition)이, 1990년대에는 접기(folding)·모핑·접붙이기(graft)가 나온다.<br><q>from scaling, superposition, extrusion and imprints to folding, morphing and grafts</q></td><td><a href="#src-S6">S6</a></td><td>p.66, pp.61–62, p.88 주 62·64·65</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C29</td><td>[통제] 『Diagram Diaries』에서 다이어그램은 설명·분석 도구이면서 생성 도구이고, 생성 과정의 매개자다.<br><q>as an explanatory or analytical device and as a generative device</q></td><td><a href="#src-S10">S10</a></td><td>p.27–28</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C30</td><td>[통제] 같은 글은 다이어그램과 결과 형태 사이에 반드시 일대일 대응이 있지는 않다고 쓴다.</td><td><a href="#src-S10">S10</a></td><td>p.28</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C31</td><td>[변형] 같은 글은 겹쳐 얹기(superimposition: 바탕-형상의 수직적 층)와 겹침(superposition: 안정된 바탕이 없는 수평적 층)을 구분한다.</td><td><a href="#src-S10">S10</a></td><td>pp.29–30</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C32</td><td>[통제] 같은 글은 보이지 않는 선과 다이어그램의 &quot;흔적(trace)의 건축&quot;을 말하며, 흔적을 선행 지식(anteriority)과 내재성(interiority) 사이 매개 상태의 흔적으로 본다.</td><td><a href="#src-S10">S10</a></td><td>p.28</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C33</td><td>[단위] 같은 글에 따르면 9칸 격자는 1940년대 말 위트코버가 팔라디오 빌라를 설명하려고 썼고, 1950~60년대 미국 건축학교의 &#39;9칸 문제&#39;로 퍼졌다.</td><td><a href="#src-S10">S10</a></td><td>p.27</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C34</td><td>[변형] 마르코스는 1970년대 주택의 변형을 유클리드 공간의 등거리 변환(회전, 변위, 대칭, 반복)으로 보고, 연작이 진행될수록 기하가 점점 분해된다고 쓴다.</td><td><a href="#src-S13">S13</a></td><td>p.111</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C35</td><td>[통제] 『Ten Canonical Buildings』(2008)에서 아이젠만은 건물 열 개를 &quot;정독(close reading)&quot;하고 형태·구조·동선·층을 액소노메트릭 다이어그램으로 분해해 보인다.</td><td><a href="#src-S16">S16</a></td><td>서평 본문</td><td><span class="badge g-2차자료">2차자료</span></td><td>research (WebFetch로 열람)</td></tr>
+<tr><td class="id">C36</td><td>[변형] 하우스 III은 두 볼륨(격자) 가운데 하나를 다른 하나에 대해 45° 회전시킨 구성으로 알려져 있다.</td><td><a href="#src-S17">S17</a></td><td>기억</td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C37</td><td>[변형] 확인한 자료 어디에도 변형의 수치 매개변수(이동 거리, 회전 각, 축척비)를 규칙으로 정한 곳은 없었다. 이름만 있고 값은 설계마다 정해진 것으로 보인다.</td><td><a href="#src-S17">S17</a></td><td>확인한 자료 전체의 부정 결과</td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C38</td><td>[통제] 주택 연작에서 기둥은 격자 교점의 표지이기도 해서, 격자의 이동·회전이 곧 기둥 열의 이동·회전으로 보인다(구조 기둥과 표지 기둥이 섞인다).</td><td><a href="#src-S17">S17</a></td><td>C19·C20·C24에서 추론</td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>해석</h2><ul><li>[해석] 아래는 사실(주장표)에서 끌어낸 우리 해석이다. 형식 언어나 스키마를 정하지 않는다. 분류는 ADR-0005 초안(물리·공간·질서 요소, 실체 액션과 질서 액션 놓기·변형하기·읽어내기, 통제 방향 질서 → 실체)과 ADR-0003(4항 액션 정의, 6항 안정 ID, 7항 모든 변경은 액션)을 따른다.</li><li>[세 질문 답표] 박사논문(1963, 원문 미확인) · 단위: 총칭적 형태와 네 어휘(볼륨·매스·표면·움직임)(C2, C3) · 결합: 형식 체계가 총칭 형태를 구체 형태로 &quot;비튼다&quot;(C4) · 통제: 체계(질서 짓는 조직), 개별 건물에서는 격자와 교차축(C4, C5).</li><li>[세 질문 답표] 주택 연작 I~VI(1967~75) · 단위: 입방 볼륨, 수직 면, 9칸 격자, 기둥(C11, C16, C33) · 결합: 이동·회전·압축·신장 같은 변형 규칙의 단계적 적용과 두 체계의 겹침(C12, C18, C19, C22) · 통제: 심층 구조(개념 질서)와 그것을 드러내는 표지·표기, 단계 절차(C7~C9, C13, C24). 기능·평면의 쓸모는 통제가 아니다(C13).</li><li>[세 질문 답표] 하우스 X 이후(1975~90년대) · 단위: 입방체 대신 조각(엘)(C27) · 결합: 분해, 축척 변경, 겹침, 이후 접기·접붙이기(C28, C34) · 통제: 흔적과 다이어그램. 다이어그램과 결과 형태가 일대일로 맞지 않아도 된다(C29~C32).</li><li>[세 질문 답표] 읽기(『Diagram Diaries』 1999, 『Ten Canonical Buildings』 2008) · 단위: 건물에서 분해해 낸 층(형태·구조·동선)(C35) · 결합: 겹침/겹쳐 얹기(C31) · 통제: 선행 지식과 내재성(C32). 이 단계의 아이젠만은 생성보다 읽어내기 쪽이다.</li><li>[계보 비교 행 (#12)] 아이젠만 | 단위: 입방 볼륨·수직 면·9칸 격자(·기둥) → 이후 조각(엘) | 결합: 변형 규칙(이동·회전·압축·신장·반전, 이후 축척·겹침·분해)의 단계 적용, 두 질서의 겹침 | 통제: 심층 구조(개념 질서), 표지·흔적, 단계 절차. 기능은 통제가 아님 | 방향: 질서(심층) → 실체(표층), 단 변형 대상이 질서와 볼륨에 함께 걸림.</li><li>[계보에서 달라진 점] 뒤랑은 격자를 고정하고 그 위에 요소를 놓았다. 스티니(팔라디오 문법)는 격자를 1단계에 놓은 뒤 규칙이 실체(칸, 벽)를 바꿨다. 아이젠만은 격자 자체를 옮기고 돌리고 겹친다(C12, C18, C20). 질서 요소가 변형의 대상이 되는 첫 경우다. 그래서 &quot;변형하기&quot; 질서 액션의 근거를 가장 직접 준다.</li><li>[변형 → 질서 액션] 아래 표의 열: 변형(원어) | 후보 부류 | 매개변수 | 대상 | 실체 액션에 남기는 것 | 근거. 매개변수는 우리 제안이다. 아이젠만은 값을 규칙으로 정하지 않았다(C37 추정).</li><li>[변형 → 질서 액션] 격자 놓기(9칸 격자, 공간 격자) | 놓기 | 원점, 방향, 칸 수, 간격 리듬(ABABA 등) | 격자 | 교점(기둥 자리), 선(벽 축선), 칸(공간 후보) | C11, C18, C33</li><li>[변형 → 질서 액션] 이동(shift, 변위·미끄러짐) | 변형하기 | 벡터(dx, dy), 또는 칸 단위 오프셋 | 격자·축·레벨(수직 이동). 아이젠만은 볼륨에도 적용 | 옮겨진 교점·선. 원 격자와의 어긋남 띠(겹침 영역) | C12, C20, C21, C22</li><li>[변형 → 질서 액션] 회전(rotation) | 변형하기 | 중심점, 각 | 격자·축. 아이젠만은 볼륨에도 적용 | 두 방향 체계 → 벽 방향이 둘, 교차부 처리(요소 간 관계 2단계) | C12, C22, C34, C36</li><li>[변형 → 질서 액션] 압축(compression)·신장(extension)·늘이기(elongation) | 변형하기 | 방향(축), 배율 또는 새 간격 | 격자 간격, 레벨 간격 | 바뀐 칸 크기 → 실 크기·기둥 간격 | C12, C23</li><li>[변형 → 질서 액션] 전단(shear) | 변형하기 | 방향, 전단 각 또는 오프셋 | 격자 | 평행사변형 칸 → 사선 벽. 직교 전제가 깨진다 | C23</li><li>[변형 → 질서 액션] 축척 변경(scaling) | 변형하기 | 중심, 배율 | 격자 전체(다른 축척 격자를 겹칠 때) | 크기가 다른 두 교점 집합 | C28</li><li>[변형 → 질서 액션] 겹침(superposition)·겹쳐 얹기(superimposition)·이중화(doubling) | 변형하기(합성): 놓기 2회 + 합성 | 두 질서(A, B), 바탕 지정 여부(겹쳐 얹기는 A가 바탕, 겹침은 바탕 없음) | 격자·체계 둘 | 실체가 어느 질서를 따를지 선택지 → 구조 이중화(잉여) | C9, C18, C19, C31. 결정 요청 초안 3</li><li>[변형 → 질서 액션] 분할·분해(decomposition)·빼기 | 변형하기(분할) | 선·비율, 또는 조각 수 | 격자, 볼륨 | 조각(엘) 단위의 자리 | C23, C27, C34</li><li>[변형 → 질서 액션] 반전(inversion) | 어긋남: 솔리드↔보이드 반전은 물리·공간을 맞바꾸는 실체 쪽 연산이다. 기하 반사(대칭축 기준)로 좁히면 변형하기(매개변수: 반사축) | 격자(반사), 실체(솔리드·보이드) | 반사면 반대편에 같은 교점 | C17, C22</li><li>[변형 → 질서 액션] 접기(folding)·접붙이기(graft)·모핑 | 판정 보류: 곡면·경사 면을 만들어 지금 범위(경사 슬래브 제외) 밖이다 | — | 지형·면 | — | C28</li><li>[변형 → 질서 액션] 흔적(trace)·표지(marking)·표기 | 변형이 아니라 읽어내기 + 기록: 변형 전 질서와 변형 이력을 결과에서 보이게 한다 | 어떤 이력을 보일지(액션 ID 목록) | 액션 기록 | 표지 요소(기하 아님, 주석) | C24, C26, C32. 결정 요청 초안 2</li><li>[변형 → 질서 액션] 정독(close reading)·분석 다이어그램 | 읽어내기 | 읽을 층(형태·구조·동선) | 실체 → 질서 | 읽어낸 축·격자(새 ID) | C29, C35</li><li>[통제 방향: 맞는 곳] 촘스키 비유를 우리 말로 옮기면: 심층 구조 ≈ 놓인 질서 요소, 변형 규칙 ≈ 변형하기, 표층 구조 ≈ 실체(물리·공간), 독해 ≈ 읽어내기다(C6, C7). 심층(개념) → 표층(지각)의 방향은 ADR-0005 결정 6(질서 → 실체)과 같다. 하우스 IV의 &quot;요소를 놓고 → 규칙을 차례로 적용&quot;하는 단계 절차(C13)도 놓기 → 변형하기 → 실체 순서와 같다. 다만 이 비유는 아이젠만이 스스로 거둔 것이고 간델소나스의 비판을 받았다(C10). 근거로 삼지 않고 대응표로만 쓴다.</li><li>[어긋남 1: 변형 대상] 아이젠만의 규칙은 입방 볼륨·수직 면에도 직접 걸린다(C11, C16). 볼륨과 면은 우리 분류로 실체(물리·공간)다. 실체에 변형을 직접 허용하면 &quot;실체가 질서를 따른다&quot;는 갱신 순서가 흐려진다. 대안: 볼륨을 &quot;매스 질서&quot;(외곽 경계 조건)로 보고 질서 쪽에서 변형한 뒤 실체가 따라가게 한다. 결정 요청 초안 1(가장 중요).</li><li>[어긋남 2: 흔적과 안정 ID] 아이젠만은 결과물이 과정의 기록이기를 원한다(C24, C26, C32). 우리는 ADR-0003 7항으로 모든 변경을 액션으로 기록하므로 이력은 이미 있다. 쟁점은 변형된 격자가 원래 격자와 같은 ID인지다. 같은 ID로 덮어쓰면 흔적을 그릴 수 없고(이력에서 계산해야 함), 새 ID를 주면 House I·II처럼 두 질서가 함께 남는다(C18, C19). F2는 두 번째 안으로 그렸다: 격자 B는 새 ID, 기둥 K1·K2는 ID를 유지한 채 B를 따라 다시 놓이고 이전 자리는 흔적(숨은선)으로 남는다. 결정 요청 초안 2.</li><li>[어긋남 3: 겹친 두 질서와 잉여] House II는 벽 체계와 기둥 격자 체계가 둘 다 구조인 척하며 공존한다(C19). 우리 통제 방향은 실체가 &quot;어느&quot; 질서를 따르는지 하나로 정해진다고 은연중에 가정한다. 겹침 영역에서 실체 액션이 통제 질서를 명시적으로 고르게 할지, 우선순위 규칙을 둘지가 열린다. 결정 요청 초안 3.</li><li>[어긋남 4: 국소 기준] ADR-0003 4항의 국소 기준을 아이젠만은 일부러 비운다. 평면·입면이 쓸모 있게 나오는지는 기준이 아니다(C13). 변형하기 액션의 국소 기준은 유형 명세(쓸모, 치수 범위)에서 와야 한다. 아이젠만에게서 가져올 것은 변형의 종류와 순서이고, 값과 기준은 아니다.</li><li>[어긋남 5: 표지 기둥] 주택 연작의 기둥은 구조 부재이면서 격자의 표지다(C38 추정). 우리 분류에서는 &quot;격자 교점에 놓인 기둥&quot;(실체)과 &quot;격자 교점&quot;(질서)을 나누므로 문제없지만, 역설계에서 기둥 열을 보고 격자를 읽어낼 때(읽어내기) 표지 기둥과 구조 기둥을 구분할 단서가 필요하다(#15, 기둥 정의서 역설계 단서 칸).</li><li>[도판 읽는 법] F1: 격자 A(놓기) → ① 이동 (3, 2) → A′(숨은선) → ② 점 c 중심 30° 회전 → 격자 B(일점쇄선). 기둥 16개와 벽 두 개(굵은 선)는 B의 교점과 선에서만 나온다. 질서를 두 번 변형했고 실체는 마지막 질서를 따른다. F2: 같은 기둥(K1, K2)이 ID를 유지한 채 회전된 격자를 따라 옮겨지고 이전 자리가 흔적으로 남는 경우.</li></ul></section>
+<section><h2>도판</h2>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" /></svg>숨은선</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" /></svg>주석</span></div>
+<figure id="F1">
+  <svg viewBox="0 0 640 471" role="img" aria-label="격자 하나에 변형 두 개를 적용한 평면 도식(우리 작도). 격자 A(3×3칸, 4m, 아주 가는 선)를 놓고 → ① 벡터 (3, 2)만큼 이동한 A′(숨은선) → ② A′를 중심 c(11, 10) 둘레로 30° 회전한 격자 B(일점쇄선). 기둥 16개와 벽 두 개(굵은 선)는 B의 교점과 선에서만 나온다: 질서를 변형하면 실체가 따라간다. 아이젠만의 원 도면이 아니며 치수·벡터·각은 임의값이다" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="66.29,425.71 66.29,129.71" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="150.86,425.71 150.86,129.71" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="235.43,425.71 235.43,129.71" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="320,425.71 320,129.71" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.14,404.57 341.14,404.57" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.14,320 341.14,320" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.14,235.43 341.14,235.43" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.14,150.86 341.14,150.86" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="468,87.43 501.83,87.43" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자: 격자 A: 놓기</title></polyline>
+    <polyline points="129.71,383.43 129.71,87.43" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="214.29,383.43 214.29,87.43" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="298.86,383.43 298.86,87.43" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="383.43,383.43 383.43,87.43" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="108.57,362.29 404.57,362.29" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="108.57,277.71 404.57,277.71" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="108.57,193.14 404.57,193.14" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="108.57,108.57 404.57,108.57" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polyline>
+    <polyline points="468,121.26 501.83,121.26" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선: A′: ① 이동</title></polyline>
+    <polygon points="207.82,417.38 218.81,411.04 212.47,400.05 201.47,406.39" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="165.53,344.15 176.52,337.8 170.18,326.81 159.19,333.15" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="123.24,270.91 134.24,264.56 127.9,253.57 116.9,259.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="80.96,197.67 91.95,191.32 85.61,180.33 74.62,186.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="281.05,375.1 292.05,368.76 285.71,357.76 274.71,364.1" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="238.77,301.86 249.76,295.52 243.42,284.52 232.43,290.87" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="196.48,228.62 207.48,222.28 201.13,211.28 190.14,217.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="154.2,155.38 165.19,149.04 158.85,138.04 147.85,144.39" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="354.29,332.81 365.29,326.47 358.95,315.48 347.95,321.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="312.01,259.57 323,253.23 316.66,242.24 305.67,248.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="269.72,186.33 280.72,179.99 274.37,169 263.38,175.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="227.44,113.1 238.43,106.75 232.09,95.76 221.09,102.1" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="427.53,290.53 438.53,284.18 432.18,273.19 421.19,279.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="385.25,217.29 396.24,210.95 389.9,199.95 378.9,206.29" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="342.96,144.05 353.96,137.71 347.61,126.71 336.62,133.05" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="300.68,70.81 311.67,64.47 305.33,53.47 294.33,59.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="207.86,410.05 123.29,263.57 127.85,260.91 212.43,407.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="155.19,144.43 301.67,59.86 304.33,64.43 157.86,149" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="478.57,195.26 491.26,195.26 491.26,182.57 478.57,182.57" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 기둥·벽(실체)</title></polygon>
+    <polyline points="220.71,427.03 72.71,170.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="293.95,384.74 145.95,128.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="367.19,342.45 219.19,86.12" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="440.43,300.17 292.43,43.83" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="191.83,419.29 448.17,271.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="149.55,346.05 405.88,198.05" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="107.26,272.81 363.6,124.81" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="64.97,199.57 321.31,51.57" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="468,155.09 501.83,155.09" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축: B: ② 회전</title></polyline>
+    <polyline points="66.29,150.86 129.71,108.57" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="124.96,118.59 129.71,108.57 118.64,109.1" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="256.57,235.43 324.23,235.43" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="324.23,235.43 324.14,231.9 323.85,228.37 323.4,224.84 322.75,221.37 321.92,217.92 320.91,214.52 319.73,211.18 318.37,207.9 316.85,204.71 315.16,201.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="256.57,235.43 315.16,201.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polygon points="253.4,238.6 259.74,238.6 259.74,232.26 253.4,232.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: c</title></polygon>
+    <polyline points="66.29,150.86 66.29,150.65" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: ① 이동 (3, 2)</title></polyline>
+    <polyline points="324.23,235.43 324.23,235.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: ② 30°</title></polyline>
+    <polyline points="256.57,440.51 256.57,440.3" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: 격자 A</title></polyline>
+    <text x="243.89" y="248.11" text-anchor="middle" dominant-baseline="central" class="fig-label">c</text>
+    <text x="561.03" y="87.43" text-anchor="middle" dominant-baseline="central" class="fig-label">격자 A: 놓기</text>
+    <text x="561.03" y="121.26" text-anchor="middle" dominant-baseline="central" class="fig-label">A′: ① 이동</text>
+    <text x="561.03" y="155.09" text-anchor="middle" dominant-baseline="central" class="fig-label">B: ② 회전</text>
+    <text x="561.03" y="188.91" text-anchor="middle" dominant-baseline="central" class="fig-label">기둥·벽(실체)</text>
+    <text x="91.66" y="74.74" text-anchor="middle" dominant-baseline="central" class="fig-label">① 이동 (3, 2)</text>
+    <text x="349.6" y="207.94" text-anchor="middle" dominant-baseline="central" class="fig-label">② 30°</text>
+    <text x="193.14" y="438.4" text-anchor="middle" dominant-baseline="central" class="fig-label">격자 A</text>
+    <g class="fig-scale"><line x1="24" y1="463" x2="150.86" y2="463" /><text x="156.86" y="463" dominant-baseline="central">6m</text></g>
+  </svg>
+  <figcaption>F1. 격자 하나에 변형 두 개를 적용한 평면 도식(우리 작도). 격자 A(3×3칸, 4m, 아주 가는 선)를 놓고 → ① 벡터 (3, 2)만큼 이동한 A′(숨은선) → ② A′를 중심 c(11, 10) 둘레로 30° 회전한 격자 B(일점쇄선). 기둥 16개와 벽 두 개(굵은 선)는 B의 교점과 선에서만 나온다: 질서를 변형하면 실체가 따라간다. 아이젠만의 원 도면이 아니며 치수·벡터·각은 임의값이다 (평면, 28×20m)</figcaption>
+</figure>
+<figure id="F2">
+  <svg viewBox="0 0 640 387" role="img" aria-label="변형 전후의 실체(우리 작도). 왼쪽: 격자 A와 교점의 기둥. 오른쪽: A를 30° 회전한 격자 B(일점쇄선)에 기둥이 다시 놓이고, 이전 자리는 흔적(숨은선)으로 남는다. K1·K2는 같은 기둥이 ID를 유지한 채 옮겨진 것을 표시한다(해석 [어긋남 2], 결정 요청 초안 2의 추천안). 치수(3m 칸)와 각은 임의값이다" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="64.83,313.88 64.83,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="126.07,313.88 126.07,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="187.31,313.88 187.31,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="248.55,313.88 248.55,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="52.58,301.63 260.8,301.63" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="52.58,240.39 260.8,240.39" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="52.58,179.14 260.8,179.14" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="52.58,117.9 260.8,117.9" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="371.03,313.88 371.03,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="432.28,313.88 432.28,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="493.52,313.88 493.52,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="554.76,313.88 554.76,105.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="358.79,301.63 567.01,301.63" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="358.79,240.39 567.01,240.39" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="358.79,179.14 567.01,179.14" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="358.79,117.9 567.01,117.9" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="364.91,307.75 377.16,307.75 377.16,295.5 364.91,295.5" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="364.91,246.51 377.16,246.51 377.16,234.26 364.91,234.26" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="364.91,185.27 377.16,185.27 377.16,173.02 364.91,173.02" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="364.91,124.03 377.16,124.03 377.16,111.78 364.91,111.78" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="426.15,307.75 438.4,307.75 438.4,295.5 426.15,295.5" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="426.15,246.51 438.4,246.51 438.4,234.26 426.15,234.26" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="426.15,185.27 438.4,185.27 438.4,173.02 426.15,173.02" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="426.15,124.03 438.4,124.03 438.4,111.78 426.15,111.78" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="487.39,307.75 499.64,307.75 499.64,295.5 487.39,295.5" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="487.39,246.51 499.64,246.51 499.64,234.26 487.39,234.26" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="487.39,185.27 499.64,185.27 499.64,173.02 487.39,173.02" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="487.39,124.03 499.64,124.03 499.64,111.78 487.39,111.78" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="548.63,307.75 560.88,307.75 560.88,295.5 548.63,295.5" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="548.63,246.51 560.88,246.51 560.88,234.26 548.63,234.26" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="548.63,185.27 560.88,185.27 560.88,173.02 548.63,173.02" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="548.63,124.03 560.88,124.03 560.88,111.78 548.63,111.78" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polygon points="58.7,307.75 70.95,307.75 70.95,295.5 58.7,295.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="58.7,246.51 70.95,246.51 70.95,234.26 58.7,234.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="58.7,185.27 70.95,185.27 70.95,173.02 58.7,173.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="58.7,124.03 70.95,124.03 70.95,111.78 58.7,111.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="119.94,307.75 132.19,307.75 132.19,295.5 119.94,295.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="119.94,246.51 132.19,246.51 132.19,234.26 119.94,234.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="119.94,185.27 132.19,185.27 132.19,173.02 119.94,173.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="119.94,124.03 132.19,124.03 132.19,111.78 119.94,111.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="181.19,307.75 193.43,307.75 193.43,295.5 181.19,295.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="181.19,246.51 193.43,246.51 193.43,234.26 181.19,234.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="181.19,185.27 193.43,185.27 193.43,173.02 181.19,173.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="181.19,124.03 193.43,124.03 193.43,111.78 181.19,111.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="242.43,307.75 254.68,307.75 254.68,295.5 242.43,295.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="242.43,246.51 254.68,246.51 254.68,234.26 242.43,234.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="242.43,185.27 254.68,185.27 254.68,173.02 242.43,173.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="242.43,124.03 254.68,124.03 254.68,111.78 242.43,111.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="427.03,343.62 437.64,337.49 431.52,326.88 420.91,333" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="396.41,290.58 407.02,284.46 400.9,273.84 390.28,279.97" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="365.79,237.55 376.4,231.42 370.28,220.81 359.66,226.93" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="335.17,184.51 345.78,178.39 339.66,167.77 329.04,173.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="480.06,313 490.68,306.87 484.56,296.26 473.94,302.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="449.44,259.96 460.06,253.84 453.93,243.22 443.32,249.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="418.82,206.93 429.44,200.8 423.31,190.19 412.7,196.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="388.2,153.89 398.82,147.77 392.69,137.15 382.08,143.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="533.1,282.38 543.71,276.25 537.59,265.64 526.98,271.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="502.48,229.34 513.09,223.22 506.97,212.6 496.35,218.73" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="471.86,176.31 482.47,170.18 476.35,159.57 465.73,165.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="441.24,123.27 451.85,117.15 445.73,106.53 435.11,112.66" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="586.13,251.76 596.75,245.63 590.63,235.02 580.01,241.14" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="555.51,198.72 566.13,192.6 560,181.98 549.39,188.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="524.89,145.69 535.51,139.56 529.38,128.95 518.77,135.07" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="494.27,92.65 504.89,86.53 498.76,75.91 488.15,82.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="435.4,345.86 331.29,165.53" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="488.43,315.24 384.32,134.91" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="541.47,284.62 437.36,104.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="594.5,254 490.39,73.67" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="418.66,341.37 599,237.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="388.04,288.34 568.37,184.23" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="357.42,235.3 537.75,131.19" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="326.8,182.27 507.13,78.16" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="34.21,52.58 289.38,52.58" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: 변형 전</title></polyline>
+    <polyline points="340.41,52.58 595.59,52.58" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: 변형 후 (회전 30°)</title></polyline>
+    <polygon points="55.64,310.81 74.01,310.81 74.01,292.44 55.64,292.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: K1</title></polygon>
+    <polygon points="239.37,127.09 257.74,127.09 257.74,108.72 239.37,108.72" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: K2</title></polygon>
+    <polyline points="371.03,301.63 417.62,328.53" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="409.29,328.68 417.62,328.53 413.58,321.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="554.76,117.9 508.17,91" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="516.5,90.86 508.17,91 512.22,98.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="429.28,335.25 429.28,335.04" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: K1</title></polyline>
+    <polyline points="496.52,84.28 496.52,84.08" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: K2</title></polyline>
+    <polyline points="371.03,301.63 371.03,301.42" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석: 흔적</title></polyline>
+    <text x="156.69" y="38.29" text-anchor="middle" dominant-baseline="central" class="fig-label">변형 전</text>
+    <text x="462.9" y="38.29" text-anchor="middle" dominant-baseline="central" class="fig-label">변형 후 (회전 30°)</text>
+    <text x="64.83" y="324.08" text-anchor="middle" dominant-baseline="central" class="fig-label">K1</text>
+    <text x="248.55" y="93.41" text-anchor="middle" dominant-baseline="central" class="fig-label">K2</text>
+    <text x="449.69" y="347.5" text-anchor="middle" dominant-baseline="central" class="fig-label">K1</text>
+    <text x="518.97" y="74.08" text-anchor="middle" dominant-baseline="central" class="fig-label">K2</text>
+    <text x="338.37" y="301.63" text-anchor="middle" dominant-baseline="central" class="fig-label">흔적</text>
+    <g class="fig-scale"><line x1="24" y1="379" x2="146.48" y2="379" /><text x="152.48" y="379" dominant-baseline="central">6m</text></g>
+  </svg>
+  <figcaption>F2. 변형 전후의 실체(우리 작도). 왼쪽: 격자 A와 교점의 기둥. 오른쪽: A를 30° 회전한 격자 B(일점쇄선)에 기둥이 다시 놓이고, 이전 자리는 흔적(숨은선)으로 남는다. K1·K2는 같은 기둥이 ID를 유지한 채 옮겨진 것을 표시한다(해석 [어긋남 2], 결정 요청 초안 2의 추천안). 치수(3m 칸)와 각은 임의값이다 (평면, 29×16.6m)</figcaption>
+</figure>
+</section>
+<section><h2>한계</h2><ul><li>아이젠만 본인의 1차 텍스트(Five Architects 1972의 House I·II 글, Casabella 1971 &quot;Notes on Conceptual Architecture&quot;, 박사논문 본문, Diagram Diaries 전권, House X 책)는 공개 사본을 찾지 못해 열지 못했다. 원문확인 8개는 설계사무소 공식 설명문(S1), 출판사 소개(S2), CCA 기록물 목록(S7~S9)뿐이다. 세 질문의 답은 대부분 2차자료에 기대고 있다.</li><li>Diagram Diaries(S10)는 블로그에 전사된 원문 발췌(pp.27–37, OCR 오류 있음)로만 읽었다. 문장 자체는 원문이지만 출판본을 직접 연 것이 아니어서 2차자료로 낮췄다. 책과 대조하면 C29~C33을 원문확인으로 올릴 수 있다.</li><li>Kormoss 학위논문(S5, S6)은 ORBi 공개 PDF를 WebFetch 도구가 요약 모델로 읽어 돌려준 것이다. 전체본(kormoss_phd.pdf)과 5~8장 파일은 사이트 오류로 열리지 않았다. 각주 본문이 빠져 있어 변형 목록(C22, C23)이 아이젠만의 어느 글에서 왔는지 쪽까지는 확인하지 못했다.</li><li>위키백과 &quot;Peter Eisenman&quot; 항목과 archive.org 검색은 도구의 접근 확인 단계에서 응답이 없어 열지 못했다. Artforum의 간델소나스 관련 글, archello의 House II 설명은 사이트 오류로 열리지 않았다. 우회하지 않았다.</li><li>세메뉴크(2023, S14)는 러시아어 본문 PDF를 열지 못해 초록만 썼다. 하우스 III의 45° 회전(C36)은 기억에 의한 것이라 추정이다.</li><li>도판 F1·F2는 아이젠만의 원 도면을 옮긴 것이 아니라 이번 해석(변형 → 질서 액션)을 보이려고 새로 그린 도식이다. 칸 크기(4m, 3m), 이동 벡터 (3, 2), 회전 30°는 임의값이다.</li></ul></section>
+<section><h2>다음 질문</h2><ul><li>변형하기 액션을 질서 요소에만 허용할지, 볼륨(매스)을 질서로 볼지 (결정 요청 초안 1, decisions.md)</li><li>변형된 질서에 새 ID를 줄지, 흔적을 어떻게 남길지 (결정 요청 초안 2)</li><li>겹친 두 질서에서 실체 액션이 통제 질서를 어떻게 고를지 — 요소 간 관계(정렬) 조사와 함께 (결정 요청 초안 3)</li><li>Five Architects(1972)의 House I·II 원문과 Diagram Diaries 출판본을 사람이 대조해 C18~C25, C29~C33의 등급을 올리기</li><li>#12 계보 비교표에 [계보 비교 행] 한 줄을 넣고, 뒤랑·스티니와 &quot;질서가 변형의 대상이 되는가&quot; 열을 추가할지 검토</li></ul></section>
+<section><h2>출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://eisenmanarchitects.com/House-IV-1971" rel="noopener">Eisenman Architects, 프로젝트 설명 &quot;House IV, 1971&quot; (설계사무소 공식 사이트)</a> · 원전</li><li id="src-S2">S2. <a href="https://www.lars-mueller-publishers.com/formal-basis-modern-architecture-1963" rel="noopener">Lars Müller Publishers, P. Eisenman &quot;The Formal Basis of Modern Architecture&quot; 책 소개 (1963 박사논문 팩시밀리, 2006)</a> · 원전</li><li id="src-S3">S3. <a href="https://journals.open.tudelft.nl/footprint/article/download/670/848/965" rel="noopener">A. Graafland, 서평 &quot;Peter Eisenman, The Formal Basis of Modern Architecture&quot;, Footprint (Trans-disciplinary 호, 2007 가을): 93–96</a> · 해설</li><li id="src-S4">S4. <a href="https://journals.open.tudelft.nl/footprint/article/download/7809/6453/34192" rel="noopener">A. Canclini (2025) &quot;The Structuralist Debate: Conceptual Architecture (1969–1974) between Formalism and Ideology&quot;, Footprint 37: 69–76</a> · 논문</li><li id="src-S5">S5. <a href="https://orbi.uliege.be/bitstream/2268/214676/3/2_kormoss_phd_chap%201-4.pdf" rel="noopener">B. Kormoss (2007) &quot;Peter Eisenman: Theories and Practices&quot;, 박사논문(Technische Universiteit Eindhoven), ORBi 공개본 1~4장</a> · 논문</li><li id="src-S6">S6. <a href="https://orbi.uliege.be/bitstream/2268/214676/5/4_kormoss_chap%209-10_notes_conclusion_bibliography.pdf" rel="noopener">B. Kormoss (2007) 같은 논문, ORBi 공개본 9~10장·주석·결론</a> · 논문</li><li id="src-S7">S7. <a href="https://www.cca.qc.ca/en/search/details/collection/object/411663" rel="noopener">CCA(캐나다 건축센터) 피터 아이젠만 기록물, &quot;Notes II&quot; (1972, DR2000:0052) 목록 기록</a> · 원전</li><li id="src-S8">S8. <a href="https://www.cca.qc.ca/en/archives/380476/fonds-peter-eisenman/387751/projects/389245/house-iv-falls-village-connecticut-1970-1971" rel="noopener">CCA 피터 아이젠만 기록물, &quot;House IV, Falls Village, Connecticut (1970–1971)&quot; 프로젝트 기록</a> · 원전</li><li id="src-S9">S9. <a href="https://www.cca.qc.ca/en/archives/380476/peter-eisenman-fonds/387751/projects/390863/house-x" rel="noopener">CCA 피터 아이젠만 기록물, &quot;House X&quot; 프로젝트 기록</a> · 원전</li><li id="src-S10">S10. <a href="https://sistemadelecturas.blogspot.com/2020/04/eisenman-peter-1999-diagram-diaries.html" rel="noopener">P. Eisenman (1999) Diagram Diaries, &quot;Diagram: An Original Scene of Writing&quot; pp.27–37 발췌 — 블로그 Sistema de lecturas(2020) 전사본(OCR 오류 있음)</a> · 해설</li><li id="src-S11">S11. <a href="https://drawingmatter.org/?p=395" rel="noopener">S. Corbo (2017) House II 스케치 해설, Drawing Matter</a> · 해설</li><li id="src-S12">S12. <a href="https://sah-archipedia.org/buildings/VT-01-CA1" rel="noopener">SAH Archipedia &quot;Falk House (House II)&quot; 항목 (VT-01-CA1)</a> · 해설</li><li id="src-S13">S13. <a href="https://core.ac.uk/download/18587232.pdf" rel="noopener">C. L. Marcos, &quot;Being and Becoming in Diagrams: Traces and protoforms as architectural subtext&quot;, pp.102–115 (core.ac.uk 공개본, 연도 표기 없음)</a> · 논문</li><li id="src-S14">S14. <a href="https://publ.actual-art.org/aptha/en/article/view/11048" rel="noopener">P. P. Semeniuk (2023) &quot;The Concept of Cardboard Architecture: Influence of Linguistics on Peter Eisenman&#39;s Early Work&quot;, Actual Problems of Theory and History of Art 13: 714–722 (초록만 확인)</a> · 논문</li><li id="src-S15">S15. <a href="https://drawingmatter.org/eisenman-house-vi/" rel="noopener">K. E. Finken (1985) The Critical Edge 발췌 &quot;Eisenman: House VI&quot;, Drawing Matter(2020) 재게재</a> · 해설</li><li id="src-S16">S16. <a href="https://archidose.blogspot.com/2008/08/book-review-ten-canonical-buildings.html" rel="noopener">J. Hill (2008) 서평 &quot;Ten Canonical Buildings 1950-2000&quot;, A Weekly Dose of Architecture Books</a> · 해설</li><li id="src-S17">S17. 작성자의 일반 지식과 추론 (검증 필요). Five Architects(1972)의 House I·II 원문, &quot;Notes on Conceptual Architecture&quot;(1971) 원문, Diagram Diaries 전권은 열지 못했다 · 추정</li></ol></section>
+<footer>이 페이지는 data.json 에서 생성됐다. 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
