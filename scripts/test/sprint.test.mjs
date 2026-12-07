@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deps, cronSlots, plan, toMarkdown, replaceSection, START, END } from '../sprint/schedule.mjs';
+import { deps, cronSlots, plan, toMarkdown, replaceSection, parseRows, START, END } from '../sprint/schedule.mjs';
 import { runsPerDay } from '../status/collect.mjs';
 
 const iss = (number, labels, body = '', state = 'open') => ({ number, title: `[research] 카드 ${number}`, state, labels: ['dept:research', 'sprint:2026-W50', ...labels], body });
@@ -66,4 +66,19 @@ test('toMarkdown와 replaceSection', () => {
   assert.doesNotMatch(out, /옛 표/);
   assert.match(out, /## 위험/);
   assert.match(replaceSection('# 새 파일', md), /## 스케줄표\n<!-- schedule:start -->/);
+});
+
+test('plan: st:review 카드는 끝난 것으로 보고 다시 놓지 않는다', () => {
+  const issues = [iss(4, ['P1', 'st:review']), iss(13, ['P1', 'st:ready'], '## 선행\n#4'), iss(14, ['P1', 'st:ready'])];
+  const { rows } = plan({ sprintId: '2026-W50', issues, tasks: [{ dept: 'research', cron: '7 2 * * *', parallel: 1 }] });
+  assert.deepEqual(rows.map((r) => [r.day, r.number]), [['2026-12-07', 13], ['2026-12-08', 14]]);
+});
+
+test('plan: --from 앞 날은 기존 표 줄을 남긴다 (parseRows)', () => {
+  const old = toMarkdown(plan({ sprintId: '2026-W50', issues: [iss(4, ['P1']), iss(5, ['P1'])], tasks: [{ dept: 'research', cron: '7 2 * * *', parallel: 1 }] }));
+  const kept = parseRows(old, '2026-W50');
+  assert.deepEqual(kept.map((r) => [r.day, r.time, r.dept, r.number]), [['2026-12-07', '02:07', 'research', 4], ['2026-12-08', '02:07', 'research', 5]]);
+  const issues = [iss(4, ['P1', 'st:review']), iss(5, ['P1', 'st:review']), iss(9, ['P1', 'st:ready'])];
+  const r = plan({ sprintId: '2026-W50', issues, tasks: [{ dept: 'research', cron: '7 2 * * *', parallel: 1 }], from: '2026-12-08', kept });
+  assert.deepEqual(r.rows.map((x) => [x.day, x.number]), [['2026-12-07', 4], ['2026-12-08', 9]]);
 });
