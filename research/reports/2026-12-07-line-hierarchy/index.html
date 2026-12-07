@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도면 표현 규칙: 절단·비절단 선의 위계</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); }
+  main { max-width: 760px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-12); }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-8); }
+  .meta a { color: var(--text-secondary); }
+  section { margin: 0 0 var(--space-12); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-6); }
+  ul, ol { margin: 0; padding-left: var(--space-6); }
+  li + li { margin-top: var(--space-2); }
+  p { margin: 0 0 var(--space-4); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  th { font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+  td.id { color: var(--text-muted); white-space: nowrap; }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-4); font-size: var(--fs-small); color: var(--text-secondary); }
+  figure { margin: 0 0 var(--space-8); }
+  figure svg { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); margin-top: var(--space-2); }
+  .fig-label { font: 400 16px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 14px var(--font-sans); fill: var(--text-muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin: 0 0 var(--space-4); }
+  .sources li { font-size: var(--fs-small); color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); }
+</style>
+</head>
+<body>
+<main>
+<h1>도면 표현 규칙: 절단·비절단 선의 위계</h1>
+<p class="meta">2026-12-07 · research · 이슈 #5 · R-2026-12-07-line-hierarchy</p>
+
+<section><h2>요약</h2><div class="card"><ul><li>선 위계는 세 단계다: 절단(굵은 실선+채움) &gt; 너머(가는~중간 실선, 멀수록 가늘게) &gt; 숨김(가는 파선). ISO 128-23은 굵기 비 1:2:4로 이를 정한다.</li><li>절단면 위 요소(머리 위)는 숨김과 다른 선이다: ISO는 굵은 일점 장쇄선, 미국 교재는 파선·점선을 쓴다. 우리 role 표에는 이 칸이 없다.</li><li>벽 교차부(L·T·X)는 같은 재료면 하나의 포셰로 합쳐 교차선을 없애고, 재료·구조가 다르면 가는 재료 경계선을 남긴다.</li><li>(요소 × 뷰 × 절단 여부) 표는 해석 절에 있고, role 개선 결정 요청 초안 3건(가장 중요: 머리 위 선)을 decisions.md에 남겼다.</li><li>원문확인 28 / 2차자료 5 / 추정 5. KS F 1501 선 조항 본문은 읽지 못했다.</li></ul></div></section>
+<section><h2>질문</h2><ol><li>평면, 단면, 입면에서 요소가 잘렸을 때와 너머로 보일 때, 가려졌을 때의 표현 규칙은 무엇인가?</li><li>국내외 건축 제도 표준과 교재의 선 종류·굵기 체계는 어떻게 다른가?</li><li>벽 교차부(L, T, X)의 선 정리 관례는 무엇인가?</li></ol></section>
+<section><h2>방법과 자료</h2><p>ISO 128-23:1999의 공개 미리보기(표 1, 표 2)를 직접 읽고 선 종류·굵기·용도를 옮겼다. KS F 1501은 e-나라표준인증 상세 화면에서 범위와 이력만 확인했고 선 조항 본문은 유료라 읽지 못했다. KS A 0005는 2차 해설로만 봤다. 미국 쪽은 NCS/UDS 원문 대신 이를 따르는 기관 핸드북(USDA NRCS)과 대학 도면 지침(멤피스대, 컬럼비아대, 필라델피아대, 워털루 AE 핸드북), 실무 해설(보드앤벨럼)을 읽었다. 칭(Ching)의 책은 직접 보지 못해 대학 지침의 재인용만 2차자료로 썼다. 벽 교차부는 Revit·Archicad 도움말로 소프트웨어 관례를 확인하고, 손 제도 관례는 추정으로 표시했다. 범위는 수평 요소이고 경사 요소·벽체 구성·설비는 뺐다. 도판은 분석 결과를 우리 좌표로 다시 그렸다.</p></section>
+<section><h2>사실</h2>
+<div class="tally"><span class="badge g-원문확인">원문확인 28</span><span class="badge g-2차자료">2차자료 5</span><span class="badge g-추정">추정 5</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th><th>검증</th></tr></thead>
+<tbody>
+<tr><td class="id">C1</td><td>ISO 128-23은 건축·구조·설비·토목·조경·도시계획 등 건설 도서에 쓰는 선의 종류와 용도를 정한다.</td><td><a href="#src-S1">S1</a></td><td>1절(적용 범위)</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C2</td><td>ISO 128-23은 가는 선, 굵은 선, 아주 굵은 선의 굵기 비를 1:2:4로 정한다.<br><q>The proportions between the line widths are 1:2:4</q></td><td><a href="#src-S1">S1</a></td><td>5절(선 굵기)</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C3</td><td>ISO 128-23의 굵기 세트는 예컨대 0.25/0.5/1.0mm 이고, 기호용 굵기(0.35mm)는 가는 선과 굵은 선 사이에 둔다. 세트는 도면 종류·크기·축척에 따라 고른다.</td><td><a href="#src-S1">S1</a></td><td>표 2</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C4</td><td>절단·단면에서 보이는 부분의 외형선은 해치를 쓰면 굵은 실선, 해치를 쓰지 않으면 아주 굵은 실선이다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 01.2.1 · 01.3.1</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C5</td><td>절단되지 않고 보이는 부분(뷰 안의 외형선)은 가는 실선 또는 굵은 실선이다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 01.1.11 · 01.2.3</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C6</td><td>숨은 외형선은 가는 파선(대안: 굵은 파선)이다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 02.1.3 · 02.2.1</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C7</td><td>절단면 앞쪽에 있는 보이는 부분의 외형선은 굵은 일점 장쇄선, 절단면 앞쪽의 숨은 부분은 굵은 이점 장쇄선으로 그린다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 04.2.2 · 05.2.1</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C8</td><td>중심선과 대칭선, 절단 위치선은 가는 일점 장쇄선이며 절단 위치선의 끝과 꺾이는 곳은 굵게 한다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 04.1.1~04.1.3 · 04.2.1</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C9</td><td>모듈 격자선은 1단계가 가는 실선, 2단계가 굵은 실선이다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 01.1.5 · 01.2.5</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C10</td><td>서로 다른 재료의 경계와 해치는 가는 실선으로 그린다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 01.1.1 · 01.1.2</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C11</td><td>이번 사업에 포함되지 않는 부분의 외형선은 가는 점선으로 그린다.</td><td><a href="#src-S1">S1</a></td><td>표 1, 07.1.1</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C12</td><td>KS F 1501(건축제도 통칙)은 건축 제도의 공통·기본 사항을 정하고, CAD로 작성할 때는 KS F 1540·KS F 1541을 따르게 한다. 마지막 개정은 2010-12-10, 최근 확인은 2025-05-02다.<br><q>건축 및 건축 구성재의 제도에서 공통 또는 기본적인 사항에 대하여 규정한다</q></td><td><a href="#src-S2">S2</a></td><td>표준 상세(적용 범위, 이력)</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C13</td><td>KS F 1501의 선 종류·굵기 조항 본문은 e-나라표준인증 상세 화면에 공개되지 않아 이번에 읽지 못했다.</td><td><a href="#src-S2">S2</a></td><td>표준 상세 화면</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C14</td><td>KS A 0005(제도 통칙)는 굵은 실선을 외형선, 가는 실선을 치수·지시·해칭선, 파선을 숨은선, 가는 일점쇄선을 중심선, 가는 이점쇄선을 가상선으로 쓴다.</td><td><a href="#src-S3">S3</a></td><td>선의 종류와 용도</td><td><span class="badge g-2차자료">2차자료</span></td><td></td></tr>
+<tr><td class="id">C15</td><td>KS A 0005는 가는 선:굵은 선:아주 굵은 선 = 1:2:4로 하고, 선이 겹치면 외형선 → 숨은선 → 절단선 → 중심선 순으로 우선한다.</td><td><a href="#src-S3">S3</a></td><td>선의 굵기, 선의 우선순위</td><td><span class="badge g-2차자료">2차자료</span></td><td></td></tr>
+<tr><td class="id">C16</td><td>KS F 1501도 굵은 실선(단면선·외형선), 가는 실선(치수·인출·해칭), 파선(숨은선), 일점쇄선(중심선·기준선), 이점쇄선(상상선)의 체계를 쓴다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C17</td><td>멤피스대 건축 도면 지침은 굵기를 굵게·중간·가늘게·아주 가늘게 네 단계(선택적으로 절단·지반선용 더 굵은 단계)로 나누고, 굵은 선은 절단 윤곽에 쓴다.</td><td><a href="#src-S4">S4</a></td><td>Line weight 절</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C18</td><td>칭(Ching)은 굵은 선이 평면·단면의 절단 윤곽과 공간의 가장자리를 그린다고 쓴다.<br><q>delineate the profiles of plan and section cuts as well as spatial edges</q></td><td><a href="#src-S4">S4</a></td><td>Ching 2009, p.18 (S4 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td><td></td></tr>
+<tr><td class="id">C19</td><td>칭·주로제크는 평면에서 한 수평면에서 다음 수평면까지 내려가는 높이가 클수록 그 가장자리 선을 굵게 한다고 쓴다.</td><td><a href="#src-S4">S4</a></td><td>Ching &amp; Juroszek 1998, p.136 (S4 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td><td></td></tr>
+<tr><td class="id">C20</td><td>같은 지침은 입면에서 지반선을 가장 굵게, 화면에 가까운 면을 그다음으로 굵게, 멀어질수록 가늘게 그린다고 정한다.</td><td><a href="#src-S4">S4</a></td><td>Elevation 절</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C21</td><td>같은 지침은 단면에서 절단 너머 보이는 면의 가장자리를 중간 굵기로, 절단면에서 멀수록 가늘게 그린다고 정한다.</td><td><a href="#src-S4">S4</a></td><td>Section 절</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C22</td><td>컬럼비아대 CDP 튜토리얼은 평면 절단 높이를 바닥 위 4&#39;-0&quot;(약 1.2m)로 두고, 절단면 위의 부피는 숨은선(파선) 선 종류의 별도 레이어로 그린다.<br><q>This is how we&#39;ll distinguish it from geometry below our cut plane.</q></td><td><a href="#src-S6">S6</a></td><td>Plans · Setting up the Plan · Creating the Linework</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C23</td><td>같은 튜토리얼은 두 형상이 만나지만 실제로는 아무것도 나타내지 않는 선을 지우고, 벽을 닫힌 윤곽으로 만들어 포셰로 채운다.</td><td><a href="#src-S6">S6</a></td><td>Creating the Linework · Hatches and Fills</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C24</td><td>보드앤벨럼은 평면의 짧은 파선을 절단 높이(약 4ft) 위의 물건, 긴 파선을 처마처럼 훨씬 높은 물건으로, 입면의 파선을 보이지 않는 것으로 설명한다.<br><q>In an elevation view, these short dashed lines are usually indicating something you can’t see.</q></td><td><a href="#src-S7">S7</a></td><td>A Short-Dashed Line · A Long-Dashed Line</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C25</td><td>AE 드로잉 핸드북은 평면에서 처마·천창·상부 개구부 같은 머리 위 요소를 점선으로, 단면 너머 요소를 해치 없는 아주 가는 선으로 그린다.</td><td><a href="#src-S5">S5</a></td><td>Plans · Cross and wall sections</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C26</td><td>같은 핸드북은 입면에서 건물 외곽을 더 굵게, 해치를 가장 가늘게 하고, 창·문의 여닫이 방향을 파선(삼각형)으로 표시한다.</td><td><a href="#src-S5">S5</a></td><td>Elevations</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C27</td><td>필라델피아대 평면 읽기 자료는 절단된 벽·기둥은 굵게(포셰), 창의 틀·유리는 절단이므로 굵게 그리되 포셰하지 않고, 절단면 위는 가는 파선으로 그린다.</td><td><a href="#src-S8">S8</a></td><td>Line Weight · Recap</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C28</td><td>같은 자료는 절단 높이를 서론에서는 1m, 선 굵기 절에서는 4ft로 달리 쓴다.</td><td><a href="#src-S8">S8</a></td><td>Introduction · Line Weight</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C29</td><td>Revit은 벽이 만나면 기본으로 맞댐 접합을 만들고 평면 표시를 정리해 접합한 벽과 층 사이의 보이는 모서리를 지운다.<br><q>Revit creates a butt join by default.</q></td><td><a href="#src-S9">S9</a></td><td>About Wall Joins</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C30</td><td>Revit 뷰의 Wall Join Display 속성은 정리를 모든 벽 유형에 적용할지 같은 유형의 벽끼리만 적용할지 정한다.</td><td><a href="#src-S10">S10</a></td><td>Specify Wall Join Cleanup Options</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C31</td><td>Archicad는 같은 건축 재료의 요소가 모델 뷰(단면·입면)에서 만나면 두 경계선을 지우고 해치를 합치며, 평면에서는 이 규칙 대신 모든 선을 그린다고 적는다.<br><q>Same Building Material: Both lines are eliminated, hatches are visually merged</q></td><td><a href="#src-S11">S11</a></td><td>Line Elimination Between Model Elements</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C32</td><td>Archicad는 교차하는 요소 중 우선순위가 높은 건축 재료가 낮은 쪽을 자르며, 벽-벽 접합은 서로 부딪히고 기준선도 교차해야 한다.</td><td><a href="#src-S11">S11</a></td><td>Wall-Wall junctions · Basic Intersection Principles</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C33</td><td>USDA NRCS 공학 핸드북은 선 굵기를 fine/thin/medium/wide/extra wide로 나누고 숨은선·중심선은 thin, 주요 외형선은 wide로 쓴다.<br><q>Wide lines should be used for major object lines, section cutting plane lines, and minor titles.</q></td><td><a href="#src-S12">S12</a></td><td>641.0101(b)(1), p.1-2</td><td><span class="badge g-원문확인">원문확인</span></td><td>research</td></tr>
+<tr><td class="id">C34</td><td>국내 입문서 해설은 잘린 벽·구조체는 굵은 선, 보이는 부분은 중간·얇은 선, 숨은 부분과 위쪽 요소는 점선으로 그린다고 설명한다.</td><td><a href="#src-S14">S14</a></td><td>기호와 선의 굵기</td><td><span class="badge g-2차자료">2차자료</span></td><td></td></tr>
+<tr><td class="id">C35</td><td>손 제도 관례에서 같은 재료의 벽이 L·T·X로 만나면 교차부에 선을 긋지 않고 포셰를 이어 칠하며, 구조벽과 칸막이처럼 재료·구조가 다르면 경계선을 남긴다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C36</td><td>평면의 문은 문짝을 중간 굵기 실선, 여닫이 궤적을 가는 실선 호로 그린다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C37</td><td>평면의 계단은 절단면에서 사선 파단선으로 끊고, 절단면 아래 디딤판은 실선, 위 부분은 생략하거나 머리 위 선으로 그리며, 오르내림 화살표를 단다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+<tr><td class="id">C38</td><td>실(공간)은 경계선을 따로 긋지 않고 둘러싼 요소의 선으로 드러나며, 실명·면적 같은 문자로 표시한다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td><td></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>해석</h2><ul><li>[원칙] 선의 굵기와 종류는 요소가 아니라 (요소 × 뷰 × 상태)로 정해진다. 상태는 절단 / 너머 / 숨김 / 머리 위(절단면과 보는 사람 사이) 네 가지로 둔다. 근거 C4~C7, C22, C24, C25.</li><li>[굵기 단계] ISO 1:2:4를 따라 가는(0.25) / 굵은(0.5) / 아주 굵은(1.0) mm 세트를 기준으로 쓴다(C2, C3). 채움(포셰·해치)이 있으면 절단은 굵은 선, 없으면 아주 굵은 선(C4).</li><li>[표 · 벽] 벽 · 평면 · 절단 → 굵은 실선(0.5) + 포셰/해치, 채움 없으면 아주 굵은 실선(1.0) · role cut (C4, C17, C27)</li><li>[표 · 벽] 벽 · 평면 · 너머(절단면 아래 낮은 벽, 화단 벽) → 중간~가는 실선, 단차가 클수록 굵게 · role beyond (C5, C19)</li><li>[표 · 벽] 벽 · 평면 · 머리 위(절단면 위 하향 벽, 상부 벽) → ISO 굵은 일점 장쇄선 / 미국 교재 파선·점선 · 현재 role hidden으로 대체(구분 불가) (C7, C22, C24, C25)</li><li>[표 · 벽] 벽 · 평면 · 숨김(바닥판 아래, 다른 요소 뒤) → 가는 파선 · role hidden (C6)</li><li>[표 · 벽] 벽 · 단면 · 절단 → 굵은 실선 + 포셰 · role cut / 벽 · 단면 · 너머 → 중간~가는 실선, 멀수록 가늘게 · role beyond (C4, C21)</li><li>[표 · 벽] 벽 · 입면 · 너머 → 외곽(윤곽) 굵게, 면 모서리 중간, 재료 무늬 가장 가늘게, 지반선 가장 굵게 · role beyond(외곽 강조 구분 없음), 지반선은 cut (C20, C26) / 벽 · 입면 · 숨김 → 가는 파선 · role hidden (C6, C24)</li><li>[표 · 기둥] 기둥 · 평면/단면 · 절단 → 굵은 실선 + 채움 · role cut / 기둥 · 너머 → 가는~중간 실선 · role beyond / 기둥 · 숨김 → 가는 파선 · role hidden (C4~C6, C27)</li><li>[표 · 슬래브] 슬래브 · 평면 → 평면 절단면은 슬래브를 자르지 않는다. 발밑 슬래브의 가장자리·단차·보이드 가장자리는 너머 실선(단차 클수록 굵게) · role beyond / 위층 슬래브 가장자리·처마·보·천창은 머리 위 선 · 현재 hidden 대체 (C19, C24, C25)</li><li>[표 · 슬래브] 슬래브 · 단면 · 절단 → 굵은 실선 + 포셰 · role cut / 슬래브 · 단면 · 너머(단면과 평행한 먼 슬래브 끝) → 가는 실선 · role beyond / 지반 아래 기초 → 가는 파선 · role hidden (C4, C21, C26)</li><li>[표 · 개구부] 빈 개구부 · 평면 · 절단 → 벽의 절단 포셰가 개구부에서 끊기고 측면(잼)은 굵은 선으로 닫힌다 · role cut / 개구부 위 상인방·벽 → 머리 위 선 · 현재 hidden / 개구부 · 입면·단면 너머 → 가는 실선 · role opening (C4, C7, C22)</li><li>[표 · 창] 창 · 평면 · 절단 → 틀은 굵은~중간 실선(포셰 안 함), 유리는 가는 실선 1~2줄 · role opening / 창대(절단면 아래)는 가는 실선 · role beyond (C27, C10)</li><li>[표 · 창] 창 · 단면 · 절단 → 틀·유리 가는~중간 실선, 포셰 없음 · role opening / 창 · 입면 → 틀 중간, 유리선 가는, 여닫이 방향은 파선 삼각형 · role opening + hidden (C26)</li><li>[표 · 문] 문 · 평면 · 절단 → 문짝 중간 실선, 여닫이 궤적 가는 실선 호, 문턱 가는 실선 · role opening (C27, C36 추정) / 문 · 입면 → 틀 중간, 열림 방향 파선 · role opening + hidden (C26)</li><li>[표 · 계단/난간] 계단 · 평면 · 절단 → 절단 높이에서 사선 파단선으로 끊는다. 아래 디딤판 가는~중간 실선 · role beyond, 절단면 위 계단은 생략하거나 머리 위 선 · 현재 hidden, 오르내림 화살표 · role note (C37 추정, C27) / 난간 · 평면 → 가는 실선 두 줄 · role beyond / 계단·난간 · 단면 · 절단 → 굵은 실선 + 포셰 · role cut</li><li>[표 · 축·격자] 축 · 모든 뷰 → 가는 일점 장쇄선 · role axis (C8) / 격자 · 모든 뷰 → ISO 1단계 가는 실선, 2단계 굵은 실선 · role grid는 1단계만 있음 (C9)</li><li>[표 · 실] 실 · 평면·단면 → 경계선 없음, 옅은 채움과 실명 문자 · role space (C38 추정)</li><li>[표 · 기타] 같은 절단면 안 재료 경계 → 가는 실선 · 해당 role 없음 (C10) / 사업 밖·기존 요소 → 가는 점선 · 해당 role 없음 (C11) / 절단 위치선 → 가는 일점 장쇄선, 끝을 굵게 · 해당 role 없음 (C8)</li><li>[교차부] 같은 재료·같은 구조의 절단 벽이 L·T·X로 만나면 하나의 닫힌 윤곽(합집합)으로 만들고 교차부에 선을 긋지 않는다. 근거 C23, C29, C31과 손 제도 관례 C35(추정). 도판 F2의 L·T·X.</li><li>[교차부] 재료·구조가 다르면(구조벽 + 칸막이) 합치지 않고 경계선을 남긴다. 이 경계선은 재료 경계라 ISO상 가는 실선이다(C10). 어느 쪽이 끊기는지는 우선순위가 높은 재료가 낮은 쪽을 자르는 규칙으로 정한다(C32). 도판 F2의 오른쪽.</li><li>[교차부] 따라서 선 정리는 요소의 속성이 아니라 관계(맞댐)의 도면 규칙이다. 2단계(요소 간 관계)에서 맞댐 관계에 &quot;재료군&quot;과 &quot;우선순위&quot;를 매개변수로 두면 평면 정리와 단면 해치 합치기를 같은 규칙으로 만들 수 있다. 단, Archicad는 평면에서는 이 선 제거를 하지 않는다고 적어(C31) 소프트웨어마다 평면·단면 처리가 다르다.</li><li>[role 대조 1] 우리 STYLE은 cut 2.2 / 나머지 1 / axis 0.8 / grid 0.6으로 사실상 2단계다. 절단에 채움이 있으므로 ISO 01.2.1(굵은 선, 2:1)과는 맞는다. 다만 채움 없는 절단(아주 굵은 선), 입면 외곽 강조, 깊이에 따른 너머 선 단계는 표현할 수 없다.</li><li>[role 대조 2] 머리 위(절단면 위) 선이 없어 hidden이 &quot;가려진 것&quot;과 &quot;위에 있는 것&quot;을 함께 맡는다. 엔진이 평면을 생성하면 상부 보·처마·하향 벽과 바닥 아래 요소가 같은 선이 된다. 가장 큰 어긋남이다.</li><li>[role 대조 3] opening 하나가 빈 개구부 경계, 창 유리, 문 궤적을 모두 맡는다. ADR-0005가 개구부와 채움 요소를 나눴으므로 선도 나누는 편이 맞을 수 있다. 재료 경계선, 절단 위치선 role도 없다.</li><li>[role 대조 4] 빌더는 폴리곤마다 외곽선을 그리므로 같은 재료의 cut 폴리곤 두 개를 붙여 놓으면 교차선이 남는다. 지금은 작성자가 합집합 폴리곤을 직접 입력해야 한다(F2, F3가 그렇게 그렸다).</li></ul></section>
+<section><h2>도판</h2>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" /></svg>숨은선</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+<figure id="F1">
+  <svg viewBox="0 0 640 223" role="img" aria-label="같은 벽(길이 4.0, 두께 0.2, 창 1.2)을 세 상태로: 왼쪽 평면 절단, 가운데 평면 숨은선(위층 바닥 아래에 가려진 경우), 오른쪽 입면(너머)과 굵은 지반선. 가운데·오른쪽 칸은 평면이 아닌 상태를 같은 축척으로 나란히 놓은 것이다" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="44.85,115.72 211.61,115.72 211.61,78.2 44.85,78.2" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="86.54,124.06 136.56,124.06" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="86.54,115.72 136.56,115.72" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polygon points="420.06,182.42 586.82,182.42 586.82,57.35 420.06,57.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 입면 · 너머</title></polygon>
+    <polyline points="459.66,146.99 513.86,146.99" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polygon points="232.45,124.06 274.14,124.06 274.14,115.72 232.45,115.72" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선: 평면 · 숨은선</title></polygon>
+    <polygon points="324.17,124.06 399.21,124.06 399.21,115.72 324.17,115.72" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선</title></polygon>
+    <polyline points="86.54,119.89 136.56,119.89" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부: 유리</title></polyline>
+    <polygon points="461.75,144.9 511.77,144.9 511.77,94.87 461.75,94.87" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부: 창</title></polygon>
+    <polygon points="44.85,124.06 86.54,124.06 86.54,115.72 44.85,115.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 평면 · 절단</title></polygon>
+    <polygon points="136.56,124.06 211.61,124.06 211.61,115.72 136.56,115.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="403.38,182.42 603.49,182.42" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 지반선</title></polyline>
+    <polyline points="38.59,119.89 217.86,119.89" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="226.2,119.89 405.46,119.89" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="128.23" y="53.18" text-anchor="middle" dominant-baseline="central" class="fig-label">평면 · 절단</text>
+    <text x="111.55" y="101.13" text-anchor="middle" dominant-baseline="central" class="fig-label">유리</text>
+    <text x="315.83" y="53.18" text-anchor="middle" dominant-baseline="central" class="fig-label">평면 · 숨은선</text>
+    <text x="595.15" y="191.59" text-anchor="middle" dominant-baseline="central" class="fig-label">지반선</text>
+    <text x="503.44" y="44.85" text-anchor="middle" dominant-baseline="central" class="fig-label">입면 · 너머</text>
+    <text x="486.76" y="119.89" text-anchor="middle" dominant-baseline="central" class="fig-label">창</text>
+    <g class="fig-scale"><line x1="24" y1="215" x2="149.07" y2="215" /><text x="155.07" y="215" dominant-baseline="central">3m</text></g>
+  </svg>
+  <figcaption>F1. 같은 벽(길이 4.0, 두께 0.2, 창 1.2)을 세 상태로: 왼쪽 평면 절단, 가운데 평면 숨은선(위층 바닥 아래에 가려진 경우), 오른쪽 입면(너머)과 굵은 지반선. 가운데·오른쪽 칸은 평면이 아닌 상태를 같은 축척으로 나란히 놓은 것이다 (평면, 14.2×4.2m)</figcaption>
+</figure>
+<figure id="F2">
+  <svg viewBox="0 0 640 208" role="img" aria-label="벽 교차부 정리: 같은 재료의 절단 벽은 L·T·X 모두 하나의 폴리곤(교차선 없음), 재료가 다른 구조벽과 칸막이는 두 폴리곤으로 두어 경계선을 남긴다. 일점쇄선은 벽 중심 축" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="55.34,152.85 149.36,152.85 149.36,145.88 62.31,145.88 62.31,51.86 55.34,51.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: L</title></polygon>
+    <polygon points="177.22,152.85 288.66,152.85 288.66,145.88 236.42,145.88 236.42,51.86 229.46,51.86 229.46,145.88 177.22,145.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: T</title></polygon>
+    <polygon points="330.45,111.06 382.68,111.06 382.68,149.36 389.65,149.36 389.65,111.06 441.88,111.06 441.88,104.09 389.65,104.09 389.65,51.86 382.68,51.86 382.68,104.09 330.45,104.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: X</title></polygon>
+    <polygon points="483.67,152.85 595.11,152.85 595.11,145.88 483.67,145.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: T · 재료 다름</title></polygon>
+    <polygon points="537.65,145.88 541.13,145.88 541.13,51.86 537.65,51.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 칸막이</title></polygon>
+    <polyline points="41.41,149.36 159.81,149.36" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="58.82,166.78 58.82,41.41" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="166.78,149.36 299.11,149.36" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="232.94,166.78 232.94,41.41" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="320,107.58 452.33,107.58" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="386.16,159.81 386.16,41.41" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="473.22,149.36 605.55,149.36" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="539.39,166.78 539.39,41.41" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="100.61" y="36.19" text-anchor="middle" dominant-baseline="central" class="fig-label">L</text>
+    <text x="232.94" y="36.19" text-anchor="middle" dominant-baseline="central" class="fig-label">T</text>
+    <text x="386.16" y="36.19" text-anchor="middle" dominant-baseline="central" class="fig-label">X</text>
+    <text x="539.39" y="36.19" text-anchor="middle" dominant-baseline="central" class="fig-label">T · 재료 다름</text>
+    <text x="565.51" y="83.2" text-anchor="middle" dominant-baseline="central" class="fig-label">칸막이</text>
+    <g class="fig-scale"><line x1="24" y1="200" x2="128.47" y2="200" /><text x="134.47" y="200" dominant-baseline="central">3m</text></g>
+  </svg>
+  <figcaption>F2. 벽 교차부 정리: 같은 재료의 절단 벽은 L·T·X 모두 하나의 폴리곤(교차선 없음), 재료가 다른 구조벽과 칸막이는 두 폴리곤으로 두어 경계선을 남긴다. 일점쇄선은 벽 중심 축 (평면, 17×4.6m)</figcaption>
+</figure>
+<figure id="F3">
+  <svg viewBox="0 0 640 365" role="img" aria-label="단면: 같은 재료의 바닥판·벽·지붕판을 하나의 절단 폴리곤으로, 너머의 문과 직교 벽 마구리는 가는 실선, 흙 속 기초는 숨은선" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="72.19,285.58 526.51,285.58 526.51,79.07 72.19,79.07" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 실</title></polygon>
+    <polygon points="161.67,285.58 230.51,285.58 230.51,141.02 161.67,141.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 문(너머)</title></polygon>
+    <polygon points="333.77,285.58 347.53,285.58 347.53,79.07 333.77,79.07" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 너머 벽</title></polygon>
+    <polygon points="323.44,333.77 357.86,333.77 357.86,299.35 323.44,299.35" style="fill:none;stroke:var(--text-muted);stroke-width:1;stroke-dasharray:5 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>숨은선: 기초(숨김)</title></polygon>
+    <polyline points="531.33,223.63 531.33,141.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="535.46,223.63 535.46,141.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부: 창</title></polyline>
+    <polygon points="58.42,299.35 540.28,299.35 540.28,223.63 526.51,223.63 526.51,285.58 72.19,285.58 72.19,79.07 526.51,79.07 526.51,141.02 540.28,141.02 540.28,65.3 58.42,65.3" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 절단: 바닥판·벽·지붕판</title></polygon>
+    <polyline points="24,299.35 58.42,299.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="540.28,299.35 574.7,299.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.3,333.77 65.3,37.77" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="533.4,333.77 533.4,37.77" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="134.14" y="120.37" text-anchor="middle" dominant-baseline="central" class="fig-label">실</text>
+    <text x="299.35" y="48.09" text-anchor="middle" dominant-baseline="central" class="fig-label">절단: 바닥판·벽·지붕판</text>
+    <text x="564.37" y="182.33" text-anchor="middle" dominant-baseline="central" class="fig-label">창</text>
+    <text x="196.09" y="209.86" text-anchor="middle" dominant-baseline="central" class="fig-label">문(너머)</text>
+    <text x="399.16" y="209.86" text-anchor="middle" dominant-baseline="central" class="fig-label">너머 벽</text>
+    <text x="412.93" y="320" text-anchor="middle" dominant-baseline="central" class="fig-label">기초(숨김)</text>
+    <g class="fig-scale"><line x1="24" y1="357" x2="161.67" y2="357" /><text x="167.67" y="357" dominant-baseline="central">2m</text></g>
+  </svg>
+  <figcaption>F3. 단면: 같은 재료의 바닥판·벽·지붕판을 하나의 절단 폴리곤으로, 너머의 문과 직교 벽 마구리는 가는 실선, 흙 속 기초는 숨은선 (단면, 8.6×4.6m)</figcaption>
+</figure>
+</section>
+<section><h2>한계</h2><ul><li>KS F 1501의 선 종류·굵기 조항 본문은 유료라 읽지 못했다(e-나라표준인증 상세 화면은 범위·이력만 공개). 국내 체계는 KS A 0005의 2차 해설(C14, C15)과 추정(C16)에 기댄다.</li><li>ISO 128-23은 공식 공개 미리보기를 읽었다. 미리보기 밖의 부속서나 개정(ISO 128-2:2020 체계 개편 여부)은 확인하지 않았다.</li><li>미국 NCS/UDS 원문은 유료라 보지 못했다. 같은 굵기 이름을 쓰는 USDA 핸드북(토목 중심)으로 대신했으므로 건축 요소별 배정은 대학 지침에 기댄다.</li><li>칭(Ching)의 『Architectural Graphics』는 직접 읽지 못했고 멤피스대 지침의 재인용만 썼다(C18, C19). BS 8888/BS 1192 원문은 보지 않았다.</li><li>머리 위 선의 종류는 출처마다 다르다(ISO 일점 장쇄선, 컬럼비아 파선, 보드앤벨럼 짧은/긴 파선, AE 핸드북 점선). 국내 실무 관례는 확인하지 못했다.</li><li>손 제도의 L·T·X 정리 관례(C35)와 문·계단·실 표현(C36~C38)은 추정이다. 소프트웨어 도움말(Revit, Archicad)은 관례의 간접 근거일 뿐 표준이 아니다.</li><li>웹 페이지는 도구가 본문을 변환해 보여준 것을 읽었다. 쪽 번호가 없는 자료는 절 제목을 위치로 적었다. 접속이 막힌 사이트는 없었다.</li><li>경사 요소(경사 슬래브, 램프, 스킵 플로어), 벽체 구성(층), 설비는 범위 밖이다.</li></ul></section>
+<section><h2>다음 질문</h2><ul><li>KS F 1501 선 조항 원문 확인: 도서관이나 KSA 열람으로 표 번호와 굵기 값을 확인한다.</li><li>머리 위 선의 국내 실무 관례 조사(국내 설계사무소 도면 범례 5건 이상).</li><li>요소 명세 #13~#15의 &quot;평면 표현&quot; 칸에 이 보고서의 표 행을 근거로 연결한다(예: 근거: R-2026-12-07-line-hierarchy 해석 [표 · 벽]).</li><li>2단계 맞댐 관계 정의 때 재료군·우선순위 매개변수와 평면·단면 정리 규칙을 기준 예제로 만든다.</li></ul></section>
+<section><h2>출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://cdn.standards.iteh.ai/samples/22292/a9f6396b7eb94397aa5e41513ebf09b1/ISO-128-23-1999.pdf" rel="noopener">ISO 128-23:1999 Technical drawings — General principles of presentation — Part 23: Lines on construction drawings (공개 미리보기)</a> · 표준</li><li id="src-S2">S2. <a href="https://www.standard.go.kr/KSCI/standardIntro/getStandardSearchView.do?ksNo=KSF1501" rel="noopener">KS F 1501 건축제도 통칙 (e-나라표준인증 표준 상세)</a> · 표준</li><li id="src-S3">S3. <a href="https://itwiki.kr/w/%EC%A0%9C%EB%8F%84_%ED%86%B5%EC%B9%99" rel="noopener">IT위키, 「제도 통칙」 (KS A 0005 해설)</a> · 해설</li><li id="src-S4">S4. <a href="https://memphis.edu/architecture/docs/drawing.standards.pdf" rel="noopener">University of Memphis, Architecture Drawing Standards (Ching 재인용 포함)</a> · 해설</li><li id="src-S5">S5. <a href="https://w.tboake.com/2022/THE%20AE%20DRAWING%20HANDBOOK-Sept2022.pdf" rel="noopener">T. Boake, The AE Drawing Handbook (2022-09)</a> · 해설</li><li id="src-S6">S6. <a href="https://smorgasbord.cdp.arch.columbia.edu/modules/13-arch-drawing/13-1_orthographic-drawing" rel="noopener">Columbia GSAPP CDP Smorgasbord, 13-1 Orthographic Drawing: Plans &amp; Sections</a> · 해설</li><li id="src-S7">S7. <a href="https://www.boardandvellum.com/?p=21968" rel="noopener">Board &amp; Vellum, What do all these types of lines in architecture plans mean?</a> · 해설</li><li id="src-S8">S8. <a href="https://www.philadelphia.edu.jo/academics/hkarki/uploads/How%20to%20Read%20Plan.pdf" rel="noopener">Philadelphia University (Jordan), How to Read Plan</a> · 해설</li><li id="src-S9">S9. <a href="https://help.autodesk.com/cloudhelp/2016/ENU/Revit-Model/files/GUID-6B18982C-1FBA-4E5C-AE30-6FAE4022CE35.htm" rel="noopener">Autodesk Revit 도움말, About Wall Joins</a> · 해설</li><li id="src-S10">S10. <a href="https://help.autodesk.com/cloudhelp/2026/ENU/Revit-ArchDesign/files/GUID-130A65BC-8C57-4C31-8C07-F96041771539.htm" rel="noopener">Autodesk Revit 도움말, Specify Wall Join Cleanup Options</a> · 해설</li><li id="src-S11">S11. <a href="https://help.graphisoft.com/AC/30/INT/Topics/040_ElementsVB/040_ElementsVB-272.html" rel="noopener">Graphisoft Archicad 30 도움말, Specific Element Intersections and Junctions / Basic Intersection Principles</a> · 해설</li><li id="src-S12">S12. <a href="https://directives.nrcs.usda.gov/sites/default/files2/1712930734/7309.pdf" rel="noopener">USDA NRCS National Engineering Handbook Part 641 (도면 표준, 선 굵기)</a> · 표준</li><li id="src-S13">S13. 작성자의 일반 지식 (검증 필요) · 추정</li><li id="src-S14">S14. <a href="https://tilnote.io/pages/6a0a3c7f215f88a030bde5ba" rel="noopener">tilnote, 「건축 도면과 표현 방법」 (『처음 배우는 건축학』 정리)</a> · 해설</li></ol></section>
+<footer>이 페이지는 data.json 에서 생성됐다. 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
