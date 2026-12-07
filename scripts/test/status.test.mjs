@@ -48,7 +48,8 @@ test('parseYaml: 로드맵 파일을 읽는다', () => {
   assert.equal(r.sprint.length_days, 7);
   assert.equal(r.phases.length, 7);
   assert.equal(r.milestones[0].id, 'M1');
-  assert.equal(r.milestones[0].due, '2027-01-31');
+  assert.equal(r.milestones[0].due, '2026-12-13');
+  assert.equal(r.end, '2027-02-28');
 });
 
 test('parseYaml: 스케줄 파일과 주석, 따옴표, 불리언', () => {
