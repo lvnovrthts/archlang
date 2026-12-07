@@ -6,7 +6,9 @@
 // 배치 규칙
 //   - 카드 = `sprint:<주차>` 라벨이 붙은 열린 이슈. 부서별로 따로 배치한다.
 //   - 칸 = 부서 예약 작업의 실행 시각(cron의 시 칸) × 한 번에 처리하는 수(parallel).
-//   - 순서 = 우선순위(P0 > P1 > P2 > P3) → 번호. 이슈 본문의 "## 선행" 줄에 적힌 이슈가 더 앞 칸에 있거나 이미 닫혔을 때만 놓는다.
+//   - 순서 = 우선순위(P0 > P1 > P2 > P3) → 번호. 이슈 본문의 "## 선행" 줄에 적힌 이슈가 더 앞 칸에 있거나 이미 끝났을 때만 놓는다.
+//   - 끝난 카드 = 닫혔거나 `st:review`(결과가 나와 평가 대기, ADR-0007). 다시 배치하지 않고 선행으로는 끝난 것으로 본다.
+//   - --from 이면 그 날 앞의 칸은 기존 표의 줄을 그대로 둔다.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../report/reports.mjs';
@@ -40,17 +42,18 @@ export function cronSlots(cron) {
 }
 
 // tasks: [{ dept, cron, parallel }], issues: [{ number, title, state, labels, body }]
-export function plan({ sprintId, issues, tasks, from = null }) {
+export function plan({ sprintId, issues, tasks, from = null, kept = [] }) {
   const range = sprintRange(sprintId);
   const label = `sprint:${sprintId}`;
-  const closed = new Set(issues.filter((i) => i.state === 'closed').map((i) => i.number));
-  const rows = [];
+  const done = (i) => i.state === 'closed' || i.labels.includes('st:review');
+  const closed = new Set(issues.filter(done).map((i) => i.number));
+  const rows = from ? kept.filter((r) => r.day < from) : [];
   const leftovers = [];
   for (const t of tasks) {
     const { times, days } = cronSlots(t.cron);
     const per = Math.max(1, Number(t.parallel) || 1);
     const queue = issues
-      .filter((i) => i.state === 'open' && i.labels.includes(label) && i.labels.includes(`dept:${t.dept}`))
+      .filter((i) => !done(i) && i.labels.includes(label) && i.labels.includes(`dept:${t.dept}`))
       .sort((a, b) => prio(a).localeCompare(prio(b)) || a.number - b.number);
     const placed = new Map(); // 번호 → 칸 순번
     let slot = 0;
@@ -100,6 +103,23 @@ export function toMarkdown({ range, rows, leftovers }, { generatedAt = '' } = {}
   return lines.join('\n');
 }
 
+// 기존 표 구역의 줄을 plan 의 rows 모양으로 읽는다(--from 앞 날을 남기려고)
+export function parseRows(text, sprintId) {
+  if (!text.includes(START) || !text.includes(END)) return [];
+  const range = sprintRange(sprintId);
+  const days = Array.from({ length: 7 }, (_, k) => addDays(range.start, k));
+  const dept = Object.fromEntries(Object.entries(DEPT).map(([k, v]) => [v, k]));
+  const out = [];
+  for (const line of text.slice(text.indexOf(START), text.indexOf(END)).split('\n')) {
+    const m = line.match(/^\|\s*\S+\s+(\d+)\/(\d+)\s*\|\s*(\d\d:\d\d)\s*\|\s*([^|]+?)\s*\|\s*#(\d+)\s+([^|]*?)\s*\|\s*([^|]*?)\s*\|/);
+    if (!m) continue;
+    const day = days.find((d) => Number(d.slice(5, 7)) === Number(m[1]) && Number(d.slice(8, 10)) === Number(m[2]));
+    if (!day) continue;
+    out.push({ day, time: m[3], dept: dept[m[4]] || m[4], number: Number(m[5]), title: m[6], deps: [...m[7].matchAll(/#(\d+)/g)].map((x) => Number(x[1])) });
+  }
+  return out;
+}
+
 export function replaceSection(text, section) {
   if (text.includes(START) && text.includes(END)) return text.slice(0, text.indexOf(START)) + section + text.slice(text.indexOf(END) + END.length);
   return `${text.trimEnd()}\n\n## 스케줄표\n${section}\n`;
@@ -124,9 +144,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     .map((i) => ({ number: i.number, title: i.title, state: i.state, labels: i.labels.map((l) => l.name), body: i.body || '' }));
   const schedule = parseYaml(readFileSync(join(REPO_ROOT, 'ops', 'schedule.yaml'), 'utf8'));
   const now = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
-  const section = toMarkdown(plan({ sprintId, issues, tasks: scheduleTasks(schedule), from }), { generatedAt: `${now} KST` });
+  const file = join(REPO_ROOT, 'ops', 'sprints', `${sprintId}.md`);
+  const kept = from && existsSync(file) ? parseRows(readFileSync(file, 'utf8'), sprintId) : [];
+  const section = toMarkdown(plan({ sprintId, issues, tasks: scheduleTasks(schedule), from, kept }), { generatedAt: `${now} KST` });
   if (args.includes('--write')) {
-    const file = join(REPO_ROOT, 'ops', 'sprints', `${sprintId}.md`);
     if (!existsSync(file)) {
       console.error(`${file} 이 없다. docs/templates/sprint-plan.md 로 먼저 만든다.`);
       process.exit(1);
