@@ -1,9 +1,9 @@
 ---
 id: EL-IfcOpeningElement-opening
-version: 0.1.0
+version: 0.1.1
 status: draft
 owner: research
-updated: 2026-12-07
+updated: 2026-12-09
 category: physical
 ---
 
@@ -102,6 +102,8 @@ category: physical
 - 빈 개구부와 "문짝 없는 문틀"(IfcDoorTypeOperationEnum NOTDEFINED, C28)의 구분(결정 요청 3).
 - 아치 머리를 평면에서 어떤 선으로 그리나(D-002 대기). 아치 모양의 매개변수(반원·분절·첨두)를 어디까지 둘지.
 - 슬래브 개구부(천창, 계단 구멍)를 같은 계약으로 묶을 수 있나(#14).
+- (#17 G6) s 의 "왼쪽 잼"이 경로 시작 쪽 잼인지 기준이 없고, 범위 0 ≤ s, s + width ≤ 경로 길이 가 교점의 기둥·맞댄 벽 몸체를 빼지 않는다(s = 0.1 이면 문이 기둥에 묻힌다). 근거: R-2026-12-09-plan-from-spec C9, 그림 4.
+- (#17 G9) 창이 채운 개구부 자리도 실의 가상 경계인가(실 정의서는 "개구부 자리 = 가상 경계"만 쓴다). 근거: R-2026-12-09-plan-from-spec 결정 요청 4.
 
 ## 범위 밖
 - 벽체 구성(층), 조명, 배관·전기, 경사 슬래브·램프·스킵 플로어 (12-06 회의)
