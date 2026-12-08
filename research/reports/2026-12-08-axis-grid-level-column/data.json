@@ -1,0 +1,6619 @@
+{
+  "id": "R-2026-12-08-axis-grid-level-column",
+  "title": "질서가 실체를 놓는다: 축·격자·레벨과 기둥의 데이터 명세",
+  "date": "2026-12-08",
+  "dept": "research",
+  "issue": 14,
+  "summary": [
+    "축·격자·레벨은 지어지지 않는 질서 요소이고, 기둥은 그 둘에 묶인 물리 요소다. 정의서 4개(EL-X-axis, EL-X-grid, EL-X-level, EL-IfcColumn-column)를 썼다.",
+    "기둥의 자리는 좌표가 아니라 \"두 축의 교점 + 오프셋\"(IFC IfcGridPlacement 방식), 높이는 \"아래 레벨 + 오프셋 ~ 위 레벨 + 오프셋\"이다. 정의서의 통제 칸이 격자와 레벨을 가리킨다.",
+    "질서 액션 후보 11개(놓기 3, 변형하기 5, 읽어내기 3). 기둥 열에서 축을 읽는 절차(허용 오차 띠, 셋 이상)를 도판으로 보였다. 오차 값은 추정이다.",
+    "쟁점: IFC 축은 격자 밖에 못 선다(WR2). 축이 원자이고 격자는 축의 묶음이라는 추천안을 결정 요청 1로 올린다. 기둥 위치 원본(2), 레벨이 가리키는 면(3).",
+    "주장 42개: 원문확인 36 / 2차자료 2 / 추정 4. IFC 페이지 8개는 이번에 직접 열었고, 6개는 #4·#5·#10 의 원문 확인을 재인용했다."
+  ],
+  "abstract": "이 보고서는 질서 요소 셋(축, 격자, 레벨)과 그에 맞춰 놓이는 기둥을 엔진이 읽을 수 있는 데이터로 적는다. IFC 4.3 원문(IfcGrid, IfcGridAxis, IfcVirtualGridIntersection, IfcGridPlacement, IfcColumn, IfcBuildingStorey)과 실무 도구의 기둥·격자 동작, 도면 관행을 읽고, 12-06·12-07 회의의 결정(통제 방향 질서 → 실체, 레벨과 층의 분리)에 맞춰 정의서 네 개를 썼다. 결론은 세 가지다. 첫째, IFC 는 이미 \"기둥의 자리 = 두 격자 축의 교점 + 오프셋\"이라는 배치를 갖고 있고, 격자를 바꾸면 제품이 다시 놓인다고 적는다. 우리 기둥 계약은 이 구조를 그대로 받고, 높이는 아래·위 레벨에 묶는다. 둘째, 질서 액션은 놓기·변형하기·읽어내기로 깔끔히 나뉘며, 기둥 열에서 축을 읽는 일은 허용 오차 띠로 기둥을 묶는 간단한 절차로 시작할 수 있다. 셋째, IFC 의 축은 격자 밖에 홀로 서지 못하므로, 대칭축 같은 단독 축을 어떻게 쓸지 정해야 한다. 우리는 \"축이 원자, 격자는 축의 묶음\"을 추천한다.",
+  "questions": [
+    "질서 요소(축, 격자, 레벨)는 어떤 매개변수로 적고, IFC 4.3 에는 어떻게 대응하는가?",
+    "기둥은 격자와 레벨에 어떻게 묶이는가(통제)? 질서가 바뀌면 무엇이 다시 계산되는가?",
+    "질서 액션(놓기, 변형하기, 읽어내기)은 이 네 요소에서 어떤 입력과 출력을 갖는가? 특히 기둥 열에서 축을 어떻게 읽어내는가?"
+  ],
+  "method": "#4 보고서(R-2026-12-07-ifc-elements-relations)의 대응표 \"축/격자\", \"레벨\", \"기둥\" 줄에서 출발했다. IFC 4.3.2 공식 문서의 IfcGrid, IfcGridAxis, IfcVirtualGridIntersection, IfcGridPlacement, IfcColumn, IfcBuildingStorey 페이지와 개념 페이지 두 개(Product Grid Placement, Grid Attributes)를 WebFetch 도구로 직접 열어 절 번호와 속성·형식 규칙을 확인했다. 첫 시도에서 IfcGrid 등 네 페이지의 열람 허가가 시간 안에 나지 않아, 검색 결과에 나온 같은 주소로 다시 열었다. IfcGridTypeEnum, IfcColumnTypeEnum, IfcRelPositions, IfcSlab, ISO 128-23, 팔라디오 문법은 이번에 다시 열지 않고 #4·#5·#10 의 원문 확인을 재인용했다(검증자 칸에 적음). 실무 동작은 Autodesk 도움말(Revit 기둥·격자, AutoCAD Architecture 축 기호)을, 도면 관행은 교육 기관의 강의 녹취(2차자료)를 봤다. 기둥 크기·간격, 읽어내기 허용 오차는 근거 자료를 찾지 못해 추정으로 표시했다. 도판은 모두 서술에서 재구성한 우리 폴리곤이며 원본 도판을 옮기지 않았다. 범위 밖(벽체 구성, 설비, 경사 슬래브·램프·스킵 플로어)은 다루지 않았다.",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "5.4.3.35 IfcGrid (IFC 4.3.2, IFC4X3_ADD2)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcGrid.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S2",
+      "title": "8.7.3.11 IfcGridAxis (IFC 4.3.2, 머리글 빌드 20260619)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcGridAxis.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S3",
+      "title": "8.7.3.16 IfcVirtualGridIntersection (IFC 4.3.2)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcVirtualGridIntersection.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S4",
+      "title": "8.7.3.12 IfcGridPlacement (IFC 4.3.2, 머리글 빌드 20260412)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcGridPlacement.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S5",
+      "title": "4.1.7.4.1 Product Grid Placement 개념 (IFC 4.3.2)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/concepts/Product_Shape/Product_Placement/Product_Grid_Placement/content.html",
+      "kind": "표준"
+    },
+    {
+      "id": "S6",
+      "title": "4.1.3.1.2 Grid Attributes 개념 (IFC 4.3.2, 빌드 20240809)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/concepts/Object_Attributes/Object_Occurrence_Attributes/Grid_Attributes/content.html",
+      "kind": "표준"
+    },
+    {
+      "id": "S7",
+      "title": "6.1.3.10 IfcColumn (IFC 4.3.2, 머리글 빌드 20251201)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcColumn.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S8",
+      "title": "5.4.3.10 IfcBuildingStorey (IFC 4.3.2)",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcBuildingStorey.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S9",
+      "title": "5.4.2.13 IfcGridTypeEnum (IFC 4.3.2) — #4 보고서 C40 재인용",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcGridTypeEnum.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S10",
+      "title": "6.1.2.6 IfcColumnTypeEnum (IFC 4.3.2) — #4 보고서 C50 재인용",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcColumnTypeEnum.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S11",
+      "title": "5.4.3.55 IfcRelPositions (IFC 4.3.2) — #4 보고서 C46 재인용",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcRelPositions.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S12",
+      "title": "Autodesk Revit 2016 도움말, Lock Columns to a Grid",
+      "url": "https://help.autodesk.com/cloudhelp/2016/ENU/Revit-Model/files/GUID-8B484FA9-1657-4EA7-BCB5-955BC96B6CFF.htm",
+      "kind": "해설"
+    },
+    {
+      "id": "S13",
+      "title": "Autodesk Revit 2026 도움말, Structural Column Instance Properties",
+      "url": "https://help.autodesk.com/cloudhelp/2026/ENU/Revit-StructEng/files/GUID-5EBA5016-4E9C-4131-BD5B-36FC99A92846.htm",
+      "kind": "해설"
+    },
+    {
+      "id": "S14",
+      "title": "Graduate School USA, Understanding the Importance of Structural Grids in Construction Drawings (강의 영상 녹취 포함)",
+      "url": "https://www.graduateschool.edu/learn/blueprint-reading/understanding-the-importance-of-structural-grids-in-construction-drawings",
+      "kind": "해설"
+    },
+    {
+      "id": "S15",
+      "title": "Autodesk AutoCAD Architecture 2027 도움말, About Column Grid Bubble Tools",
+      "url": "https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Architecture/files/GUID-FD0B90A5-55A5-4E21-B262-4863586CFC4D.htm",
+      "kind": "해설"
+    },
+    {
+      "id": "S16",
+      "title": "ISO 128-23:1999 Lines on construction drawings (공개 미리보기) — #5 보고서 C8·C9 재인용",
+      "url": "https://cdn.standards.iteh.ai/samples/22292/a9f6396b7eb94397aa5e41513ebf09b1/ISO-128-23-1999.pdf",
+      "kind": "표준"
+    },
+    {
+      "id": "S17",
+      "title": "G. Stiny, W. J. Mitchell (1978) \"The Palladian grammar\", Environment and Planning B 5 — #10 보고서 C22·C23·C25 재인용",
+      "url": "https://www.andrew.cmu.edu/user/ramesh/teaching/course/48-747/subFrames/readings/Stiny&MItchell-1978-EPB5_5-18.ThePalladianGrammar.pdf",
+      "kind": "원전"
+    },
+    {
+      "id": "S18",
+      "title": "6.1.3.35 IfcSlab, 5.4.3.40 IfcOpeningElement (IFC 4.3.2) — #4 보고서 C5·C29 재인용",
+      "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcSlab.htm",
+      "kind": "표준"
+    },
+    {
+      "id": "S19",
+      "title": "작성자의 일반 지식과 추론 (검증 필요)",
+      "kind": "추정"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "IfcGrid 는 3차원 공간에 놓인 평면 설계 격자이며, 구조·설계 요소의 위치를 잡는 보조로 쓴다.",
+      "source": "S1",
+      "locator": "5.4.3.35.1 의미 정의 첫 문장",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C2",
+      "claim": "격자의 위치는 ObjectPlacement 가 정하므로 평면·단면 등 어느 방향에도 쓸 수 있고, 다른 제품이나 다른 격자의 배치에 상대적으로 놓일 수 있다.",
+      "source": "S1",
+      "locator": "5.4.3.35.1 의미 정의, 배치 설명",
+      "quote": "The position can be relative to the object placement of other products or grids.",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C3",
+      "claim": "격자 축은 격자 배치 좌표계의 XY 평면에 그린 2차원 곡선(직선, 원, 원호, 폴리라인)이고, 격자는 보통 축 목록 두 개(UAxes, VAxes), 삼각 격자는 세 개로 정의된다. 직교·방사·삼각 배치가 가능하다.",
+      "source": "S1",
+      "locator": "5.4.3.35.1 의미 정의, 축 목록 설명",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C4",
+      "claim": "Grid Attributes 개념도는 IfcGrid 의 UAxes·VAxes(·WAxes)를 IfcGridAxis 1개 이상의 목록으로, PredefinedType 을 IfcGridTypeEnum 선택 속성으로 보이며, 축 곡선은 IfcIndexedPolyCurve 또는 IfcCircle 이다.",
+      "source": "S6",
+      "locator": "4.1.3.1.2 그림 4.1.3.1.2.A",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C5",
+      "claim": "IfcGridTypeEnum 값은 RECTANGULAR, RADIAL, TRIANGULAR, IRREGULAR, USERDEFINED, NOTDEFINED 다.",
+      "source": "S9",
+      "locator": "5.4.2.13 항목표",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#4 실행(12-07)이 원문 열람. 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C6",
+      "claim": "IfcGrid 페이지의 개념 목록에는 공간 구조 참조(IfcRelReferencedInSpatialStructure)가 있다. 격자는 층에 \"포함\"되기보다 \"참조\"되는 쪽으로 기술된다.",
+      "source": "S1",
+      "locator": "5.4.3.35 개념 사용 목록",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C7",
+      "claim": "IfcGrid 의 상위형은 IfcPositioningElement 이고 IfcElement(물리 요소)가 아니다. 이번 열람에서도 상속 절이 도구에 보이지 않았다(#4 C39 와 같은 상태).",
+      "source": "S19",
+      "locator": "",
+      "quote": "",
+      "grade": "추정",
+      "verifier": ""
+    },
+    {
+      "id": "C8",
+      "claim": "IfcGridAxis 는 설계 격자의 맥락에서 정의되는 개별 축이며, 속성은 AxisTag(선택, 축 이름), AxisCurve(축의 기하인 곡선), SameSense(곡선 방향을 그대로 쓰는지)다.",
+      "source": "S2",
+      "locator": "8.7.3.11.1 의미 정의 / 속성표",
+      "quote": "An individual axis, IfcGridAxis, is defined in the context of a design grid.",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C9",
+      "claim": "형식 규칙 WR1 은 축 곡선이 2차원이어야 한다고, WR2 는 축이 한 격자의 UAxes·VAxes·WAxes 중 정확히 하나에 쓰여야 한다고 정한다.",
+      "source": "S2",
+      "locator": "8.7.3.11 형식 규칙 WR1, WR2",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C10",
+      "claim": "IfcGridAxis 페이지에는 AxisTag 가 격자 안에서 유일해야 한다는 규칙이 없다(부정 결과).",
+      "source": "S2",
+      "locator": "8.7.3.11 속성표, 형식 규칙",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C11",
+      "claim": "IfcVirtualGridIntersection 은 두 격자 축의 교점을 \"파생된 위치\"로 정의한다. IntersectingAxes 는 서로 다른 축 정확히 두 개, OffsetDistances 는 길이 2~3개(첫째 축에서의 오프셋, 둘째 축에서의 오프셋, 격자 z 방향 오프셋)다.",
+      "source": "S3",
+      "locator": "8.7.3.16 의미 정의 / 속성표",
+      "quote": "defines the derived location of the intersection between two grid axes",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C12",
+      "claim": "IfcGridPlacement 는 객체 좌표계의 원점을 가상 교점(PlacementLocation)으로 정하고, x축 방향은 따로 주지 않으면 첫째 교차 축의 접선을, 주면 명시 방향이나 둘째 가상 교점 쪽을 따른다. z축은 격자의 z축과 같은 직선 위에 있어야 한다.",
+      "source": "S4",
+      "locator": "8.7.3.12.1 의미 정의",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C13",
+      "claim": "IFC 4.3 에서 IfcGridPlacement 는 PlacementRelTo 로 격자 자신의 ObjectPlacement 를, 가상 교점으로 같은 격자의 축 한 쌍을 참조해야 전역 위치가 맞는다.",
+      "source": "S4",
+      "locator": "8.7.3.12.1 IFC 4.3.0.0 변경 메모",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C14",
+      "claim": "제품은 격자에 상대적으로 놓일 수 있고, 격자 축이 바뀌면 그 제품들이 격자 축에 맞춰 다시 놓인다.",
+      "source": "S5",
+      "locator": "4.1.7.4.1 설명",
+      "quote": "positioned relative to a grid, where the axes of such grid may be modified",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C15",
+      "claim": "IfcRelPositions 는 제품과 위치 지정 요소 사이의 위치 의존을 알리는 관계일 뿐 제품의 형상이나 배치에 영향을 주지 않는다.",
+      "source": "S11",
+      "locator": "5.4.3.55.1 의미 정의",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#4 실행(12-07)이 원문 열람. 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C16",
+      "claim": "IfcColumn 은 구조 격자 교점에 정렬되는 경우가 많은 수직 구조·건축 부재다.",
+      "source": "S7",
+      "locator": "6.1.3.10.1 의미 정의 첫 문장",
+      "quote": "a vertical structural or architectural member which often is aligned with a structural grid intersection",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C17",
+      "claim": "기둥의 내력 여부는 Pset_ColumnCommon.LoadBearing 이 정하며, 이 속성 집합에는 Reference, Status, Slope, Roll, IsExternal, ThermalTransmittance, LoadBearing, FireRating 이 있다.",
+      "source": "S7",
+      "locator": "6.1.3.10.1 의미 정의 / 속성 집합 목록",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C18",
+      "claim": "기둥의 축 표현은 몸체의 기본 방향과 범위를 나타내며, 재료 단면 집합 사용(IfcMaterialProfileSetUsage)을 쓰면 축은 객체 z축을 따르고 단면의 기준점(cardinal point)에 놓인다.",
+      "source": "S7",
+      "locator": "6.1.3.10 Axis 표현 설명",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C19",
+      "claim": "기둥의 몸체는 단면(예: IfcIShapeProfileDef)을 돌출한 솔리드(SweptSolid)이고, 기준점 값(IfcCardinalPointEnum)은 돌출 솔리드의 배치와 맞아야 한다.",
+      "source": "S7",
+      "locator": "6.1.3.10 그림 6.1.3.10.G~J",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C20",
+      "claim": "IfcColumn 페이지의 \"Product Grid Placement\" 개념 칸은 설명이 비어 있다.",
+      "source": "S7",
+      "locator": "6.1.3.10 개념 사용 목록",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C21",
+      "claim": "기둥은 공간 포함(Spatial Containment)과 요소 합성(Element Composition) 중 하나에만 참여할 수 있다.",
+      "source": "S7",
+      "locator": "6.1.3.10 Spatial Containment 개념",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C22",
+      "claim": "Qto_ColumnBaseQuantities 의 수량은 Length, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, NetSurfaceArea, GrossVolume, NetVolume, GrossWeight, NetWeight 이다. 높이라는 이름의 수량은 없다.",
+      "source": "S7",
+      "locator": "6.1.3.10 수량 집합 목록",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C23",
+      "claim": "IfcColumnTypeEnum 값은 COLUMN, PILASTER(벽 안에 묻힌 기둥), PIERSTEM, PIERSTEM_SEGMENT, STANDCOLUMN, USERDEFINED, NOTDEFINED 다.",
+      "source": "S10",
+      "locator": "6.1.2.6 항목표",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#4 실행(12-07)이 원문 열람. 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C24",
+      "claim": "IfcBuildingStorey 는 높이(elevation)를 가지며, 수직으로 경계 지어진 공간들의 (거의) 수평한 집합을 나타낸다.",
+      "source": "S8",
+      "locator": "5.4.3.10 의미 정의 첫 문장",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C25",
+      "claim": "Elevation 은 건물 내부 기준 높이 0.00 에 대한 이 층 바닥(base)의 높이이고, 0.00 의 해발 높이는 IfcBuilding.ElevationOfRefHeight 가 준다.",
+      "source": "S8",
+      "locator": "5.4.3.10 속성표 Elevation",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C26",
+      "claim": "구조 슬래브 높이(ElevationOfSSLRelative)와 마감 바닥 높이(ElevationOfFFLRelative)는 Pset_BuildingStoreyCommon 에, 층 높이(GrossHeight, NetHeight)는 Qto_BuildingStoreyBaseQuantities 에 따로 둔다.",
+      "source": "S8",
+      "locator": "5.4.3.10 속성 집합·수량 설명",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C27",
+      "claim": "벽·기둥 같은 대부분의 요소는 IfcRelContainedInSpatialStructure 로 한 층에 포함되고, 여러 층에 걸친 요소는 IfcRelReferencedInSpatialStructure 로 다른 층에서 참조될 수 있다.",
+      "source": "S8",
+      "locator": "5.4.3.10 Spatial Containment 설명",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C28",
+      "claim": "층의 CompositionType 은 COMPLEX(층 묶음), ELEMENT(층), PARTIAL(부분 층)이고, 층은 부분 층으로 나눌 수 있다.",
+      "source": "S8",
+      "locator": "5.4.3.10 Spatial Composition 설명",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C29",
+      "claim": "IFC 4.3 에는 높이 기준만 담는 독립 클래스(\"레벨\")가 없고, 높이 값은 IfcBuildingStorey 의 속성으로만 있다. 이번에 본 IfcBuildingStorey·IfcGrid 페이지 범위에서 찾지 못했다는 뜻이며 전체 스키마를 뒤지지는 않았다.",
+      "source": "S19",
+      "locator": "",
+      "quote": "",
+      "grade": "추정",
+      "verifier": ""
+    },
+    {
+      "id": "C30",
+      "claim": "Revit 에서 수직 기둥의 Constraints 를 \"Moves With Grids\"로 두면 격자에 잠기고, 잠긴 기둥은 격자를 옮길 때 그에 비례해 함께 움직인다.",
+      "source": "S12",
+      "locator": "Lock Columns to a Grid, 2단계와 3단계 뒤 문단",
+      "quote": "they will proportionately move with the grid if it is repositioned",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C31",
+      "claim": "Revit 에는 고른 격자선들의 교점마다 기둥을 한꺼번에 놓는 작업(\"Place Multiple Columns by Grid\")이 있다.",
+      "source": "S12",
+      "locator": "Lock Columns to a Grid, Related Tasks",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C32",
+      "claim": "Revit 의 구조 기둥은 아래·위 끝을 각각 구속하는 레벨(Base Level, Top Level)과 그 레벨에서의 오프셋(Base Offset, Top Offset)을 속성으로 가진다.",
+      "source": "S13",
+      "locator": "Structural Column Instance Properties, Constraints 표",
+      "quote": "Constraining level of the column top",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C33",
+      "claim": "구조 도면에서 격자는 한 방향은 숫자(위쪽 1~8), 다른 방향은 문자(옆쪽 A~H)로 이름 붙이고, 현장에서는 \"축 3과 4, C와 D 사이\"처럼 격자 이름으로 위치를 말한다.",
+      "source": "S14",
+      "locator": "영상 녹취 부분",
+      "quote": "grid numbers from 1 to 8 at the top, and from A to H along the side",
+      "grade": "2차자료",
+      "verifier": "research (WebFetch, 12-08 열람. 교육 기관의 강의 녹취)"
+    },
+    {
+      "id": "C34",
+      "claim": "도면의 치수는 격자에 걸어(anchored) 적는다.",
+      "source": "S14",
+      "locator": "Key Insights 목록",
+      "quote": "",
+      "grade": "2차자료",
+      "verifier": "research (WebFetch, 12-08 열람)"
+    },
+    {
+      "id": "C35",
+      "claim": "AutoCAD Architecture 의 기둥 격자 축 기호(bubble)는 격자에 붙이는 주석이며, 이름 접두어를 주면 차례로 번호가 늘고(A1 → A2), 격자선 반대쪽 끝에도 기호를 붙일지 고를 수 있다.",
+      "source": "S15",
+      "locator": "About Column Grid Bubble Tools, 속성 표(Label prefix, Label both ends)",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "research (WebFetch, 12-08 원문 열람)"
+    },
+    {
+      "id": "C36",
+      "claim": "ISO 128-23 에서 중심선과 대칭선은 가는 일점 장쇄선으로 그린다.",
+      "source": "S16",
+      "locator": "표 1, 04.1.1~04.1.3",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#5 실행(12-07)이 원문 열람(R-2026-12-07-line-hierarchy C8). 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C37",
+      "claim": "ISO 128-23 에서 모듈 격자선은 1단계가 가는 실선, 2단계가 굵은 실선이다.",
+      "source": "S16",
+      "locator": "표 1, 01.1.5 · 01.2.5",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#5 실행(12-07)이 원문 열람(R-2026-12-07-line-hierarchy C9). 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C38",
+      "claim": "팔라디오 문법에서 격자는 한 번 생성되면 이후의 모든 규칙 적용을 제약한다.",
+      "source": "S17",
+      "locator": "p.8",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#10 실행(12-07)이 원문 열람(R-2026-12-07-stiny-shape-grammar C25). 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C39",
+      "claim": "팔라디오 문법의 격자는 (2m+1)×n 개의 직사각형 배열이고 남북축에 대해 좌우 대칭이며, 축이 가운데 열을 이등분한다.",
+      "source": "S17",
+      "locator": "pp.7–8, 그림 3·4",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#10 실행(12-07)이 원문 열람(R-2026-12-07-stiny-shape-grammar C22·C23). 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C40",
+      "claim": "슬래브의 개구부도 IfcRelVoidsElement 로 붙은 IfcOpeningElement 로 만들며, 개구부는 벽·슬래브·보·기둥 등 물리 요소 어디에나 넣을 수 있다.",
+      "source": "S18",
+      "locator": "IfcSlab 6.1.3.35 Openings 개념 / IfcOpeningElement 5.4.3.40.1",
+      "quote": "",
+      "grade": "원문확인",
+      "verifier": "#4 실행(12-07)이 원문 열람(R-2026-12-07-ifc-elements-relations C5·C29). 이번 실행은 재열람하지 않음"
+    },
+    {
+      "id": "C41",
+      "claim": "실무에서 철근콘크리트 기둥 단면은 대략 0.3~1.0m, 사무소·주차 구조의 기둥 간격은 대략 6~9m 범위가 흔하다.",
+      "source": "S19",
+      "locator": "",
+      "quote": "",
+      "grade": "추정",
+      "verifier": ""
+    },
+    {
+      "id": "C42",
+      "claim": "국내 실무 도면은 축 이름을 X1, X2 … / Y1, Y2 … 처럼 방향 문자를 붙여 쓰기도 하고, 사이에 끼운 축은 X1a 나 X1' 처럼 적는 등 사무소마다 관행이 다르다.",
+      "source": "S19",
+      "locator": "",
+      "quote": "",
+      "grade": "추정",
+      "verifier": ""
+    }
+  ],
+  "sections": [
+    {
+      "title": "질서 요소 세 가지: 축, 격자, 레벨",
+      "body": [
+        "**질서 요소**, 곧 지어지지 않고 다른 요소가 맞춰질 기준만 주는 요소는 축, 격자, 레벨 셋이다(ADR-0005). 셋은 모두 \"어디에\"를 정하는 데이터다. 축과 격자는 평면에서 위치를, 레벨은 높이를 정한다. 그래서 정의서의 3D 생성 칸은 셋 다 \"지어지지 않음\"이고, 도면 표현만 있다.",
+        "**축**은 이름 붙은 곡선 하나다. IFC 에서 이에 가장 가까운 것은 IfcGridAxis 이고, 속성은 이름(AxisTag), 곡선(AxisCurve), 방향(SameSense) 셋뿐이다 [C8]. 곡선은 격자 평면 위의 2차원 곡선이어야 한다 [C9]. 예를 들어 \"축 2\"는 원점에서 9m 떨어진 세로 직선이고, 그 이름이 곧 다른 요소가 그것을 가리키는 주소가 된다.",
+        "**격자**는 축의 묶음과 그 교점들이다. IfcGrid 는 3차원 공간에 놓인 평면 설계 격자로, 구조·설계 요소의 위치를 잡는 보조로 쓰인다 [C1]. 축은 보통 두 목록(UAxes, VAxes), 삼각 격자는 세 목록으로 묶이고, 배치는 직교·방사·삼각·불규칙 중 하나다 [C3, C4, C5]. 격자 자신도 다른 제품이나 다른 격자에 상대적으로 놓일 수 있다 [C2]. 우리 말로 바꾸면, 격자는 \"원점과 방향을 가진 축 목록 두 개\"이고, 이웃한 두 축 사이가 **베이**다.",
+        "IFC 에서 축은 홀로 서지 못한다. 형식 규칙이 축을 반드시 한 격자의 U·V·W 목록 중 정확히 하나에 속하게 한다 [C9]. 반면 우리 분류(ADR-0005)는 축과 격자를 따로 적었고, 팔라디오 문법에도 격자와 별도로 남북축이 있다 [C39]. 건물의 대칭축 하나, 진입 축 하나처럼 격자 없는 축을 어떻게 쓸지는 우리가 정해야 한다. 이 보고서는 \"축이 원자이고 격자는 축의 묶음\"을 추천안으로 두고 결정 요청 1로 남긴다.",
+        "**레벨**은 이름 붙은 높이 값 하나다. IFC 에는 레벨만을 위한 클래스가 보이지 않고 [C29], 높이는 층(IfcBuildingStorey)의 속성이다. 층은 높이를 가진 수평한 공간 묶음이고 [C24], Elevation 은 건물 기준 0.00 에서 잰 층 바닥의 높이다 [C25]. 구조 슬래브 높이와 마감 바닥 높이는 다시 속성 집합에 따로 있다 [C26]. ADR-0010 은 이것을 둘로 나눴다. 레벨은 질서 요소(높이 기준), 층은 공간 묶음이고, 층이 레벨을 참조하며, IFC 로 낼 때 둘이 IfcBuildingStorey 하나가 된다.",
+        {
+          "figure": "F6"
+        },
+        {
+          "table": {
+            "caption": "질서 요소 세 가지의 매개변수 초안 (정의서 4절 요약)",
+            "head": [
+              "요소",
+              "꼭 필요한 값",
+              "선택 값",
+              "IFC 로 낼 때"
+            ],
+            "rows": [
+              [
+                "축",
+                "이름, 곡선(직선: 두 점 / 원호)",
+                "종류(격자 축·대칭축·정렬축), 표시 길이",
+                "IfcGridAxis. 단독 축은 결정 요청 1"
+              ],
+              [
+                "격자",
+                "원점, 회전, U축 목록·V축 목록(각 축의 이름과 위치)",
+                "종류(직교·방사·불규칙), 상위 배치(전체 또는 공간)",
+                "IfcGrid + UAxes·VAxes [C3, C4]"
+              ],
+              [
+                "레벨",
+                "이름, 높이(건물 0.00 기준, m)",
+                "무엇의 높이인가(결정 요청 3)",
+                "층과 합쳐 IfcBuildingStorey.Elevation [C25]"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "기둥: 격자 교점에 놓이고 두 레벨 사이에 선다",
+      "body": [
+        "**기둥**은 아래 레벨에서 위 레벨까지 서는, 단면이 작은 수직 부재다. IFC 정의부터 격자를 말한다. IfcColumn 은 구조 격자 교점에 정렬되는 경우가 많은 수직 구조·건축 부재다 [C16]. 몸체는 단면을 위로 돌출한 솔리드이고, 축은 객체 z축을 따라 단면의 기준점을 지난다 [C18, C19]. 높이라는 속성은 따로 없고 수량 집합에 길이(Length)가 있을 뿐이다 [C22].",
+        "기둥의 자리는 좌표가 아니라 교점 참조로 적는다. IFC 의 IfcGridPlacement 가 바로 이 방식이다. 원점은 두 축의 가상 교점이고 [C12], 가상 교점은 축 두 개와 선택적인 오프셋으로 정해진다 [C11]. 기둥의 방향(x축)도 따로 주지 않으면 첫째 축의 접선을 따른다 [C12]. 예를 들어 \"기둥 B-2\"는 축 2와 축 B의 교점에 놓인 기둥이다 [F1].",
+        {
+          "figure": "F1"
+        },
+        "실무 도구도 같은 구조를 쓴다. Revit 에서는 고른 격자선의 교점마다 기둥을 한꺼번에 놓을 수 있고 [C31], 기둥의 아래·위 끝은 각각 레벨과 그 레벨에서의 오프셋으로 묶인다 [C32]. 우리 말로 바꾸면 기둥의 매개변수는 \"어느 격자의 어느 교점(+오프셋)\", \"아래 레벨(+오프셋)\", \"위 레벨(+오프셋)\", 그리고 단면 셋으로 끝난다. 위치와 높이가 모두 질서 요소를 가리키므로, 기둥 정의서의 통제 칸은 격자와 레벨을 가리킨다.",
+        "레벨이 높이를 통제하는 모습은 단면에서 보인다 [F2]. 레벨을 놓으면 슬래브 윗면이 그 높이에 맞춰지고, 기둥은 아래 슬래브 윗면에서 위 슬래브 아랫면까지 선다. 레벨 하나를 올리면 슬래브가 따라 오르고 위아래 기둥의 길이가 다시 계산된다. IFC 는 이 규칙을 강제하지 않는다. 층에는 바닥 높이·구조 슬래브 높이·마감 바닥 높이가 따로 있을 뿐이다 [C25, C26]. 따라서 \"레벨 = 슬래브 윗면\"은 우리 쪽 규칙이고, 레벨이 구조면인지 마감면인지는 결정 요청 3으로 남긴다.",
+        {
+          "figure": "F2"
+        },
+        "기둥은 층에 포함되지만, 여러 층을 관통하는 기둥은 다른 층에서 참조될 수 있다 [C27]. 우리 계약에서는 위 레벨을 한 층 위가 아닌 두 층 위로 주면 그만이다. 층 소속은 아래 레벨을 참조하는 층으로 정하는 것을 추천안으로 둔다(추정, 정의서 9절)."
+      ]
+    },
+    {
+      "title": "질서를 바꾸면 실체가 따라간다: 변형하기",
+      "body": [
+        "격자를 고치면 기둥을 하나하나 옮길 필요가 없다. IFC 의 개념 설명은 제품이 격자에 상대적으로 놓일 수 있고, 격자 축이 바뀌면 제품이 다시 놓인다고 적는다 [C14]. Revit 에서도 격자에 잠긴 기둥은 격자를 옮기면 함께 움직인다 [C30]. 이것이 ADR-0005 의 \"통제의 방향은 질서 → 실체\"가 엔진에서 뜻하는 바다.",
+        "변형하기는 세 가지로 나눠 볼 수 있다 [F3, F4]. **옮기기**는 축 하나의 위치를 바꾼다. 축 3을 2m 옮기면 둘째 베이가 8m 가 되고 축 3 위의 기둥이 따라간다. **나누기**는 베이 사이에 축을 더한다. 새 교점에 기둥을 놓을지는 별도의 실체 액션이다. 그림에서는 \"격자 교점마다 기둥\"이라는 배열 규칙이 걸려 있다고 보고 새 기둥을 그렸다. **돌리기**는 격자 전체를 원점 둘레로 회전한다. 교점 배치에서 기둥의 x축이 축의 접선을 따르므로 기둥은 자리뿐 아니라 방향까지 함께 돈다 [C12].",
+        {
+          "figure": "F3"
+        },
+        "돌리기는 12-07 회의의 D-005 와 닿아 있다. 회의는 \"공간이 자기 국소 축·격자를 데리고 다니고, 공간 안의 기둥·벽은 자기 공간의 축을 따른다\"를 방향으로 정했다. IFC 에서도 격자는 다른 제품이나 다른 격자의 배치에 상대적으로 놓일 수 있으므로 [C2], 격자를 공간에 매다는 구조는 표준과 어긋나지 않는다. F4 (b)는 그 모습을 그려 본 것이고, 결정은 12-12 조립 회의에 맡긴다.",
+        {
+          "figure": "F4"
+        },
+        "변형하기에서 주의할 점이 하나 있다. IFC 의 IfcRelPositions 는 제품과 위치 지정 요소의 의존을 기록하지만 배치에는 영향을 주지 않는다 [C15]. 통제는 기록이 아니라 배치 자체가 교점을 가리킬 때 생긴다. 그래서 우리 계약에서 기둥의 위치 원본은 좌표가 아니라 교점 참조여야 하고, 이것을 결정 요청 2로 묻는다."
+      ]
+    },
+    {
+      "title": "기둥에서 질서를 찾는다: 읽어내기",
+      "body": [
+        "**읽어내기**는 실체에서 질서를 찾는 유일한 액션이다(ADR-0005 결정 6). 역설계의 첫 단계이며, 질서를 고치는 것이 아니라 새 질서 요소를 만든다. 가장 단순한 경우가 기둥 열에서 축과 격자를 읽는 일이다 [F5].",
+        "도면에 축선과 축 기호가 그려져 있으면 일은 쉽다. 축선은 중심선과 같은 가는 일점 장쇄선이고 [C36], 축 기호는 축선 끝의 원 속 이름이며 반대쪽 끝에도 붙을 수 있다 [C35]. 이름은 흔히 한 방향은 숫자, 다른 방향은 문자로 붙인다 [C33]. 국내 실무는 X1·Y1 처럼 쓰기도 해서 이름 체계 자체는 고정되지 않는다 [C42]. 치수가 격자에 걸려 있다는 점도 단서다 [C34]. 모듈 격자선은 축선과 달리 가는 실선이므로 [C37] 선 종류로 둘을 구분할 수 있다.",
+        "축선이 없으면 기둥 위치만으로 읽는다. 우리가 추천하는 절차는 네 단계다. 첫째, 기둥 단면 중심을 모은다. 둘째, 주 방향 두 개를 정한다(기둥 단면의 변 방향이나 기둥 쌍의 방향 분포에서). 셋째, 각 방향으로 중심을 투영해 허용 오차 ε 안에 셋 이상 모인 무리를 하나의 축으로 보고, 무리의 평균을 축 위치로 삼는다. 넷째, 축 간격에서 베이를 읽고 같은 간격이 반복되면 균등 격자로 적는다. 무리에 들지 않은 기둥은 격자 밖 기둥으로 남긴다. ε = 0.3m, \"셋 이상\"은 근거 없는 추천값이다(추정). 기둥 단면이 0.3~1.0m 범위라고 보면 [C41] ε 는 단면 절반보다 작게 두는 편이 안전하다.",
+        {
+          "figure": "F5"
+        },
+        "읽어낸 결과에는 두 종류의 기록이 남는다. 하나는 새 질서 요소(축·격자)이고, 다른 하나는 기둥의 위치를 좌표에서 교점 참조로 바꾸는 일이다. 0.08m 어긋난 기둥을 축 위로 끌어 붙일지(스냅), 오프셋으로 기록할지는 읽어내기의 매개변수로 남긴다. 이 결정이 원본 도면을 고치느냐 마느냐를 정하기 때문이다."
+      ]
+    },
+    {
+      "title": "우리 형식 언어에 주는 것: 질서 액션 후보와 갱신 순서",
+      "body": [
+        "이번 네 요소로 질서 액션의 세 부류(놓기, 변형하기, 읽어내기)를 구체적인 입력과 출력으로 적을 수 있다. 아래 표가 후보 목록이다. 모두 조건만 만들고 실체를 직접 만들지 않는다. 실체는 통제를 통해 다시 계산될 뿐이다 [C14, C30].",
+        {
+          "table": {
+            "caption": "질서 액션 후보 (정의서 4-2절과 같다)",
+            "head": [
+              "부류",
+              "액션",
+              "입력",
+              "출력 · 따라 바뀌는 것"
+            ],
+            "rows": [
+              [
+                "놓기",
+                "축을 긋는다",
+                "이름, 곡선",
+                "축 1개"
+              ],
+              [
+                "놓기",
+                "격자를 놓는다",
+                "원점, 회전, U·V 간격 목록, 이름 체계",
+                "격자 1개와 축들 [C3]"
+              ],
+              [
+                "놓기",
+                "레벨을 놓는다",
+                "이름, 높이",
+                "레벨 1개. 층이 이를 참조(ADR-0010)"
+              ],
+              [
+                "변형하기",
+                "축을 옮긴다 / 베이를 바꾼다",
+                "축 이름, 새 위치 또는 베이 값",
+                "교점에 놓인 기둥·벽이 따라간다 [C14]"
+              ],
+              [
+                "변형하기",
+                "베이를 나눈다 / 축을 지운다",
+                "사이 위치, 새 이름 / 축 이름",
+                "새 교점(빈 자리) / 그 축의 기둥은 결정 요청 2"
+              ],
+              [
+                "변형하기",
+                "격자를 돌린다 · 옮긴다",
+                "각도, 원점",
+                "모든 기둥의 자리와 방향 [C12]"
+              ],
+              [
+                "변형하기",
+                "레벨 높이를 바꾼다",
+                "레벨 이름, 새 높이",
+                "슬래브 윗면, 기둥·벽 높이"
+              ],
+              [
+                "변형하기",
+                "격자를 겹친다",
+                "두 번째 격자, 적용 범위(공간)",
+                "D-005 방향, 12-12 회의"
+              ],
+              [
+                "읽어내기",
+                "기둥 열에서 축을 찾는다",
+                "기둥 중심들, 허용 오차",
+                "축들, 격자 밖 기둥 목록 [F5]"
+              ],
+              [
+                "읽어내기",
+                "축들에서 격자를 찾는다",
+                "축들",
+                "격자 1개, 베이 리듬"
+              ],
+              [
+                "읽어내기",
+                "슬래브에서 레벨을 찾는다",
+                "단면의 슬래브 윗면 높이",
+                "레벨들, 층고"
+              ]
+            ]
+          }
+        },
+        "엔진의 갱신 순서는 그림 한 장으로 정리된다 [F7]. 축과 격자, 레벨이 먼저 서고, 기둥·벽·슬래브가 그것에 맞춰지며, 개구부와 창·문은 숙주를 따른다(ADR-0011). 팔라디오 문법이 격자를 먼저 놓고 그것이 이후 모든 규칙을 묶는 것과 같은 순서다 [C38]. 다만 개구부는 이 그림에서 벽에만 매달려 있다. IFC 는 슬래브 개구부도 같은 Voids 관계로 만든다 [C40]. 따라서 ADR-0011 의 개구부 계약(숙주 경로 위 s + sill, 깊이 = 두께)을 슬래브로 넓힐 때는 \"경로 위 거리\" 대신 \"슬래브 면 위의 위치\"가 필요하고, 그 위치를 격자 교점·베이로 적을 수 있다. 슬래브는 #15 의 범위이므로 여기서는 열린 질문으로만 남긴다.",
+        {
+          "figure": "F7"
+        },
+        {
+          "note": "쟁점 세 가지(결정 요청 초안, decisions.md): ① 축이 원자이고 격자는 축의 묶음인가(가장 중요) ② 기둥 위치의 원본은 교점 참조인가, 격자 밖 기둥은 어떻게 쓰나 ③ 레벨 높이는 구조 슬래브 윗면인가 마감 바닥인가."
+        }
+      ]
+    }
+  ],
+  "conclusion": [
+    "기둥 계약은 IFC 의 교점 배치를 그대로 받는다. 자리는 \"격자, 축 두 개, 오프셋\", 높이는 \"아래 레벨 + 오프셋, 위 레벨 + 오프셋\"이다 [C11, C12, C32]. 그래서 우리에게는 질서 → 실체 통제가 기록이 아니라 배치 자체로 구현된다는 뜻이고, 격자나 레벨을 고치는 질서 액션만으로 기둥이 다시 계산된다 [C14].",
+    "질서 액션은 놓기 3개, 변형하기 5개, 읽어내기 3개로 시작할 수 있다. 읽어내기는 기둥 중심을 허용 오차 띠로 묶어 축을 찾는 단순한 절차로 출발하고, 오차 값과 스냅 여부는 매개변수로 둔다. 이것이 역설계 자동화의 첫 입력 형식이 된다.",
+    "IFC 의 축은 격자 밖에 서지 못한다 [C9]. 우리 분류는 축과 격자를 따로 두므로, \"축이 원자, 격자는 축의 묶음\"으로 정하면 대칭축·진입 축과 D-005 의 국소 격자를 같은 틀에 담을 수 있다. 남은 일은 결정 요청 세 건(축과 격자, 기둥 위치의 원본, 레벨이 가리키는 면)을 회의에서 정하는 것, 슬래브 개구부와 슬래브의 레벨 맞춤을 #15 에서 이어받는 것, 그리고 읽어내기 절차를 실제 도면 몇 장으로 시험하는 것이다."
+  ],
+  "figures": [
+    {
+      "id": "F1",
+      "view": "plan",
+      "flow": true,
+      "wide": true,
+      "units": "m",
+      "caption": "격자를 놓고 기둥을 놓는다. (a) 질서 액션 \"격자를 놓는다\": 세로축 1~4와 가로축 A~C를 6m 간격으로 긋는다. 일점쇄선이 축선, 끝의 원이 축 기호다. 교점(점)은 아직 아무것도 아닌 자리다 [C3, C8, C11]. (b) 실체 액션 \"기둥을 놓는다\": 열두 교점마다 0.6m 각 기둥이 선다. 기둥의 위치는 좌표가 아니라 \"축 2와 축 B의 교점\"으로 적힌다. IFC 의 IfcGridPlacement 와 같은 방식이다 [C12, C16]. 우리 폴리곤으로 새로 그렸다.",
+      "panels": [
+        {
+          "title": "격자를 놓는다",
+          "width": 23,
+          "height": 17,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3,
+                  0.9
+                ],
+                [
+                  3,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                3,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                3,
+                16.1
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  9,
+                  0.9
+                ],
+                [
+                  9,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                9,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                9,
+                16.1
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  15,
+                  0.9
+                ],
+                [
+                  15,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                15,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                15,
+                16.1
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  21,
+                  0.9
+                ],
+                [
+                  21,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                21,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                21,
+                16.1
+              ],
+              "text": "4",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  2
+                ],
+                [
+                  22.2,
+                  2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                2
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                2
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  8
+                ],
+                [
+                  22.2,
+                  8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                8
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                8
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  14
+                ],
+                [
+                  22.2,
+                  14
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                14
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                14
+              ],
+              "text": "C",
+              "size": "s"
+            },
+            {
+              "kind": "dot",
+              "at": [
+                3,
+                2
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                3,
+                8
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                3,
+                14
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                9,
+                2
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                9,
+                8
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                9,
+                14
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                15,
+                2
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                15,
+                8
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                15,
+                14
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                21,
+                2
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                21,
+                8
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                21,
+                14
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                12,
+                11
+              ],
+              "text": "교점 = 자리 후보",
+              "size": "s",
+              "role": "note"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  3,
+                  0.9
+                ],
+                [
+                  9,
+                  0.9
+                ]
+              ],
+              "offset": 0,
+              "text": "6.0"
+            }
+          ]
+        },
+        {
+          "title": "기둥을 놓는다",
+          "width": 23,
+          "height": 17,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3,
+                  0.9
+                ],
+                [
+                  3,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                3,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                3,
+                16.1
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  9,
+                  0.9
+                ],
+                [
+                  9,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                9,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                9,
+                16.1
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  15,
+                  0.9
+                ],
+                [
+                  15,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                15,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                15,
+                16.1
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  21,
+                  0.9
+                ],
+                [
+                  21,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                21,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                21,
+                16.1
+              ],
+              "text": "4",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  2
+                ],
+                [
+                  22.2,
+                  2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                2
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                2
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  8
+                ],
+                [
+                  22.2,
+                  8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                8
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                8
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  14
+                ],
+                [
+                  22.2,
+                  14
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                14
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                14
+              ],
+              "text": "C",
+              "size": "s"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  1.7
+                ],
+                [
+                  3.3,
+                  1.7
+                ],
+                [
+                  3.3,
+                  2.3
+                ],
+                [
+                  2.7,
+                  2.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  7.7
+                ],
+                [
+                  3.3,
+                  7.7
+                ],
+                [
+                  3.3,
+                  8.3
+                ],
+                [
+                  2.7,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  13.7
+                ],
+                [
+                  3.3,
+                  13.7
+                ],
+                [
+                  3.3,
+                  14.3
+                ],
+                [
+                  2.7,
+                  14.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  1.7
+                ],
+                [
+                  9.3,
+                  1.7
+                ],
+                [
+                  9.3,
+                  2.3
+                ],
+                [
+                  8.7,
+                  2.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  13.7
+                ],
+                [
+                  9.3,
+                  13.7
+                ],
+                [
+                  9.3,
+                  14.3
+                ],
+                [
+                  8.7,
+                  14.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.7,
+                  1.7
+                ],
+                [
+                  15.3,
+                  1.7
+                ],
+                [
+                  15.3,
+                  2.3
+                ],
+                [
+                  14.7,
+                  2.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.7,
+                  7.7
+                ],
+                [
+                  15.3,
+                  7.7
+                ],
+                [
+                  15.3,
+                  8.3
+                ],
+                [
+                  14.7,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.7,
+                  13.7
+                ],
+                [
+                  15.3,
+                  13.7
+                ],
+                [
+                  15.3,
+                  14.3
+                ],
+                [
+                  14.7,
+                  14.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.7,
+                  1.7
+                ],
+                [
+                  21.3,
+                  1.7
+                ],
+                [
+                  21.3,
+                  2.3
+                ],
+                [
+                  20.7,
+                  2.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.7,
+                  7.7
+                ],
+                [
+                  21.3,
+                  7.7
+                ],
+                [
+                  21.3,
+                  8.3
+                ],
+                [
+                  20.7,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.7,
+                  13.7
+                ],
+                [
+                  21.3,
+                  13.7
+                ],
+                [
+                  21.3,
+                  14.3
+                ],
+                [
+                  20.7,
+                  14.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  8.7,
+                  7.7
+                ],
+                [
+                  9.3,
+                  7.7
+                ],
+                [
+                  9.3,
+                  8.3
+                ],
+                [
+                  8.7,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                11.3,
+                9
+              ],
+              "text": "기둥 B-2",
+              "size": "s",
+              "role": "accent"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  3,
+                  0.9
+                ],
+                [
+                  9,
+                  0.9
+                ]
+              ],
+              "offset": 0,
+              "text": "6.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "view": "section",
+      "flow": true,
+      "wide": true,
+      "units": "m",
+      "caption": "레벨이 정해지면 슬래브와 기둥이 맞춰진다(단면). (a) 질서 액션 \"레벨을 놓는다\": 이름과 높이만 있는 수평 기준선 셋. 지어지는 것은 없다. (b) 슬래브 윗면이 각 레벨에 맞춰지고, 기둥은 아래 레벨에서 위 슬래브 아랫면까지 선다. 수직 일점쇄선은 단면에 보이는 격자 축 1·2다. (c) 레벨 L2 를 +4.00 에서 +4.50 으로 올리면 L2 슬래브가 따라 올라가고(옅은 선이 이전 자리), 위아래 기둥의 길이가 다시 계산된다. 바뀐 것은 파란색이다. IFC 는 층의 바닥 높이(Elevation)와 구조 슬래브 높이(SSL)·마감 바닥 높이(FFL)를 따로 둘 뿐, 슬래브를 레벨에 맞추라는 규칙은 없다 [C25, C26]. 기둥을 아래·위 레벨과 오프셋으로 묶는 방식은 Revit 의 기둥 속성에서 왔다 [C32]. 슬래브 두께 0.25m 는 예시다.",
+      "panels": [
+        {
+          "title": "레벨을 놓는다",
+          "width": 14,
+          "height": 9.6,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  1
+                ],
+                [
+                  12.3,
+                  1
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                1.5
+              ],
+              "text": "L1 ±0.00",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  5
+                ],
+                [
+                  12.3,
+                  5
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                5.5
+              ],
+              "text": "L2 +4.00",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  8.6
+                ],
+                [
+                  12.3,
+                  8.6
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                9.1
+              ],
+              "text": "L3 +7.60",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  4.5,
+                  0.25
+                ],
+                [
+                  4.5,
+                  9.5
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  10.5,
+                  0.25
+                ],
+                [
+                  10.5,
+                  9.5
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                5.05,
+                0.3
+              ],
+              "text": "축 1",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "text",
+              "at": [
+                11.05,
+                0.3
+              ],
+              "text": "축 2",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  12.3,
+                  1
+                ],
+                [
+                  12.3,
+                  5
+                ]
+              ],
+              "offset": -0.5,
+              "text": "4.0"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  12.3,
+                  5
+                ],
+                [
+                  12.3,
+                  8.6
+                ]
+              ],
+              "offset": -0.5,
+              "text": "3.6"
+            }
+          ]
+        },
+        {
+          "title": "슬래브·기둥이 맞춰진다",
+          "width": 14,
+          "height": 9.6,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  1
+                ],
+                [
+                  12.3,
+                  1
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                1.5
+              ],
+              "text": "L1 ±0.00",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  5
+                ],
+                [
+                  12.3,
+                  5
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                5.5
+              ],
+              "text": "L2 +4.00",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  8.6
+                ],
+                [
+                  12.3,
+                  8.6
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                9.1
+              ],
+              "text": "L3 +7.60",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  4.5,
+                  0.25
+                ],
+                [
+                  4.5,
+                  9.5
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  10.5,
+                  0.25
+                ],
+                [
+                  10.5,
+                  9.5
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                5.05,
+                0.3
+              ],
+              "text": "축 1",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "text",
+              "at": [
+                11.05,
+                0.3
+              ],
+              "text": "축 2",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  12.3,
+                  1
+                ],
+                [
+                  12.3,
+                  5
+                ]
+              ],
+              "offset": -0.5,
+              "text": "4.0"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  12.3,
+                  5
+                ],
+                [
+                  12.3,
+                  8.6
+                ]
+              ],
+              "offset": -0.5,
+              "text": "3.6"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.3,
+                  0.75
+                ],
+                [
+                  12,
+                  0.75
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  2.3,
+                  1
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.3,
+                  4.75
+                ],
+                [
+                  12,
+                  4.75
+                ],
+                [
+                  12,
+                  5
+                ],
+                [
+                  2.3,
+                  5
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.3,
+                  8.35
+                ],
+                [
+                  12,
+                  8.35
+                ],
+                [
+                  12,
+                  8.6
+                ],
+                [
+                  2.3,
+                  8.6
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  4.25,
+                  1
+                ],
+                [
+                  4.75,
+                  1
+                ],
+                [
+                  4.75,
+                  4.75
+                ],
+                [
+                  4.25,
+                  4.75
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  4.25,
+                  5
+                ],
+                [
+                  4.75,
+                  5
+                ],
+                [
+                  4.75,
+                  8.35
+                ],
+                [
+                  4.25,
+                  8.35
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  10.25,
+                  1
+                ],
+                [
+                  10.75,
+                  1
+                ],
+                [
+                  10.75,
+                  4.75
+                ],
+                [
+                  10.25,
+                  4.75
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  10.25,
+                  5
+                ],
+                [
+                  10.75,
+                  5
+                ],
+                [
+                  10.75,
+                  8.35
+                ],
+                [
+                  10.25,
+                  8.35
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "title": "L2 를 올린다",
+          "width": 14,
+          "height": 9.6,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  1
+                ],
+                [
+                  12.3,
+                  1
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                1.5
+              ],
+              "text": "L1 ±0.00",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  5.5
+                ],
+                [
+                  12.3,
+                  5.5
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                6
+              ],
+              "text": "L2 +4.50",
+              "size": "s",
+              "anchor": "start",
+              "role": "accent"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  0.2,
+                  8.6
+                ],
+                [
+                  12.3,
+                  8.6
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.2,
+                9.1
+              ],
+              "text": "L3 +7.60",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  4.5,
+                  0.25
+                ],
+                [
+                  4.5,
+                  9.5
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  10.5,
+                  0.25
+                ],
+                [
+                  10.5,
+                  9.5
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                5.05,
+                0.3
+              ],
+              "text": "축 1",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "text",
+              "at": [
+                11.05,
+                0.3
+              ],
+              "text": "축 2",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  12.3,
+                  1
+                ],
+                [
+                  12.3,
+                  5.5
+                ]
+              ],
+              "offset": -0.5,
+              "text": "4.5"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  12.3,
+                  5.5
+                ],
+                [
+                  12.3,
+                  8.6
+                ]
+              ],
+              "offset": -0.5,
+              "text": "3.1"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.3,
+                  0.75
+                ],
+                [
+                  12,
+                  0.75
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  2.3,
+                  1
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.3,
+                  8.35
+                ],
+                [
+                  12,
+                  8.35
+                ],
+                [
+                  12,
+                  8.6
+                ],
+                [
+                  2.3,
+                  8.6
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  2.3,
+                  4.75
+                ],
+                [
+                  12,
+                  4.75
+                ],
+                [
+                  12,
+                  5
+                ],
+                [
+                  2.3,
+                  5
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  2.3,
+                  5.25
+                ],
+                [
+                  12,
+                  5.25
+                ],
+                [
+                  12,
+                  5.5
+                ],
+                [
+                  2.3,
+                  5.5
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  4.25,
+                  1
+                ],
+                [
+                  4.75,
+                  1
+                ],
+                [
+                  4.75,
+                  5.25
+                ],
+                [
+                  4.25,
+                  5.25
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  4.25,
+                  5.5
+                ],
+                [
+                  4.75,
+                  5.5
+                ],
+                [
+                  4.75,
+                  8.35
+                ],
+                [
+                  4.25,
+                  8.35
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  10.25,
+                  1
+                ],
+                [
+                  10.75,
+                  1
+                ],
+                [
+                  10.75,
+                  5.25
+                ],
+                [
+                  10.25,
+                  5.25
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  10.25,
+                  5.5
+                ],
+                [
+                  10.75,
+                  5.5
+                ],
+                [
+                  10.75,
+                  8.35
+                ],
+                [
+                  10.25,
+                  8.35
+                ]
+              ]
+            },
+            {
+              "kind": "arrow",
+              "role": "accent",
+              "points": [
+                [
+                  7.5,
+                  4.95
+                ],
+                [
+                  7.5,
+                  5.85
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "view": "plan",
+      "flow": true,
+      "wide": true,
+      "units": "m",
+      "caption": "질서 액션 \"변형하기\": 격자를 바꾸면 기둥이 따라간다. (a) 축 1~3, 베이 6m 격자 위의 기둥 여섯 개. (b) 축 3을 2m 옮긴다: 둘째 베이가 8m 가 되고, 축 3 위의 기둥 둘이 함께 옮겨진다. 옅은 선이 이전 자리다. (c) 첫째 베이를 나눈다: 축 1과 2 사이에 축 1a 를 더하면 그 교점에 기둥이 새로 놓인다. 기둥을 직접 옮기지 않았다는 점이 요점이다. 기둥의 위치가 교점 참조로 적혀 있기 때문에 격자의 변형만으로 실체가 다시 계산된다 [C14, C30]. 바뀐 것은 파란색.",
+      "panels": [
+        {
+          "title": "원래 격자",
+          "width": 19,
+          "height": 11.6,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3,
+                  1.4
+                ],
+                [
+                  3,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                3,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                3,
+                10.7
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  9,
+                  1.4
+                ],
+                [
+                  9,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                9,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                9,
+                10.7
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  15,
+                  1.4
+                ],
+                [
+                  15,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                15,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                15,
+                10.7
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  2.5
+                ],
+                [
+                  18.6,
+                  2.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                2.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                2.5
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  8.5
+                ],
+                [
+                  18.6,
+                  8.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                8.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                8.5
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  2.2
+                ],
+                [
+                  3.3,
+                  2.2
+                ],
+                [
+                  3.3,
+                  2.8
+                ],
+                [
+                  2.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  8.2
+                ],
+                [
+                  3.3,
+                  8.2
+                ],
+                [
+                  3.3,
+                  8.8
+                ],
+                [
+                  2.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  2.2
+                ],
+                [
+                  9.3,
+                  2.2
+                ],
+                [
+                  9.3,
+                  2.8
+                ],
+                [
+                  8.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  8.2
+                ],
+                [
+                  9.3,
+                  8.2
+                ],
+                [
+                  9.3,
+                  8.8
+                ],
+                [
+                  8.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.7,
+                  2.2
+                ],
+                [
+                  15.3,
+                  2.2
+                ],
+                [
+                  15.3,
+                  2.8
+                ],
+                [
+                  14.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.7,
+                  8.2
+                ],
+                [
+                  15.3,
+                  8.2
+                ],
+                [
+                  15.3,
+                  8.8
+                ],
+                [
+                  14.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  3,
+                  1.4
+                ],
+                [
+                  9,
+                  1.4
+                ]
+              ],
+              "offset": -0.6,
+              "text": "6.0"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  9,
+                  1.4
+                ],
+                [
+                  15,
+                  1.4
+                ]
+              ],
+              "offset": -0.6,
+              "text": "6.0"
+            }
+          ]
+        },
+        {
+          "title": "축 3을 옮긴다",
+          "width": 19,
+          "height": 11.6,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3,
+                  1.4
+                ],
+                [
+                  3,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                3,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                3,
+                10.7
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  9,
+                  1.4
+                ],
+                [
+                  9,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                9,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                9,
+                10.7
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  2.5
+                ],
+                [
+                  18.6,
+                  2.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                2.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                2.5
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  8.5
+                ],
+                [
+                  18.6,
+                  8.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                8.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                8.5
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "ghost",
+              "points": [
+                [
+                  15,
+                  1.4
+                ],
+                [
+                  15,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  14.7,
+                  2.2
+                ],
+                [
+                  15.3,
+                  2.2
+                ],
+                [
+                  15.3,
+                  2.8
+                ],
+                [
+                  14.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  14.7,
+                  8.2
+                ],
+                [
+                  15.3,
+                  8.2
+                ],
+                [
+                  15.3,
+                  8.8
+                ],
+                [
+                  14.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "accent",
+              "points": [
+                [
+                  17,
+                  1.4
+                ],
+                [
+                  17,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "accent",
+              "at": [
+                17,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                17,
+                10.7
+              ],
+              "text": "3",
+              "size": "s",
+              "role": "accent"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  2.2
+                ],
+                [
+                  3.3,
+                  2.2
+                ],
+                [
+                  3.3,
+                  2.8
+                ],
+                [
+                  2.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  8.2
+                ],
+                [
+                  3.3,
+                  8.2
+                ],
+                [
+                  3.3,
+                  8.8
+                ],
+                [
+                  2.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  2.2
+                ],
+                [
+                  9.3,
+                  2.2
+                ],
+                [
+                  9.3,
+                  2.8
+                ],
+                [
+                  8.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  8.2
+                ],
+                [
+                  9.3,
+                  8.2
+                ],
+                [
+                  9.3,
+                  8.8
+                ],
+                [
+                  8.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  16.7,
+                  2.2
+                ],
+                [
+                  17.3,
+                  2.2
+                ],
+                [
+                  17.3,
+                  2.8
+                ],
+                [
+                  16.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  16.7,
+                  8.2
+                ],
+                [
+                  17.3,
+                  8.2
+                ],
+                [
+                  17.3,
+                  8.8
+                ],
+                [
+                  16.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "arrow",
+              "role": "accent",
+              "points": [
+                [
+                  15.2,
+                  5.5
+                ],
+                [
+                  16.8,
+                  5.5
+                ]
+              ]
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  9,
+                  1.4
+                ],
+                [
+                  17,
+                  1.4
+                ]
+              ],
+              "offset": -0.6,
+              "text": "8.0"
+            }
+          ]
+        },
+        {
+          "title": "베이를 나눈다",
+          "width": 19,
+          "height": 11.6,
+          "scale": false,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3,
+                  1.4
+                ],
+                [
+                  3,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                3,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                3,
+                10.7
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  9,
+                  1.4
+                ],
+                [
+                  9,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                9,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                9,
+                10.7
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  17,
+                  1.4
+                ],
+                [
+                  17,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                17,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                17,
+                10.7
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  2.5
+                ],
+                [
+                  18.6,
+                  2.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                2.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                2.5
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  8.5
+                ],
+                [
+                  18.6,
+                  8.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                8.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                8.5
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "accent",
+              "points": [
+                [
+                  6,
+                  1.4
+                ],
+                [
+                  6,
+                  9.8
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "accent",
+              "at": [
+                6,
+                10.7
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                6,
+                10.7
+              ],
+              "text": "1a",
+              "size": "s",
+              "role": "accent"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  2.2
+                ],
+                [
+                  3.3,
+                  2.2
+                ],
+                [
+                  3.3,
+                  2.8
+                ],
+                [
+                  2.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.7,
+                  8.2
+                ],
+                [
+                  3.3,
+                  8.2
+                ],
+                [
+                  3.3,
+                  8.8
+                ],
+                [
+                  2.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  2.2
+                ],
+                [
+                  9.3,
+                  2.2
+                ],
+                [
+                  9.3,
+                  2.8
+                ],
+                [
+                  8.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.7,
+                  8.2
+                ],
+                [
+                  9.3,
+                  8.2
+                ],
+                [
+                  9.3,
+                  8.8
+                ],
+                [
+                  8.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  16.7,
+                  2.2
+                ],
+                [
+                  17.3,
+                  2.2
+                ],
+                [
+                  17.3,
+                  2.8
+                ],
+                [
+                  16.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  16.7,
+                  8.2
+                ],
+                [
+                  17.3,
+                  8.2
+                ],
+                [
+                  17.3,
+                  8.8
+                ],
+                [
+                  16.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  5.7,
+                  2.2
+                ],
+                [
+                  6.3,
+                  2.2
+                ],
+                [
+                  6.3,
+                  2.8
+                ],
+                [
+                  5.7,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  5.7,
+                  8.2
+                ],
+                [
+                  6.3,
+                  8.2
+                ],
+                [
+                  6.3,
+                  8.8
+                ],
+                [
+                  5.7,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  3,
+                  1.4
+                ],
+                [
+                  6,
+                  1.4
+                ]
+              ],
+              "offset": -0.6,
+              "text": "3.0"
+            },
+            {
+              "kind": "dim",
+              "points": [
+                [
+                  6,
+                  1.4
+                ],
+                [
+                  9,
+                  1.4
+                ]
+              ],
+              "offset": -0.6,
+              "text": "3.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "view": "plan",
+      "flow": true,
+      "wide": true,
+      "units": "m",
+      "caption": "돌리기와 국소 격자. (a) 격자 전체를 원점(축 1·A 교점) 둘레로 15° 돌리면 기둥이 위치뿐 아니라 방향까지 따라 돈다. 교점 배치에서 기둥의 x축은 첫째 축의 접선 방향을 따르기 때문이다 [C12]. 옅은 선이 이전 격자다. (b) 12-07 회의가 방향으로 정한 \"공간이 자기 국소 축·격자를 데리고 다닌다\"(D-005 C'안)를 그려 본 것이다. 전체 격자 G1 위에 20° 돌린 공간 S 를 올리고, S 안에서는 G1 대신 G2 가 기둥의 자리를 정한다. G1 과 G2 가 겹치는 자리의 처리는 공간 연산 \"올리기\"의 덮기·교차(ADR-0012)에 맡길 수 있다. (b)는 결정이 아니라 12-12 조립 회의를 위한 그림이다.",
+      "panels": [
+        {
+          "title": "격자를 돌린다",
+          "width": 18,
+          "height": 15,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "ghost",
+              "points": [
+                [
+                  4.5,
+                  1.4
+                ],
+                [
+                  4.5,
+                  9.6
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "ghost",
+              "points": [
+                [
+                  10.5,
+                  1.4
+                ],
+                [
+                  10.5,
+                  9.6
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "ghost",
+              "points": [
+                [
+                  16.5,
+                  1.4
+                ],
+                [
+                  16.5,
+                  9.6
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "ghost",
+              "points": [
+                [
+                  3.4,
+                  2.5
+                ],
+                [
+                  17.6,
+                  2.5
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "ghost",
+              "points": [
+                [
+                  3.4,
+                  8.5
+                ],
+                [
+                  17.6,
+                  8.5
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  4.2,
+                  2.2
+                ],
+                [
+                  4.8,
+                  2.2
+                ],
+                [
+                  4.8,
+                  2.8
+                ],
+                [
+                  4.2,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  4.2,
+                  8.2
+                ],
+                [
+                  4.8,
+                  8.2
+                ],
+                [
+                  4.8,
+                  8.8
+                ],
+                [
+                  4.2,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  10.2,
+                  2.2
+                ],
+                [
+                  10.8,
+                  2.2
+                ],
+                [
+                  10.8,
+                  2.8
+                ],
+                [
+                  10.2,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  10.2,
+                  8.2
+                ],
+                [
+                  10.8,
+                  8.2
+                ],
+                [
+                  10.8,
+                  8.8
+                ],
+                [
+                  10.2,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  16.2,
+                  2.2
+                ],
+                [
+                  16.8,
+                  2.2
+                ],
+                [
+                  16.8,
+                  2.8
+                ],
+                [
+                  16.2,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  16.2,
+                  8.2
+                ],
+                [
+                  16.8,
+                  8.2
+                ],
+                [
+                  16.8,
+                  8.8
+                ],
+                [
+                  16.2,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  4.78,
+                  1.44
+                ],
+                [
+                  2.66,
+                  9.36
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                2.44,
+                10.18
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                2.44,
+                10.18
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  10.58,
+                  2.99
+                ],
+                [
+                  8.46,
+                  10.91
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                8.24,
+                11.73
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                8.24,
+                11.73
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  16.38,
+                  4.54
+                ],
+                [
+                  14.25,
+                  12.46
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                14.03,
+                13.28
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                14.03,
+                13.28
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3.44,
+                  2.22
+                ],
+                [
+                  17.15,
+                  5.89
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                2.62,
+                2
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                2.62,
+                2
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.88,
+                  8.01
+                ],
+                [
+                  15.6,
+                  11.69
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1.06,
+                7.79
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1.06,
+                7.79
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  4.29,
+                  2.13
+                ],
+                [
+                  4.87,
+                  2.29
+                ],
+                [
+                  4.71,
+                  2.87
+                ],
+                [
+                  4.13,
+                  2.71
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  2.73,
+                  7.93
+                ],
+                [
+                  3.31,
+                  8.08
+                ],
+                [
+                  3.16,
+                  8.66
+                ],
+                [
+                  2.58,
+                  8.51
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  10.08,
+                  3.69
+                ],
+                [
+                  10.66,
+                  3.84
+                ],
+                [
+                  10.51,
+                  4.42
+                ],
+                [
+                  9.93,
+                  4.27
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  8.53,
+                  9.48
+                ],
+                [
+                  9.11,
+                  9.64
+                ],
+                [
+                  8.95,
+                  10.22
+                ],
+                [
+                  8.38,
+                  10.06
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  15.88,
+                  5.24
+                ],
+                [
+                  16.46,
+                  5.39
+                ],
+                [
+                  16.3,
+                  5.97
+                ],
+                [
+                  15.72,
+                  5.82
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  14.33,
+                  11.03
+                ],
+                [
+                  14.91,
+                  11.19
+                ],
+                [
+                  14.75,
+                  11.77
+                ],
+                [
+                  14.17,
+                  11.61
+                ]
+              ]
+            },
+            {
+              "kind": "dot",
+              "at": [
+                4.5,
+                2.5
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                5.3,
+                1.5
+              ],
+              "text": "원점",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "text",
+              "at": [
+                15.6,
+                1.2
+              ],
+              "text": "15°",
+              "size": "s",
+              "role": "accent"
+            }
+          ]
+        },
+        {
+          "title": "공간이 데리고 다니는 격자",
+          "width": 18,
+          "height": 15,
+          "shapes": [
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  10.6,
+                  3.4
+                ],
+                [
+                  15.49,
+                  5.18
+                ],
+                [
+                  13.98,
+                  9.31
+                ],
+                [
+                  9.1,
+                  7.53
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  2.5,
+                  1.4
+                ],
+                [
+                  2.5,
+                  9.6
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                2.5,
+                10.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                2.5,
+                10.5
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  8.5,
+                  1.4
+                ],
+                [
+                  8.5,
+                  9.6
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                8.5,
+                10.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                8.5,
+                10.5
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  14.5,
+                  1.4
+                ],
+                [
+                  14.5,
+                  9.6
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                14.5,
+                10.5
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                14.5,
+                10.5
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.4,
+                  2.5
+                ],
+                [
+                  15.6,
+                  2.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                0.55,
+                2.5
+              ],
+              "r": 0.5
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.55,
+                2.5
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.4,
+                  8.5
+                ],
+                [
+                  15.6,
+                  8.5
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                0.55,
+                8.5
+              ],
+              "r": 0.5
+            },
+            {
+              "kind": "text",
+              "at": [
+                0.55,
+                8.5
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.2,
+                  2.2
+                ],
+                [
+                  2.8,
+                  2.2
+                ],
+                [
+                  2.8,
+                  2.8
+                ],
+                [
+                  2.2,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.2,
+                  8.2
+                ],
+                [
+                  2.8,
+                  8.2
+                ],
+                [
+                  2.8,
+                  8.8
+                ],
+                [
+                  2.2,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.2,
+                  2.2
+                ],
+                [
+                  8.8,
+                  2.2
+                ],
+                [
+                  8.8,
+                  2.8
+                ],
+                [
+                  8.2,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.2,
+                  8.2
+                ],
+                [
+                  8.8,
+                  8.2
+                ],
+                [
+                  8.8,
+                  8.8
+                ],
+                [
+                  8.2,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.2,
+                  2.2
+                ],
+                [
+                  14.8,
+                  2.2
+                ],
+                [
+                  14.8,
+                  2.8
+                ],
+                [
+                  14.2,
+                  2.8
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "ghost",
+              "points": [
+                [
+                  14.2,
+                  8.2
+                ],
+                [
+                  14.8,
+                  8.2
+                ],
+                [
+                  14.8,
+                  8.8
+                ],
+                [
+                  14.2,
+                  8.8
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "accent",
+              "points": [
+                [
+                  11.44,
+                  4.02
+                ],
+                [
+                  10.14,
+                  7.59
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "accent",
+              "points": [
+                [
+                  14.44,
+                  5.12
+                ],
+                [
+                  13.14,
+                  8.69
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "accent",
+              "points": [
+                [
+                  10.54,
+                  4.44
+                ],
+                [
+                  14.86,
+                  6.02
+                ]
+              ]
+            },
+            {
+              "kind": "polyline",
+              "role": "accent",
+              "points": [
+                [
+                  9.72,
+                  6.7
+                ],
+                [
+                  14.04,
+                  8.27
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  11.02,
+                  4.3
+                ],
+                [
+                  11.58,
+                  4.5
+                ],
+                [
+                  11.38,
+                  5.07
+                ],
+                [
+                  10.81,
+                  4.86
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  10.2,
+                  6.55
+                ],
+                [
+                  10.76,
+                  6.76
+                ],
+                [
+                  10.56,
+                  7.32
+                ],
+                [
+                  9.99,
+                  7.12
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.03,
+                  5.39
+                ],
+                [
+                  14.59,
+                  5.6
+                ],
+                [
+                  14.38,
+                  6.16
+                ],
+                [
+                  13.82,
+                  5.96
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  13.2,
+                  7.65
+                ],
+                [
+                  13.77,
+                  7.85
+                ],
+                [
+                  13.56,
+                  8.42
+                ],
+                [
+                  13,
+                  8.21
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                12.6
+              ],
+              "text": "전체 격자 G1",
+              "size": "s",
+              "anchor": "start"
+            },
+            {
+              "kind": "text",
+              "at": [
+                17.6,
+                12.6
+              ],
+              "text": "공간 S · 국소 격자 G2",
+              "size": "s",
+              "anchor": "end",
+              "role": "accent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "view": "plan",
+      "flow": true,
+      "wide": true,
+      "units": "m",
+      "caption": "질서 액션 \"읽어내기\": 기둥 열에서 축과 격자를 찾는다(역설계의 첫 단계). (a) 입력은 기둥 열세 개의 평면 위치뿐이다. 실측 도면처럼 몇 개는 0.1m 안팎 어긋나 있다. (b) 기둥 중심을 한 방향으로 투영해 허용 오차 ±0.3m 띠(파란 띠) 안에 셋 이상 모이면 그 띠의 평균선을 축으로 읽는다. 가로·세로 두 방향에서 축 일곱 개가 나온다. (c) 축에 이름을 붙이고 축 간격(6.0m)을 베이로 읽으면 격자가 된다. 띠에 들지 않은 기둥 하나(진한 사각)는 격자 밖 기둥으로 남는다. 허용 오차와 \"셋 이상\"은 우리 추천값이며 근거 자료가 없다(추정). 축 기호에 숫자와 문자를 나눠 쓰는 관행은 [C33, C35] 를 따랐다.",
+      "panels": [
+        {
+          "title": "기둥만 있다",
+          "width": 23,
+          "height": 17,
+          "shapes": [
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.65,
+                  1.65
+                ],
+                [
+                  3.35,
+                  1.65
+                ],
+                [
+                  3.35,
+                  2.35
+                ],
+                [
+                  2.65,
+                  2.35
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.73,
+                  1.74
+                ],
+                [
+                  9.43,
+                  1.74
+                ],
+                [
+                  9.43,
+                  2.44
+                ],
+                [
+                  8.73,
+                  2.44
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.6,
+                  1.58
+                ],
+                [
+                  15.3,
+                  1.58
+                ],
+                [
+                  15.3,
+                  2.28
+                ],
+                [
+                  14.6,
+                  2.28
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.68,
+                  1.7
+                ],
+                [
+                  21.38,
+                  1.7
+                ],
+                [
+                  21.38,
+                  2.4
+                ],
+                [
+                  20.68,
+                  2.4
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.71,
+                  7.59
+                ],
+                [
+                  3.41,
+                  7.59
+                ],
+                [
+                  3.41,
+                  8.29
+                ],
+                [
+                  2.71,
+                  8.29
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.58,
+                  7.73
+                ],
+                [
+                  9.28,
+                  7.73
+                ],
+                [
+                  9.28,
+                  8.43
+                ],
+                [
+                  8.58,
+                  8.43
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.75,
+                  7.68
+                ],
+                [
+                  15.45,
+                  7.68
+                ],
+                [
+                  15.45,
+                  8.38
+                ],
+                [
+                  14.75,
+                  8.38
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.61,
+                  7.6
+                ],
+                [
+                  21.31,
+                  7.6
+                ],
+                [
+                  21.31,
+                  8.3
+                ],
+                [
+                  20.61,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.59,
+                  13.71
+                ],
+                [
+                  3.29,
+                  13.71
+                ],
+                [
+                  3.29,
+                  14.41
+                ],
+                [
+                  2.59,
+                  14.41
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.67,
+                  13.62
+                ],
+                [
+                  9.37,
+                  13.62
+                ],
+                [
+                  9.37,
+                  14.32
+                ],
+                [
+                  8.67,
+                  14.32
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.69,
+                  13.75
+                ],
+                [
+                  15.39,
+                  13.75
+                ],
+                [
+                  15.39,
+                  14.45
+                ],
+                [
+                  14.69,
+                  14.45
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.65,
+                  13.57
+                ],
+                [
+                  21.35,
+                  13.57
+                ],
+                [
+                  21.35,
+                  14.27
+                ],
+                [
+                  20.65,
+                  14.27
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  11.85,
+                  10.55
+                ],
+                [
+                  12.55,
+                  10.55
+                ],
+                [
+                  12.55,
+                  11.25
+                ],
+                [
+                  11.85,
+                  11.25
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "title": "허용 띠로 묶는다",
+          "width": 23,
+          "height": 17,
+          "shapes": [
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  2.7,
+                  0.6
+                ],
+                [
+                  3.3,
+                  0.6
+                ],
+                [
+                  3.3,
+                  15.6
+                ],
+                [
+                  2.7,
+                  15.6
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  8.71,
+                  0.6
+                ],
+                [
+                  9.31,
+                  0.6
+                ],
+                [
+                  9.31,
+                  15.6
+                ],
+                [
+                  8.71,
+                  15.6
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  14.73,
+                  0.6
+                ],
+                [
+                  15.33,
+                  0.6
+                ],
+                [
+                  15.33,
+                  15.6
+                ],
+                [
+                  14.73,
+                  15.6
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  20.7,
+                  0.6
+                ],
+                [
+                  21.3,
+                  0.6
+                ],
+                [
+                  21.3,
+                  15.6
+                ],
+                [
+                  20.7,
+                  15.6
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  0.8,
+                  1.72
+                ],
+                [
+                  22.4,
+                  1.72
+                ],
+                [
+                  22.4,
+                  2.32
+                ],
+                [
+                  0.8,
+                  2.32
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  0.8,
+                  7.69
+                ],
+                [
+                  22.4,
+                  7.69
+                ],
+                [
+                  22.4,
+                  8.29
+                ],
+                [
+                  0.8,
+                  8.29
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "zone",
+              "points": [
+                [
+                  0.8,
+                  13.73
+                ],
+                [
+                  22.4,
+                  13.73
+                ],
+                [
+                  22.4,
+                  14.33
+                ],
+                [
+                  0.8,
+                  14.33
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.65,
+                  1.65
+                ],
+                [
+                  3.35,
+                  1.65
+                ],
+                [
+                  3.35,
+                  2.35
+                ],
+                [
+                  2.65,
+                  2.35
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.73,
+                  1.74
+                ],
+                [
+                  9.43,
+                  1.74
+                ],
+                [
+                  9.43,
+                  2.44
+                ],
+                [
+                  8.73,
+                  2.44
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.6,
+                  1.58
+                ],
+                [
+                  15.3,
+                  1.58
+                ],
+                [
+                  15.3,
+                  2.28
+                ],
+                [
+                  14.6,
+                  2.28
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.68,
+                  1.7
+                ],
+                [
+                  21.38,
+                  1.7
+                ],
+                [
+                  21.38,
+                  2.4
+                ],
+                [
+                  20.68,
+                  2.4
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.71,
+                  7.59
+                ],
+                [
+                  3.41,
+                  7.59
+                ],
+                [
+                  3.41,
+                  8.29
+                ],
+                [
+                  2.71,
+                  8.29
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.58,
+                  7.73
+                ],
+                [
+                  9.28,
+                  7.73
+                ],
+                [
+                  9.28,
+                  8.43
+                ],
+                [
+                  8.58,
+                  8.43
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.75,
+                  7.68
+                ],
+                [
+                  15.45,
+                  7.68
+                ],
+                [
+                  15.45,
+                  8.38
+                ],
+                [
+                  14.75,
+                  8.38
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.61,
+                  7.6
+                ],
+                [
+                  21.31,
+                  7.6
+                ],
+                [
+                  21.31,
+                  8.3
+                ],
+                [
+                  20.61,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  2.59,
+                  13.71
+                ],
+                [
+                  3.29,
+                  13.71
+                ],
+                [
+                  3.29,
+                  14.41
+                ],
+                [
+                  2.59,
+                  14.41
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  8.67,
+                  13.62
+                ],
+                [
+                  9.37,
+                  13.62
+                ],
+                [
+                  9.37,
+                  14.32
+                ],
+                [
+                  8.67,
+                  14.32
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  14.69,
+                  13.75
+                ],
+                [
+                  15.39,
+                  13.75
+                ],
+                [
+                  15.39,
+                  14.45
+                ],
+                [
+                  14.69,
+                  14.45
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  20.65,
+                  13.57
+                ],
+                [
+                  21.35,
+                  13.57
+                ],
+                [
+                  21.35,
+                  14.27
+                ],
+                [
+                  20.65,
+                  14.27
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  11.85,
+                  10.55
+                ],
+                [
+                  12.55,
+                  10.55
+                ],
+                [
+                  12.55,
+                  11.25
+                ],
+                [
+                  11.85,
+                  11.25
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                12.2,
+                16.3
+              ],
+              "text": "±0.3m 띠, 기둥 3개 이상",
+              "size": "s",
+              "role": "accent"
+            }
+          ]
+        },
+        {
+          "title": "축과 격자를 읽었다",
+          "width": 23,
+          "height": 17,
+          "shapes": [
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  3,
+                  0.9
+                ],
+                [
+                  3,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                3,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                3,
+                16.1
+              ],
+              "text": "1",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  9.01,
+                  0.9
+                ],
+                [
+                  9.01,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                9.01,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                9.01,
+                16.1
+              ],
+              "text": "2",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  15.03,
+                  0.9
+                ],
+                [
+                  15.03,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                15.03,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                15.03,
+                16.1
+              ],
+              "text": "3",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  21,
+                  0.9
+                ],
+                [
+                  21,
+                  15.2
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                21,
+                16.1
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                21,
+                16.1
+              ],
+              "text": "4",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  2.02
+                ],
+                [
+                  22.2,
+                  2.02
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                2.02
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                2.02
+              ],
+              "text": "A",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  7.99
+                ],
+                [
+                  22.2,
+                  7.99
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                7.99
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                7.99
+              ],
+              "text": "B",
+              "size": "s"
+            },
+            {
+              "kind": "polyline",
+              "role": "axis",
+              "points": [
+                [
+                  1.9,
+                  14.03
+                ],
+                [
+                  22.2,
+                  14.03
+                ]
+              ]
+            },
+            {
+              "kind": "circle",
+              "role": "note",
+              "at": [
+                1,
+                14.03
+              ],
+              "r": 0.75
+            },
+            {
+              "kind": "text",
+              "at": [
+                1,
+                14.03
+              ],
+              "text": "C",
+              "size": "s"
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  2.65,
+                  1.65
+                ],
+                [
+                  3.35,
+                  1.65
+                ],
+                [
+                  3.35,
+                  2.35
+                ],
+                [
+                  2.65,
+                  2.35
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  8.73,
+                  1.74
+                ],
+                [
+                  9.43,
+                  1.74
+                ],
+                [
+                  9.43,
+                  2.44
+                ],
+                [
+                  8.73,
+                  2.44
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  14.6,
+                  1.58
+                ],
+                [
+                  15.3,
+                  1.58
+                ],
+                [
+                  15.3,
+                  2.28
+                ],
+                [
+                  14.6,
+                  2.28
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  20.68,
+                  1.7
+                ],
+                [
+                  21.38,
+                  1.7
+                ],
+                [
+                  21.38,
+                  2.4
+                ],
+                [
+                  20.68,
+                  2.4
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  2.71,
+                  7.59
+                ],
+                [
+                  3.41,
+                  7.59
+                ],
+                [
+                  3.41,
+                  8.29
+                ],
+                [
+                  2.71,
+                  8.29
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  8.58,
+                  7.73
+                ],
+                [
+                  9.28,
+                  7.73
+                ],
+                [
+                  9.28,
+                  8.43
+                ],
+                [
+                  8.58,
+                  8.43
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  14.75,
+                  7.68
+                ],
+                [
+                  15.45,
+                  7.68
+                ],
+                [
+                  15.45,
+                  8.38
+                ],
+                [
+                  14.75,
+                  8.38
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  20.61,
+                  7.6
+                ],
+                [
+                  21.31,
+                  7.6
+                ],
+                [
+                  21.31,
+                  8.3
+                ],
+                [
+                  20.61,
+                  8.3
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  2.59,
+                  13.71
+                ],
+                [
+                  3.29,
+                  13.71
+                ],
+                [
+                  3.29,
+                  14.41
+                ],
+                [
+                  2.59,
+                  14.41
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  8.67,
+                  13.62
+                ],
+                [
+                  9.37,
+                  13.62
+                ],
+                [
+                  9.37,
+                  14.32
+                ],
+                [
+                  8.67,
+                  14.32
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  14.69,
+                  13.75
+                ],
+                [
+                  15.39,
+                  13.75
+                ],
+                [
+                  15.39,
+                  14.45
+                ],
+                [
+                  14.69,
+                  14.45
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "beyond",
+              "points": [
+                [
+                  20.65,
+                  13.57
+                ],
+                [
+                  21.35,
+                  13.57
+                ],
+                [
+                  21.35,
+                  14.27
+                ],
+                [
+                  20.65,
+                  14.27
+                ]
+              ]
+            },
+            {
+              "kind": "polygon",
+              "role": "cut",
+              "points": [
+                [
+                  11.85,
+                  10.55
+                ],
+                [
+                  12.55,
+                  10.55
+                ],
+                [
+                  12.55,
+                  11.25
+                ],
+                [
+                  11.85,
+                  11.25
+                ]
+              ]
+            },
+            {
+              "kind": "text",
+              "at": [
+                12.2,
+                12
+              ],
+              "text": "격자 밖",
+              "size": "s",
+              "role": "accent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "view": "diagram",
+      "width": 18,
+      "height": 11.7,
+      "units": "m",
+      "shapes": [
+        {
+          "kind": "polygon",
+          "role": "zone",
+          "points": [
+            [
+              0.4,
+              9.6
+            ],
+            [
+              4.2,
+              9.6
+            ],
+            [
+              4.2,
+              10.6
+            ],
+            [
+              0.4,
+              10.6
+            ]
+          ],
+          "label": "축"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              10,
+              9.6
+            ],
+            [
+              17.6,
+              9.6
+            ],
+            [
+              17.6,
+              10.6
+            ],
+            [
+              10,
+              10.6
+            ]
+          ],
+          "label": "IfcGridAxis (격자 안에서만)"
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              4.35,
+              10.1
+            ],
+            [
+              9.85,
+              10.1
+            ]
+          ],
+          "text": "축 하나는 격자 밖에 못 선다",
+          "textAt": [
+            7.1,
+            10.42
+          ]
+        },
+        {
+          "kind": "polygon",
+          "role": "zone",
+          "points": [
+            [
+              0.4,
+              7.95
+            ],
+            [
+              4.2,
+              7.95
+            ],
+            [
+              4.2,
+              8.95
+            ],
+            [
+              0.4,
+              8.95
+            ]
+          ],
+          "label": "격자"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              10,
+              7.95
+            ],
+            [
+              17.6,
+              7.95
+            ],
+            [
+              17.6,
+              8.95
+            ],
+            [
+              10,
+              8.95
+            ]
+          ],
+          "label": "IfcGrid (UAxes · VAxes)"
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              4.35,
+              8.45
+            ],
+            [
+              9.85,
+              8.45
+            ]
+          ]
+        },
+        {
+          "kind": "polygon",
+          "role": "zone",
+          "points": [
+            [
+              0.4,
+              6.3
+            ],
+            [
+              4.2,
+              6.3
+            ],
+            [
+              4.2,
+              7.3
+            ],
+            [
+              0.4,
+              7.3
+            ]
+          ],
+          "label": "레벨"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              10,
+              6.3
+            ],
+            [
+              17.6,
+              6.3
+            ],
+            [
+              17.6,
+              7.3
+            ],
+            [
+              10,
+              7.3
+            ]
+          ],
+          "label": "IfcBuildingStorey.Elevation"
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              4.35,
+              6.8
+            ],
+            [
+              9.85,
+              6.8
+            ]
+          ],
+          "text": "층 + 레벨 → 하나",
+          "textAt": [
+            7.1,
+            7.12
+          ]
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              0.4,
+              4.65
+            ],
+            [
+              4.2,
+              4.65
+            ],
+            [
+              4.2,
+              5.65
+            ],
+            [
+              0.4,
+              5.65
+            ]
+          ],
+          "label": "층"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              10,
+              4.65
+            ],
+            [
+              17.6,
+              4.65
+            ],
+            [
+              17.6,
+              5.65
+            ],
+            [
+              10,
+              5.65
+            ]
+          ],
+          "label": "IfcBuildingStorey"
+        },
+        {
+          "kind": "arrow",
+          "role": "note",
+          "points": [
+            [
+              4.35,
+              5.15
+            ],
+            [
+              9.85,
+              5.15
+            ]
+          ]
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              0.4,
+              3
+            ],
+            [
+              4.2,
+              3
+            ],
+            [
+              4.2,
+              4
+            ],
+            [
+              0.4,
+              4
+            ]
+          ],
+          "label": "기둥"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              10,
+              3
+            ],
+            [
+              17.6,
+              3
+            ],
+            [
+              17.6,
+              4
+            ],
+            [
+              10,
+              4
+            ]
+          ],
+          "label": "IfcColumn"
+        },
+        {
+          "kind": "arrow",
+          "role": "note",
+          "points": [
+            [
+              4.35,
+              3.5
+            ],
+            [
+              9.85,
+              3.5
+            ]
+          ]
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              0.4,
+              1.35
+            ],
+            [
+              4.2,
+              1.35
+            ],
+            [
+              4.2,
+              2.35
+            ],
+            [
+              0.4,
+              2.35
+            ]
+          ],
+          "label": "기둥의 자리"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              10,
+              1.35
+            ],
+            [
+              17.6,
+              1.35
+            ],
+            [
+              17.6,
+              2.35
+            ],
+            [
+              10,
+              2.35
+            ]
+          ],
+          "label": "IfcGridPlacement"
+        },
+        {
+          "kind": "arrow",
+          "role": "note",
+          "points": [
+            [
+              4.35,
+              1.8499999999999996
+            ],
+            [
+              9.85,
+              1.8499999999999996
+            ]
+          ],
+          "text": "두 축의 교점 + 오프셋",
+          "textAt": [
+            7.1,
+            2.1699999999999995
+          ]
+        },
+        {
+          "kind": "text",
+          "at": [
+            2.3,
+            11.25
+          ],
+          "text": "우리 요소",
+          "size": "s"
+        },
+        {
+          "kind": "text",
+          "at": [
+            13.8,
+            11.25
+          ],
+          "text": "IFC 4.3",
+          "size": "s"
+        }
+      ],
+      "caption": "우리 요소와 IFC 4.3 의 대응. 파란 상자가 질서 요소다. 축은 IfcGridAxis 에 대응하지만, IFC 의 축은 반드시 한 격자의 U·V·W 목록 중 하나에 속해야 한다 [C9]. 레벨과 층은 ADR-0010 대로 따로 두고, 내보낼 때 IfcBuildingStorey 하나로 합친다 [C24, C25]. 기둥의 자리는 IfcGridPlacement 의 가상 교점(두 축 + 선택 오프셋)과 같은 구조로 적는다 [C11, C12]. IfcRelPositions 는 배치에 영향을 주지 않는 정보성 관계라 통제의 대응물로 쓰지 않는다 [C15]."
+    },
+    {
+      "id": "F7",
+      "view": "diagram",
+      "width": 17.6,
+      "height": 9.7,
+      "units": "m",
+      "shapes": [
+        {
+          "kind": "polygon",
+          "role": "zone",
+          "points": [
+            [
+              0.4,
+              8.2
+            ],
+            [
+              3.6,
+              8.2
+            ],
+            [
+              3.6,
+              9.2
+            ],
+            [
+              0.4,
+              9.2
+            ]
+          ],
+          "label": "축"
+        },
+        {
+          "kind": "polygon",
+          "role": "zone",
+          "points": [
+            [
+              5,
+              8.2
+            ],
+            [
+              8.2,
+              8.2
+            ],
+            [
+              8.2,
+              9.2
+            ],
+            [
+              5,
+              9.2
+            ]
+          ],
+          "label": "격자"
+        },
+        {
+          "kind": "polygon",
+          "role": "zone",
+          "points": [
+            [
+              11.4,
+              8.2
+            ],
+            [
+              14.6,
+              8.2
+            ],
+            [
+              14.6,
+              9.2
+            ],
+            [
+              11.4,
+              9.2
+            ]
+          ],
+          "label": "레벨"
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              3.7,
+              8.7
+            ],
+            [
+              4.9,
+              8.7
+            ]
+          ]
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              2.4,
+              4.6
+            ],
+            [
+              5.6,
+              4.6
+            ],
+            [
+              5.6,
+              5.6
+            ],
+            [
+              2.4,
+              5.6
+            ]
+          ],
+          "label": "기둥"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              7.4,
+              4.6
+            ],
+            [
+              10.6,
+              4.6
+            ],
+            [
+              10.6,
+              5.6
+            ],
+            [
+              7.4,
+              5.6
+            ]
+          ],
+          "label": "벽"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              12.4,
+              4.6
+            ],
+            [
+              15.6,
+              4.6
+            ],
+            [
+              15.6,
+              5.6
+            ],
+            [
+              12.4,
+              5.6
+            ]
+          ],
+          "label": "슬래브 (#15)"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              7.4,
+              1
+            ],
+            [
+              10.6,
+              1
+            ],
+            [
+              10.6,
+              2
+            ],
+            [
+              7.4,
+              2
+            ]
+          ],
+          "label": "개구부"
+        },
+        {
+          "kind": "polygon",
+          "role": "mass",
+          "points": [
+            [
+              12.4,
+              1
+            ],
+            [
+              15.6,
+              1
+            ],
+            [
+              15.6,
+              2
+            ],
+            [
+              12.4,
+              2
+            ]
+          ],
+          "label": "창 · 문"
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              6.2,
+              8.1
+            ],
+            [
+              4.3,
+              5.7
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              7,
+              8.1
+            ],
+            [
+              8.6,
+              5.7
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              12.6,
+              8.1
+            ],
+            [
+              5.4,
+              5.7
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              13.2,
+              8.1
+            ],
+            [
+              13.6,
+              5.7
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "accent",
+          "points": [
+            [
+              13.9,
+              8.1
+            ],
+            [
+              10.2,
+              5.7
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "note",
+          "points": [
+            [
+              9,
+              4.5
+            ],
+            [
+              9,
+              2.1
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "note",
+          "points": [
+            [
+              10.7,
+              1.5
+            ],
+            [
+              12.3,
+              1.5
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "role": "ghost",
+          "points": [
+            [
+              2.6,
+              5.7
+            ],
+            [
+              1.6,
+              8.1
+            ]
+          ],
+          "text": "읽어내기",
+          "textAt": [
+            0.75,
+            6.9
+          ]
+        },
+        {
+          "kind": "text",
+          "at": [
+            17.3,
+            8.7
+          ],
+          "text": "질서",
+          "size": "s",
+          "anchor": "end",
+          "role": "accent"
+        },
+        {
+          "kind": "text",
+          "at": [
+            17.3,
+            6.3
+          ],
+          "text": "실체",
+          "size": "s",
+          "anchor": "end"
+        },
+        {
+          "kind": "text",
+          "at": [
+            17.3,
+            2.6
+          ],
+          "text": "숙주 → 손님",
+          "size": "s",
+          "anchor": "end",
+          "role": "note"
+        }
+      ],
+      "caption": "엔진의 갱신 순서. 파란 화살표가 통제(질서 → 실체)다: 축이 격자를 이루고, 격자가 기둥·벽의 자리를, 레벨이 기둥·벽·슬래브의 높이를 정한다. 회색 화살표는 실체끼리의 의존(숙주 → 손님: 벽 → 개구부 → 채움, ADR-0011)이다. 거꾸로 가는 옅은 화살표 하나만 \"읽어내기\"이고, 이것은 질서를 고치지 않고 새 질서 요소를 만든다(ADR-0005 결정 6). 팔라디오 문법이 격자를 먼저 놓고 이후 모든 규칙을 묶는 것과 같은 방향이다 [C38]. 슬래브는 #15 에서 정의한다."
+    }
+  ],
+  "limitations": [
+    "WebFetch 의 열람 허가가 첫 시도에서 시간 초과로 나지 않았다(IfcGrid, IfcGridAxis, IfcGridPlacement, IfcColumn). 이후 검색 결과에 나온 주소로 다시 열어 확인했다. 우회 경로(웹 아카이브 등)는 쓰지 않았다.",
+    "IFC 페이지는 도구가 요약 모델로 읽어 돌려준 것이다. IfcGrid 페이지는 일부만 보였고, 상속 절(IfcPositioningElement 여부, C7)과 형식 규칙은 확인하지 못했다. IfcBuildingStorey 페이지의 절 번호(5.4.3.10)는 #4 의 기록을 따랐다.",
+    "IfcGridTypeEnum, IfcColumnTypeEnum, IfcRelPositions, IfcSlab·IfcOpeningElement, ISO 128-23, 팔라디오 문법은 다른 카드의 원문 확인을 재인용했다. 등급은 원문확인으로 두되 검증자 칸에 재인용임을 적었다.",
+    "\"IFC 에 레벨 클래스가 없다\"(C29)는 본 페이지 범위의 부정 결과이며 스키마 전체를 확인하지 않았다(추정).",
+    "읽어내기 절차(F5)의 허용 오차 0.3m, \"셋 이상\", 주 방향 추정 방법은 근거 자료가 없는 추천값이다. 실제 도면으로 시험하지 않았다. 역설계 단서 전체가 같다.",
+    "Revit·AutoCAD 의 동작은 제품 도움말에서 확인한 것이고 표준이 아니다. 실무 선례로만 쓴다. 격자 이름 관행(C33)은 미국 교육 자료의 강의 녹취(2차자료)이고 국내 관행(C42)은 추정이다."
+  ],
+  "next": [
+    "결정 요청 1~3을 저녁 회의에서 정한다. 특히 축과 격자의 관계는 #16 관계 목록과 D-005(공간의 국소 격자, 12-12 조립 회의)에 바로 이어진다.",
+    "#15 슬래브 정의서: 슬래브 윗면 = 레벨, 슬래브 개구부를 ADR-0011 계약(host = 슬래브, depth = 두께)에 붙이는 방법(위치를 면 위 좌표·교점·베이로).",
+    "읽어내기 절차를 공개 도면 3~5장(유형 분석 단계의 사례)에 손으로 적용해 허용 오차와 \"셋 이상\" 규칙을 시험한다.",
+    "IfcGrid 상속 절과 형식 규칙, IfcPositioningElement 를 브라우저가 있는 세션에서 원문 대조한다(C7).",
+    "보(IfcBeam)를 \"두 교점 사이\"로 적는 방법: 기둥 계약의 교점 참조를 그대로 쓸 수 있는가."
+  ]
+}
