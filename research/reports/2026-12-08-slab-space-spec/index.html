@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요소 명세 3: 슬래브와 실(방), 그리고 실이 생기는 두 경로</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>요소 명세 3: 슬래브와 실(방), 그리고 실이 생기는 두 경로</h1>
+<p class="meta">2026-12-08 · research · 이슈 #15 · R-2026-12-08-slab-space-spec</p>
+<div class="abstract"><b>초록</b>이 보고서는 슬래브와 실(방)을 엔진의 계약이 될 데이터 명세로 쓰고, 실이 생기는 두 경로가 같은 결과에 이르는지 확인한다. 슬래브는 레벨에 맞춰 그려지는 수평 판으로 정의했다. 윗면이 레벨 높이에 오고 두께만큼 아래로 내려오며, 레벨이 움직이면 따라간다. IFC 는 이 맞춤을 강제하지 않으므로 이것은 우리 규칙이다. 실은 둘러싼 요소와의 경계 기록으로 정의했다. IFC 의 IfcSpace 가 &#39;실제로 또는 이론적으로 경계 지어진&#39; 공간이고, IfcRelSpaceBoundary 가 물리 경계와 가상 경계를 모두 기록한다는 점을 그대로 받았다. 결론은 세 가지다. 첫째, 실은 벽을 세워 쪼개는 물리 출발 경로와 방을 먼저 그리고 벽이 따라오는 공간 출발 경로로 모두 정의되며, 두 경로는 같은 상태에 이르고 액션 이력만 다르다. 둘째, 그 조건은 실의 윤곽을 벽의 안쪽 면이 아니라 벽 기준선에 두는 것이다. 셋째, 벽 없이 나눈 실, 열린 실 안의 기둥, 문으로 이은 두 실처럼 쌍이 깔끔하지 않은 경우는 가상 경계와 라벨로 모두 표현된다. 슬래브 개구부는 벽 개구부와 같은 계약에 붙일 수 있고, 위치 매개변수만 숙주에 따라 다르다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 29</span><span class="badge g-2차자료">2차자료 3</span><span class="badge g-추정">추정 8</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>슬래브(수평만)를 &#39;레벨에 맞춰 그려지는 요소&#39;로 어떻게 데이터 명세로 쓰는가? 슬래브 개구부는 #13 의 개구부 계약(host=슬래브, depth=두께)에 붙는가?</li><li>공간 요소 실(방)은 무엇으로 정의되는가: 윤곽, 경계 기록, ID 와 부모(ADR-0012), 층과 레벨(ADR-0010)?</li><li>실을 &#39;물리에서 출발&#39;(벽들로 둘러싸여 파생)과 &#39;공간에서 출발&#39;(방을 먼저 만들고 벽이 따라옴) 두 경로로 모두 정의할 수 있는가? 두 경로는 같은 결과에 이르는가?</li></ol></div>
+<nav class="toc"><a href="#s1">1. 1. 슬래브: 레벨에 맞춰 그리는 수평 판</a><a href="#s2">2. 2. 실: 경계로 정의되는 공간 요소</a><a href="#s3">3. 3. 실이 생기는 두 경로</a><a href="#s4">4. 4. 같은 결과의 조건: 실 윤곽을 어느 선에 두는가</a><a href="#s5">5. 5. 쌍이 깔끔하지 않은 경우</a><a href="#s6">6. 6. 정의서에 넣은 것과 남은 쟁점</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 1. 슬래브: 레벨에 맞춰 그리는 수평 판</h2>
+<p><strong>슬래브</strong>, 곧 층과 층 사이 또는 맨 위를 덮는 수평 판은 IFC 에서 &#39;공간을 수직 방향으로 둘러쌀 수 있는 구성 요소&#39;다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 바닥이 되기도 하고 지붕이 되기도 한다. 종류는 IfcSlabTypeEnum 의 FLOOR, ROOF, BASESLAB 등으로 나뉘는데 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>, 우리 명세는 이번 범위에서 FLOOR·ROOF·BASESLAB 세 값만 쓴다. 계단참(LANDING)과 경사 슬래브는 범위 밖이다.</p>
+<p>우리 명세에서 슬래브의 핵심은 <strong>통제</strong>, 곧 어떤 질서 요소에 맞춰지는가다. ADR-0005 초안은 &#39;레벨이 정해지면 슬래브가 맞춰 그려진다&#39;를 통제 방향의 대표 예로 든다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 그런데 IFC 의 IfcSlab 페이지는 층 높이를 말하지 않고, 층의 Elevation 과 구조 슬래브 높이·마감 바닥 높이는 층 쪽에 따로 있다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup>. 다시 말해 &#39;슬래브 윗면 = 레벨&#39;은 IFC 가 주는 규칙이 아니라 우리가 정하는 규칙이다. #14 의 레벨 정의서도 같은 규칙을 쓰고, 레벨이 구조 슬래브 윗면을 가리킨다는 쪽을 추천안으로 올려 두었다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>.</p>
+<figure id="F1">
+<div class="panels"><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 117" role="img" aria-label="레벨을 놓는다" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="15.43,94.22 193.57,94.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="15.43,32.56 193.57,32.56" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="193.57" y="83.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1 ±0.00</text>
+    <text x="193.57" y="22.28" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2 +3.60</text>
+    
+  </svg><div class="panel-title">(a) 레벨을 놓는다</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 117" role="img" aria-label="슬래브를 맞춘다" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="20.56,97.65 123.34,97.65 123.34,94.22 20.56,94.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="20.56,35.98 123.34,35.98 123.34,32.56 20.56,32.56" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="15.43,94.22 193.57,94.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="15.43,32.56 193.57,32.56" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="193.57" y="83.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1 ±0.00</text>
+    <text x="193.57" y="22.28" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2 +3.60</text>
+    <g class="fig-dim"><line x1="123.34" y1="35.98" x2="134.48" y2="35.98" /><line x1="123.34" y1="32.56" x2="134.48" y2="32.56" /><line x1="131.91" y1="35.98" x2="131.91" y2="32.56" /><line x1="126.91" y1="40.98" x2="136.91" y2="30.98" /><line x1="126.91" y1="37.56" x2="136.91" y2="27.56" /><text x="137.9" y="34.27" text-anchor="middle" dominant-baseline="central">0.2</text></g>
+    
+  </svg><div class="panel-title">(b) 슬래브를 맞춘다</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 117" role="img" aria-label="레벨을 옮긴다" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="15.43,32.56 193.57,32.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polygon points="20.56,35.98 123.34,35.98 123.34,32.56 20.56,32.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="20.56,97.65 123.34,97.65 123.34,94.22 20.56,94.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="20.56,29.13 123.34,29.13 123.34,25.7 20.56,25.7" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="15.43,94.22 193.57,94.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="15.43,25.7 193.57,25.7" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="193.57" y="83.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1 ±0.00</text>
+    <text x="193.57" y="15.43" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">L2 +4.00</text>
+    <g><polyline points="71.95,47.97 71.95,30.84" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="66.95,41.84 71.95,30.84 76.95,41.84" style="fill:var(--fig-accent)" /></g>
+    <g class="fig-scale"><line x1="12" y1="109" x2="46.26" y2="109" /><text x="52.26" y="109" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 레벨을 옮긴다</div></div></div>
+<figcaption><b>F1</b> 레벨이 슬래브를 통제한다(단면). (a) 레벨 둘을 놓는다. 레벨은 지어지지 않는 높이 기준이다. (b) 슬래브를 레벨에 맞춰 그린다: 윗면이 레벨 높이에 오고, 두께만큼 아래로 내려온다. (c) 레벨 L2 를 +4.00 으로 옮기면 슬래브가 따라 오른다. 흐린 선이 이전 위치다. 통제 방향은 레벨 → 슬래브이고 반대는 없다 <sup class="refs"><a class="ref" href="#C32">C32</a>, <a class="ref" href="#C10">C10</a></sup>. &#39;윗면 = 레벨&#39;은 IFC 가 강제하지 않는 우리 규칙이다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C40">C40</a></sup>. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>F1 은 이 규칙을 단면으로 보인다. 레벨은 지어지지 않는 높이 기준이고 (<a class="fref" href="#F1">F1</a>)(a), 슬래브는 윗면을 레벨에 맞춘 뒤 두께만큼 아래로 내려온다 (b). 레벨을 옮기면 슬래브가 따라간다 (c). 그래서 슬래브의 데이터는 높이를 직접 갖지 않는다. 슬래브가 갖는 것은 참조하는 레벨, 수평 윤곽, 두께, 그리고 기본값 0 의 윗면 오프셋이다. 두께는 IFC 에서도 직접 속성이 아니라 형상과 수량에서 나오는 값으로 알고 있으나 이번에 원문으로 다시 확인하지 못했다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>.</p>
+<h3>슬래브 개구부는 같은 계약에 붙는다</h3>
+<p>#13 은 슬래브 개구부도 벽 개구부와 같은 계약에 붙일 수 있는지 물었다. IFC 의 답은 &#39;그렇다&#39;다. 슬래브의 개구부도 IfcRelVoidsElement 로 붙은 IfcOpeningElement 이고 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>, 개구부는 벽·슬래브·보·기둥 어디에나 넣을 수 있다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. 바닥 개구부의 몸체는 수직으로 돌출하고 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>, 관통 개구부의 깊이는 뚫리는 요소의 두께다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. 뚫기는 1:1 이고 차집합이다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>.</p>
+<figure id="F2">
+<div class="panels"><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 252" role="img" aria-label="평면" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="29.28,222.85 305.8,222.85 305.8,50.02 29.28,50.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="202.11,136.43 253.96,136.43 253.96,67.3 202.11,67.3" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부: O1</title></polygon>
+    <polyline points="202.11,136.43 253.96,67.3" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="253.96,136.43 202.11,67.3" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="18.91,101.87 316.17,101.87" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <text x="228.03" y="101.87" text-anchor="middle" dominant-baseline="central" class="fig-label">O1</text>
+    <g><circle cx="29.28" cy="222.85" r="4" style="fill:var(--text)" /><text x="37.28" y="214.85" class="fig-text-s" style="fill:var(--text)">원점</text></g>
+    <g class="fig-dim"><line x1="29.28" y1="67.3" x2="29.28" y2="37.92" /><line x1="202.11" y1="67.3" x2="202.11" y2="37.92" /><line x1="29.28" y1="43.11" x2="202.11" y2="43.11" /><line x1="24.28" y1="48.11" x2="34.28" y2="38.11" /><line x1="197.11" y1="48.11" x2="207.11" y2="38.11" /><text x="115.7" y="31.01" text-anchor="middle" dominant-baseline="central">x 5.0</text></g>
+    <g class="fig-dim"><line x1="253.96" y1="222.85" x2="279.88" y2="222.85" /><line x1="253.96" y1="136.43" x2="279.88" y2="136.43" /><line x1="274.7" y1="222.85" x2="274.7" y2="136.43" /><line x1="269.7" y1="227.85" x2="279.7" y2="217.85" /><line x1="269.7" y1="141.43" x2="279.7" y2="131.43" /><text x="286.79" y="179.64" text-anchor="middle" dominant-baseline="central">y 2.5</text></g>
+    <text x="70.76" y="89.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">A–A</text>
+    <text x="112.24" y="174.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">슬래브 F2</text>
+    
+  </svg><div class="panel-title">(a) 평면</div></div><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 252" role="img" aria-label="단면 A–A" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="202.11,157.17 253.96,157.17 253.96,150.26 202.11,150.26" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="29.28,157.17 202.11,157.17 202.11,150.26 29.28,150.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="253.96,157.17 305.8,157.17 305.8,150.26 253.96,150.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="18.91,150.26 316.17,150.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="18.91" y="136.43" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2</text>
+    <text x="115.7" y="115.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">위층 실</text>
+    <text x="115.7" y="184.83" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">아래층 실</text>
+    <g><polyline points="228.03,171 228.03,101.87" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="223.03,112.87 228.03,101.87 233.03,112.87" style="fill:var(--fig-accent)" /></g>
+    <g class="fig-dim"><line x1="202.11" y1="157.17" x2="202.11" y2="200.38" /><line x1="253.96" y1="157.17" x2="253.96" y2="200.38" /><line x1="202.11" y1="195.2" x2="253.96" y2="195.2" /><line x1="197.11" y1="200.2" x2="207.11" y2="190.2" /><line x1="248.96" y1="200.2" x2="258.96" y2="190.2" /><text x="228.03" y="207.29" text-anchor="middle" dominant-baseline="central">1.5</text></g>
+    <text x="264.33" y="129.52" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">depth = 두께</text>
+    <g class="fig-scale"><line x1="12" y1="244" x2="81.13" y2="244" /><text x="87.13" y="244" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(b) 단면 A–A</div></div></div>
+<figcaption><b>F2</b> 슬래브 개구부를 벽 개구부와 같은 계약에 붙인 것. (a) 평면: 절단면 아래 슬래브의 가장자리와 개구부 O1 의 가장자리는 너머 선으로 보인다. 위치는 슬래브 국소 좌표(원점에서 x, y)로 쓴다. 대각선 두 줄은 &#39;뚫려 있음&#39;을 알리는 관행 표기다(추정). (b) 단면 A–A: 슬래브 절단 띠가 개구부 폭만큼 끊기고, 개구부 깊이는 슬래브 두께와 같다. 개구부가 위아래 실을 잇는다. IFC 에서 슬래브 개구부는 벽과 같이 IfcRelVoidsElement 로 붙고, 바닥 개구부의 몸체는 수직으로 돌출한다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a>, <a class="ref" href="#C7">C7</a></sup>. 위치 매개변수만 벽(경로 위 s)과 다르다. 결정 요청 3. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>다른 것은 위치 매개변수 하나다. ADR-0011 초안은 개구부의 위치를 벽 경로 위 거리 s 와 하단 높이 sill 로 둔다 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>. 슬래브에는 경로가 없으므로 같은 매개변수를 쓸 수 없다. 우리 말로 바꾸면, 개구부의 위치는 &#39;숙주의 국소 좌표&#39;이고, 벽에서는 그것이 (s, sill), 슬래브에서는 윤곽 원점에서 잰 (x, y)다 (<a class="fref" href="#F2">F2</a>). 크기의 원본이 개구부라는 ADR-0011 의 나머지는 그대로 쓸 수 있다. 이 일반화는 ADR-0011 의 범위를 넓히는 일이므로 결정 요청 3으로 남겼다.</p>
+</section>
+<section id="s2"><h2>2. 2. 실: 경계로 정의되는 공간 요소</h2>
+<p>IFC 의 IfcSpace 는 &#39;실제로 또는 이론적으로 경계 지어진 면적이나 부피&#39;다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 물리 요소(IfcElement)가 아니라 공간 구조 요소의 하위형이고 층에 연결된다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 직접 속성은 PredefinedType 과 바닥 마감 높이 정도이고, 실을 실답게 만드는 정보는 역속성 BoundedBy, 곧 경계 관계의 집합에 있다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 다시 말해 IFC 에서 실은 &#39;무엇에 둘러싸여 있는가&#39;의 기록이다.</p>
+<p>그 기록이 <strong>공간 경계</strong> IfcRelSpaceBoundary 다. 요소 하나와 공간 하나를 잇는 1:1 관계이고, 경계는 물리일 수도 가상일 수도 있다 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C18">C18</a></sup>. 가상 경계는 IfcVirtualElement 를 가리키며, 개구부도 경계를 제공할 수 있다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 경계에는 단계가 있다. <strong>1차 경계</strong>는 반대편을 무시한 실 자신의 경계이고, <strong>2차 경계</strong>는 반대편이 다른 실인지(2a) 요소인지(2b)를 구분한다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>.</p>
+<p>우리 정의는 이 구조를 그대로 받는다. 실은 (1) 윤곽, (2) 경계 목록(변마다 물리 요소 또는 가상), (3) ID 와 부모 ID, (4) 속한 층으로 이루어진다. 부모 ID 는 IFC 에 없는 우리 것이다. IFC 의 공간 분해는 전체-부분 관계일 뿐 &#39;어느 실을 쪼개서 생겼는가&#39;를 기록하지 않는다 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup>. ADR-0012 초안은 공간 연산이 새 실에 그 자리에서 ID 를 주고 옛 ID 는 부모로만 남긴다고 정했다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 실 정의서의 parents 칸이 이것이다.</p>
+<figure id="F7">
+<svg viewBox="0 0 640 528" role="img" aria-label="실의 위아래는 레벨과 슬래브가 정한다(단면). 실 S1 의 바닥은 자기 층(1F)이 참조하는 레벨 L1, 곧 슬래브 윗면이고, 위는 다음 레벨 L2 슬래브의 아랫면이다. 그래서 실의 높이(3.4)는 실이 가진 값이 아니라 층고에서 슬래브 두께를 뺀 파생값이다. 층은 실의 묶음이고 레벨을 참조한다(ADR-0010) [C9, C35, C1]. 2층의 S3 은 아직 쪼개지 않은 실이다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="336.75,470.79 493.13,470.79 493.13,280.91 336.75,280.91" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S2</title></polygon>
+    <polygon points="57.51,269.74 493.13,269.74 493.13,79.85 57.51,79.85" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S3</title></polygon>
+    <polygon points="57.51,470.79 325.58,470.79 325.58,280.91 57.51,280.91" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: S1</title></polygon>
+    <polygon points="46.34,481.96 504.3,481.96 504.3,470.79 46.34,470.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="46.34,280.91 504.3,280.91 504.3,269.74 46.34,269.74" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="46.34,79.85 504.3,79.85 504.3,68.68 46.34,68.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="46.34,470.79 57.51,470.79 57.51,280.91 46.34,280.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="493.13,470.79 504.3,470.79 504.3,280.91 493.13,280.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="46.34,269.74 57.51,269.74 57.51,79.85 46.34,79.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="493.13,269.74 504.3,269.74 504.3,79.85 493.13,79.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="325.58,470.79 336.75,470.79 336.75,280.91 325.58,280.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="35.17,470.79 604.83,470.79" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="35.17,269.74 604.83,269.74" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="35.17,68.68 604.83,68.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="247.4" y="370.26" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="414.94" y="375.85" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <text x="275.32" y="174.79" text-anchor="middle" dominant-baseline="central" class="fig-label">S3</text>
+    <text x="604.83" y="437.28" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1 ±0.00</text>
+    <text x="604.83" y="236.23" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2 +3.60</text>
+    <text x="604.83" y="35.17" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L3 +7.20</text>
+    <g class="fig-dim"><line x1="102.19" y1="470.79" x2="93.81" y2="470.79" /><line x1="102.19" y1="280.91" x2="93.81" y2="280.91" /><line x1="102.19" y1="470.79" x2="102.19" y2="280.91" /><line x1="97.19" y1="475.79" x2="107.19" y2="465.79" /><line x1="97.19" y1="285.91" x2="107.19" y2="275.91" /><text x="82.64" y="375.85" text-anchor="middle" dominant-baseline="central">3.4</text></g>
+    <text x="130.11" y="414.94" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">높이(파생)</text>
+    <text x="521.06" y="353.51" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">층 1F</text>
+    <text x="521.06" y="384.23" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">→ L1</text>
+    <text x="521.06" y="152.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">층 2F</text>
+    <text x="521.06" y="183.17" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">→ L2</text>
+    <g class="fig-scale"><line x1="24" y1="520" x2="135.70" y2="520" /><text x="141.70" y="520" dominant-baseline="central">2m</text></g>
+  </svg>
+<figcaption><b>F7</b> 실의 위아래는 레벨과 슬래브가 정한다(단면). 실 S1 의 바닥은 자기 층(1F)이 참조하는 레벨 L1, 곧 슬래브 윗면이고, 위는 다음 레벨 L2 슬래브의 아랫면이다. 그래서 실의 높이(3.4)는 실이 가진 값이 아니라 층고에서 슬래브 두께를 뺀 파생값이다. 층은 실의 묶음이고 레벨을 참조한다(ADR-0010) <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C35">C35</a>, <a class="ref" href="#C1">C1</a></sup>. 2층의 S3 은 아직 쪼개지 않은 실이다. (단면, 10.6×8.6m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>실의 위아래는 실이 갖지 않는다. 실은 층에 속하고, 층은 레벨을 참조한다(ADR-0010) <sup class="refs"><a class="ref" href="#C35">C35</a>, <a class="ref" href="#C9">C9</a></sup>. 그래서 실의 바닥은 자기 층 레벨의 슬래브 윗면이고, 위는 다음 레벨 슬래브의 아랫면이다 (<a class="fref" href="#F7">F7</a>). 실의 높이는 층고에서 슬래브 두께를 뺀 파생값이 된다. 이렇게 두면 레벨을 옮겼을 때 슬래브와 실의 높이가 한 번에 따라간다. IFC 에서 슬래브가 &#39;공간을 수직으로 둘러싼다&#39;는 정의와도 맞는다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>.</p>
+<p>도면에서 실은 선으로 그리지 않는다. 둘러싼 벽의 선으로 드러나고 실명·면적 문자와 옅은 채움으로 표시한다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. 슬래브는 평면 절단면에 잘리지 않으므로 평면에서는 가장자리와 보이드만 너머 선으로 보이고, 단면에서 잘릴 때 굵은 선과 포셰가 된다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>. 실의 국소 축·격자(D-005 C&#39;안)는 아직 결정 전이다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 실 정의서에는 선택 칸 frame 만 열어 두어, 나중에 실이 자기 격자를 데리고 다니게 되더라도 계약을 바꾸지 않게 했다.</p>
+</section>
+<section id="s3"><h2>3. 3. 실이 생기는 두 경로</h2>
+<p>ADR-0005 초안의 실체 액션은 물리와 공간을 쌍으로 만든다. 출발점이 물리이면 &#39;벽을 세운다 → 공간이 나뉜다&#39;, 공간이면 &#39;방을 만든다 → 벽이 생긴다&#39;이다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. 이 절의 질문은 두 문장이 같은 세계를 만드는가이다. 같은 가상 평면에서 두 순서를 실제로 적용해 보았다.</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 157" role="img" aria-label="물리: 벽을 세운다" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.53,123.24 173.47,123.24 173.47,37.12 33.53,37.12" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="29.94,126.82 177.06,126.82 177.06,33.53 173.47,37.12 173.47,123.24 33.53,123.24 33.53,37.12 173.47,37.12 177.06,33.53 29.94,33.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="119.65,123.24 123.24,123.24 123.24,37.12 119.65,37.12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="119.65,123.24 123.24,123.24 123.24,37.12 119.65,37.12 119.65,123.24" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="74.79" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">S0</text>
+    <text x="121.44" y="25.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">벽 W5</text>
+    
+  </svg><div class="panel-title">(a) 물리: 벽을 세운다</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 157" role="img" aria-label="공간: 방을 그린다" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="121.44,123.24 173.47,123.24 173.47,37.12 121.44,37.12" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S2</title></polygon>
+    <polygon points="33.53,123.24 121.44,123.24 121.44,37.12 33.53,37.12" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: S1</title></polygon>
+    <polygon points="29.94,126.82 177.06,126.82 177.06,33.53 173.47,37.12 173.47,123.24 33.53,123.24 33.53,37.12 173.47,37.12 177.06,33.53 29.94,33.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <text x="77.49" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="147.46" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <text x="121.44" y="25.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">가상 경계</text>
+    
+  </svg><div class="panel-title">(b) 공간: 방을 그린다</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 157" role="img" aria-label="공간: 벽이 따라온다" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.53,123.24 119.65,123.24 119.65,37.12 33.53,37.12" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S1</title></polygon>
+    <polygon points="123.24,123.24 173.47,123.24 173.47,37.12 123.24,37.12" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S2</title></polygon>
+    <polyline points="121.44,123.24 121.44,37.12" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polygon points="29.94,126.82 177.06,126.82 177.06,33.53 173.47,37.12 173.47,123.24 123.24,123.24 123.24,37.12 173.47,37.12 177.06,33.53 29.94,33.53 33.53,37.12 119.65,37.12 119.65,123.24 33.53,123.24 33.53,37.12 29.94,33.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="119.65,123.24 123.24,123.24 123.24,37.12 119.65,37.12 119.65,123.24" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <text x="76.59" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="148.35" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <text x="121.44" y="25.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">벽 W5 생성</text>
+    
+  </svg><div class="panel-title">(c) 공간: 벽이 따라온다</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 157" role="img" aria-label="결과 (두 경로 같음)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.53,123.24 119.65,123.24 119.65,37.12 33.53,37.12" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S1</title></polygon>
+    <polygon points="123.24,123.24 173.47,123.24 173.47,37.12 123.24,37.12" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S2</title></polygon>
+    <polygon points="29.94,126.82 177.06,126.82 177.06,33.53 173.47,37.12 173.47,123.24 123.24,123.24 123.24,37.12 173.47,37.12 177.06,33.53 29.94,33.53 33.53,37.12 119.65,37.12 119.65,123.24 33.53,123.24 33.53,37.12 29.94,33.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <text x="76.59" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="148.35" y="80.18" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <text x="121.44" y="25.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">부모 S0</text>
+    <g class="fig-dim"><line x1="31.74" y1="125.03" x2="31.74" y2="135.79" /><line x1="121.44" y1="125.03" x2="121.44" y2="135.79" /><line x1="31.74" y1="133.1" x2="121.44" y2="133.1" /><line x1="26.74" y1="138.1" x2="36.74" y2="128.1" /><line x1="116.44" y1="138.1" x2="126.44" y2="128.1" /><text x="76.59" y="139.38" text-anchor="middle" dominant-baseline="central">5.0</text></g>
+    <g class="fig-dim"><line x1="121.44" y1="125.03" x2="121.44" y2="135.79" /><line x1="175.26" y1="125.03" x2="175.26" y2="135.79" /><line x1="121.44" y1="133.1" x2="175.26" y2="133.1" /><line x1="116.44" y1="138.1" x2="126.44" y2="128.1" /><line x1="170.26" y1="138.1" x2="180.26" y2="128.1" /><text x="148.35" y="139.38" text-anchor="middle" dominant-baseline="central">3.0</text></g>
+    <g class="fig-scale"><line x1="12" y1="149" x2="47.88" y2="149" /><text x="53.88" y="149" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(d) 결과 (두 경로 같음)</div></div></div>
+<figcaption><b>F3</b> 같은 결과에 이르는 두 경로. 둘 다 외벽 안의 실 S0 하나에서 출발한다. (a) 물리에서 출발: 칸막이벽 W5 를 세우면 S0 가 쪼개져 S1, S2 가 생긴다. (b) 공간에서 출발: S0 안에 방 S1 을 그리면 나머지가 S2 가 되고, 둘 사이의 변은 아직 벽이 없는 가상 경계다. (c) 벽이 가상 경계를 따라와 W5 가 생기고, 경계는 물리 경계로 바뀐다. 이미 외벽이 있는 변에는 벽을 새로 만들지 않는다. (d) (a)의 결과와 (c)의 결과는 같다: 같은 벽, 같은 두 실, 같은 부모 S0, 같은 경계 기록. 치수는 벽 기준선(중심선) 사이다 <sup class="refs"><a class="ref" href="#C33">C33</a>, <a class="ref" href="#C38">C38</a>, <a class="ref" href="#C19">C19</a>, <a class="ref" href="#C21">C21</a></sup>. 가상의 평면이며 실제 도면을 옮기지 않았다. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p><strong>물리에서 출발하는 경로</strong>는 이렇다. 외벽 안에 실 S0 하나가 있다. 칸막이벽 W5 를 세우면 S0 가 쪼개진다 (<a class="fref" href="#F3">F3</a>)(a). 이것은 ADR-0012 의 쪼개기(1→2)이므로 새 실 S1, S2 가 생기고 둘 다 부모 S0 를 갖는다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 두 실은 각각 W5 와 물리 경계를 갖고, W5 를 사이에 두고 인접한다. IFC 로 내보내면 W5 하나에 IfcRelSpaceBoundary 두 개(S1 쪽, S2 쪽)가 생기고, 2차 경계로는 반대편이 실인 2a 쌍이다 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C19">C19</a></sup>. 벽이 실을 &#39;나눌 수 있다&#39;는 IfcWall 의 정의 그대로다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>.</p>
+<p><strong>공간에서 출발하는 경로</strong>는 순서가 반대다. S0 안에 방 S1 의 윤곽을 그린다. 그 순간 S0 는 S1 과 나머지 S2 로 쪼개지고, 둘 사이의 변은 아직 벽이 없는 가상 경계다 (<a class="fref" href="#F3">F3</a>)(b). #13 이 제안한 &#39;가상 경계 기록&#39;은 바로 이 중간 상태에 해당한다. 이어서 벽이 가상 경계를 따라온다. 이미 외벽이 있는 변에는 새 벽을 만들지 않고, 가상 경계로 남은 변에만 W5 를 만든다 (c). 그러면 경계는 가상에서 물리로 바뀐다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>.</p>
+<p>두 경로의 끝 그림은 같다 (<a class="fref" href="#F3">F3</a>)(d). 기록을 세어 보면 더 분명하다 (<a class="fref" href="#F4">F4</a>). 새 실 두 개, 같은 부모, 같은 물리 경계 두 개, 같은 인접 하나. 다른 것은 &#39;무슨 액션이 무엇을 만들었는가&#39;라는 이력뿐이다. 우리 말로 바꾸면, 두 경로는 <strong>상태로는 같고 이력으로는 다르다</strong>. 이 구분은 역설계에 중요하다. 도면은 상태만 보여 주므로, 도면에서 읽어낸 실은 어느 경로로 만들었는지 알 수 없고 알 필요도 없다.</p>
+<figure id="F4">
+<svg viewBox="0 0 640 433" role="img" aria-label="두 경로가 남기는 기록. 위 다섯 줄은 결과 상태이고 두 경로에서 똑같다: 새 실 두 개와 부모(ADR-0012의 쪼개기 1→2), 실마다 W5 와의 물리 경계(IfcRelSpaceBoundary 의 PHYSICAL), 그리고 W5 를 사이에 둔 인접 [C17, C18, C37]. 아래 줄, 곧 어떤 액션이 무엇을 만들었는지만 다르다. 그래서 &#39;같은 결과&#39;는 상태가 같다는 뜻이고 이력까지 같다는 뜻은 아니다. 새 ID 의 번호(S1, S2)는 생성 순서에 따라 바뀔 수 있으므로 이름을 바꿔 같으면 같은 결과로 본다(우리 해석)." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="38.8,95.04 275.6,95.04 275.6,65.44 38.8,65.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="364.4,95.04 601.2,95.04 601.2,65.44 364.4,65.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="38.8,136.48 275.6,136.48 275.6,106.88 38.8,106.88" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="364.4,136.48 601.2,136.48 601.2,106.88 364.4,106.88" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="38.8,177.92 275.6,177.92 275.6,148.32 38.8,148.32" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="364.4,177.92 601.2,177.92 601.2,148.32 364.4,148.32" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="38.8,219.36 275.6,219.36 275.6,189.76 38.8,189.76" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="364.4,219.36 601.2,219.36 601.2,189.76 364.4,189.76" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="38.8,260.8 275.6,260.8 275.6,231.2 38.8,231.2" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="364.4,260.8 601.2,260.8 601.2,231.2 364.4,231.2" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="38.8,373.28 275.6,373.28 275.6,331.84 38.8,331.84" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="364.4,373.28 601.2,373.28 601.2,331.84 364.4,331.84" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    
+    <text x="157.2" y="41.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">물리에서 출발</text>
+    <text x="482.8" y="41.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">공간에서 출발</text>
+    <text x="157.2" y="80.24" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 · 부모 S0</text>
+    <text x="482.8" y="80.24" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 · 부모 S0</text>
+    <text x="320" y="80.24" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">=</text>
+    <text x="157.2" y="121.68" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S2 · 부모 S0</text>
+    <text x="482.8" y="121.68" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S2 · 부모 S0</text>
+    <text x="320" y="121.68" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">=</text>
+    <text x="157.2" y="163.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 ─ W5 물리 경계</text>
+    <text x="482.8" y="163.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 ─ W5 물리 경계</text>
+    <text x="320" y="163.12" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">=</text>
+    <text x="157.2" y="204.56" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S2 ─ W5 물리 경계</text>
+    <text x="482.8" y="204.56" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S2 ─ W5 물리 경계</text>
+    <text x="320" y="204.56" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">=</text>
+    <text x="157.2" y="246" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 ↔ S2 인접 (W5)</text>
+    <text x="482.8" y="246" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 ↔ S2 인접 (W5)</text>
+    <text x="320" y="246" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">=</text>
+    <text x="157.2" y="352.56" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">벽을 세운다(W5)</text>
+    <text x="482.8" y="352.56" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">방을 만든다(S1) → W5</text>
+    <text x="320" y="352.56" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--fig-accent)">≠</text>
+    <text x="320" y="394" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">다른 것은 액션 기록(이력)뿐</text>
+    
+  </svg>
+<figcaption><b>F4</b> 두 경로가 남기는 기록. 위 다섯 줄은 결과 상태이고 두 경로에서 똑같다: 새 실 두 개와 부모(ADR-0012의 쪼개기 1→2), 실마다 W5 와의 물리 경계(IfcRelSpaceBoundary 의 PHYSICAL), 그리고 W5 를 사이에 둔 인접 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C18">C18</a>, <a class="ref" href="#C37">C37</a></sup>. 아래 줄, 곧 어떤 액션이 무엇을 만들었는지만 다르다. 그래서 &#39;같은 결과&#39;는 상태가 같다는 뜻이고 이력까지 같다는 뜻은 아니다. 새 ID 의 번호(S1, S2)는 생성 순서에 따라 바뀔 수 있으므로 이름을 바꿔 같으면 같은 결과로 본다(우리 해석).</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<div class="table-wrap"><table><caption>실의 두 생성 경로 비교 (같은 가상 평면, F3 기준)</caption><thead><tr><th>항목</th><th>물리에서 출발 (벽들로 둘러싸여 파생)</th><th>공간에서 출발 (방을 먼저, 벽이 따라옴)</th></tr></thead><tbody><tr><td>액션</td><td>벽을 세운다(W5)</td><td>방을 만든다(S1, 윤곽)</td></tr><tr><td>원본(사람이 준 것)</td><td>벽 경로·두께</td><td>실 윤곽(벽 기준선 위)</td></tr><tr><td>따라오는 것</td><td>실 S1, S2 (닫힌 영역을 읽어 등록)</td><td>나머지 실 S2, 가상 경계 위의 벽 W5</td></tr><tr><td>ID</td><td>S0 → S1, S2 (쪼개기 1→2) <sup class="refs"><a class="ref" href="#C37">C37</a></sup></td><td>S0 → S1, S2 (쪼개기 1→2) <sup class="refs"><a class="ref" href="#C37">C37</a></sup></td></tr><tr><td>중간 상태</td><td>없음. 벽이 실을 닫지 못하면 실은 쪼개지지 않는다</td><td>가상 경계(IfcVirtualElement) <sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>최종 경계</td><td>S1·S2 ─ W5 물리 경계 (2a 쌍) <sup class="refs"><a class="ref" href="#C19">C19</a></sup></td><td>같음</td></tr><tr><td>벽의 정렬</td><td>사람이 정한다(중심·면)</td><td>기본값 중심. 실의 변 = 벽 기준선</td></tr><tr><td>실패하는 경우</td><td>벽이 영역을 닫지 않음 → 실이 그대로</td><td>벽을 만들지 않기로 함 → 가상 경계로 남음(열린 평면)</td></tr><tr><td>자연어 예</td><td>&#39;5m 지점에 칸막이벽을 세운다&#39;</td><td>&#39;왼쪽에 5×5 방을 만든다&#39;</td></tr><tr><td>선례</td><td>팔라디오 문법: 격자를 둘러싼 벽이 먼저, 방은 벽 패턴의 공간을 잇는다 <sup class="refs"><a class="ref" href="#C30">C30</a>, <a class="ref" href="#C31">C31</a></sup></td><td>BIM 도구의 실 구분선, 프로그램(실 목록)에서 출발하는 설계 <sup class="refs"><a class="ref" href="#C27">C27</a></sup></td></tr></tbody></table></div>
+<p>선례로 보면 두 경로 모두 익숙하다. 팔라디오 문법은 격자를 둘러싸 외벽을 먼저 만들고, 방은 벽 패턴이 만든 공간을 이어 붙여 만든다 <sup class="refs"><a class="ref" href="#C30">C30</a>, <a class="ref" href="#C31">C31</a></sup>. 벽이 먼저이고 방은 그 위에서 읽고 묶는다는 점에서 물리 출발에 가깝다. BIM 도구의 실 객체가 벽에서 경계를 자동으로 찾되 벽 없는 곳은 구분선으로 나누게 하는 것은 두 경로를 함께 허용하는 실무의 예다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 이 마지막 문장은 기억에 의존했다.</p>
+<aside class="note">표기 예시(결정 아님, DSL 은 A등급). 물리 출발: `벽을 세운다 W5 (경로 (5,0)→(5,5), 두께 0.2)` ⇒ `S0 ⟶ S1, S2`. 공간 출발: `방을 만든다 S1 (안: S0, 윤곽 (0,0)(5,0)(5,5)(0,5))` ⇒ `S0 ⟶ S1, S2`, `W5 생성`. 두 문장의 결과 상태가 같다는 것이 &#39;기하 ↔ DSL ↔ 자연어&#39; 환원의 한 시험이 된다.</aside>
+</section>
+<section id="s4"><h2>4. 4. 같은 결과의 조건: 실 윤곽을 어느 선에 두는가</h2>
+<p>두 경로가 늘 같은 결과를 내려면 조건이 하나 필요하다. 실의 윤곽을 벽의 어느 선에 둘 것인가다. 이것을 정하지 않으면 공간 출발 경로가 다른 결과를 낸다 (<a class="fref" href="#F5">F5</a>).</p>
+<figure id="F5">
+<div class="panels"><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 248" role="img" aria-label="축 윤곽 (추천)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="45.31,202.8 196.74,202.8 196.74,51.37 45.31,51.37" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: S1</title></polygon>
+    <polygon points="196.74,202.8 287.6,202.8 287.6,51.37 196.74,51.37" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: S2</title></polygon>
+    <polygon points="42.29,205.83 290.63,205.83 290.63,48.34 284.57,54.4 284.57,199.77 199.77,199.77 199.77,54.4 284.57,54.4 290.63,48.34 42.29,48.34 48.34,54.4 193.71,54.4 193.71,199.77 48.34,199.77 48.34,54.4 42.29,48.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <text x="121.03" y="127.09" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="242.17" y="127.09" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <g class="fig-dim"><line x1="45.31" y1="202.8" x2="45.31" y2="220.97" /><line x1="196.74" y1="202.8" x2="196.74" y2="220.97" /><line x1="45.31" y1="216.43" x2="196.74" y2="216.43" /><line x1="40.31" y1="221.43" x2="50.31" y2="211.43" /><line x1="191.74" y1="221.43" x2="201.74" y2="211.43" /><text x="121.03" y="227.03" text-anchor="middle" dominant-baseline="central">5.0 (축)</text></g>
+    <g class="fig-dim"><line x1="48.34" y1="51.37" x2="48.34" y2="33.2" /><line x1="193.71" y1="51.37" x2="193.71" y2="33.2" /><line x1="48.34" y1="37.74" x2="193.71" y2="37.74" /><line x1="43.34" y1="42.74" x2="53.34" y2="32.74" /><line x1="188.71" y1="42.74" x2="198.71" y2="32.74" /><text x="121.03" y="27.14" text-anchor="middle" dominant-baseline="central">4.8 (안목, 파생)</text></g>
+    
+  </svg><div class="panel-title">(a) 축 윤곽 (추천)</div></div><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 248" role="img" aria-label="안목 윤곽" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="48.34,199.77 196.74,199.77 196.74,54.4 48.34,54.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: S1</title></polygon>
+    <polygon points="202.8,199.77 290.63,199.77 290.63,54.4 202.8,54.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: S2</title></polygon>
+    <polyline points="290.63,210.37 290.63,43.8" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polygon points="42.29,205.83 296.69,205.83 296.69,48.34 290.63,54.4 290.63,199.77 202.8,199.77 202.8,54.4 290.63,54.4 296.69,48.34 42.29,48.34 48.34,54.4 196.74,54.4 196.74,199.77 48.34,199.77 48.34,54.4 42.29,48.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <text x="122.54" y="127.09" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="246.71" y="127.09" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <g class="fig-dim"><line x1="48.34" y1="51.37" x2="48.34" y2="33.2" /><line x1="196.74" y1="51.37" x2="196.74" y2="33.2" /><line x1="48.34" y1="37.74" x2="196.74" y2="37.74" /><line x1="43.34" y1="42.74" x2="53.34" y2="32.74" /><line x1="191.74" y1="42.74" x2="201.74" y2="32.74" /><text x="122.54" y="27.14" text-anchor="middle" dominant-baseline="central">4.9 (안목)</text></g>
+    <text x="281.54" y="220.97" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">+0.2 밀림</text>
+    <g><polyline points="284.57,220.97 305.77,220.97" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="294.77,215.97 305.77,220.97 294.77,225.97" style="fill:var(--fig-accent)" /></g>
+    <g class="fig-scale"><line x1="12" y1="240" x2="72.57" y2="240" /><text x="78.57" y="240" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(b) 안목 윤곽</div></div></div>
+<figcaption><b>F5</b> 실 윤곽을 어느 선에 맞추는가. (a) 축 윤곽: 방의 변을 벽 기준선(중심선)에 둔다. 두 방이 변을 공유하면 그 변에 벽이 하나 생기고, 벽 두께가 바뀌어도 방의 축 치수(5.0)는 그대로다. 안목 치수(4.8)는 벽 몸체를 빼서 계산하는 파생값이다. (b) 안목 윤곽: 방의 변을 벽 안쪽 면에 둔다. 공간에서 출발해 두 방을 맞붙여 그리면 사이에 벽이 들어갈 자리가 없어, 벽이 생기는 순간 한쪽 방이 벽 두께(0.2)만큼 밀려나야 한다(흐린 선이 원래 끝). 물리에서 출발한 경로는 (a)와 같은 결과를 낸다. 그래서 두 경로가 같은 결과를 내려면 (a)가 필요하다. 결정 요청 1. 국내 법규의 바닥면적은 중심선, 공동주택 전용면적은 안목 기준이라는 관행은 기억에 의존한 추정이다 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C26">C26</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p><strong>축 윤곽</strong>, 곧 실의 변을 벽 기준선(보통 중심선)에 두는 방식에서는 두 방이 공유한 변에 벽이 하나 생긴다 (<a class="fref" href="#F5">F5</a>)(a). 벽 두께가 바뀌어도 방의 축 치수는 그대로이고, 실제 바닥 치수인 <strong>안목 윤곽</strong>은 벽 몸체를 빼서 계산하는 파생값이다. 반대로 안목 윤곽을 원본으로 두면, 맞붙여 그린 두 방 사이에 벽이 들어갈 자리가 없다. 벽이 생기는 순간 한쪽 방이 벽 두께만큼 밀려나야 하고, 그러면 물리 출발 경로와 결과가 달라진다 (b).</p>
+<p>IFC 의 실 형상은 보통 안목 윤곽을 따른다고 알고 있다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 이것은 충돌이 아니다. 우리 원본은 축 윤곽이고, IFC 로 내보낼 때 안목 윤곽을 계산해 넣으면 된다. 국내 법규의 바닥면적은 중심선, 공동주택 전용면적은 안목 기준이라는 관행도 두 값이 모두 필요하다는 것을 보여 준다 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C26">C26</a></sup>. 다만 둘 다 기억에 의존한 추정이라 법령 원문으로 확인해야 한다.</p>
+<p>축 윤곽은 질서와도 잘 맞는다. 벽 기준선은 보통 격자 축 위에 놓이므로, 실의 변이 축 위에 오게 된다. 이것은 질서 → 실체 방향과 같고 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>, 실이 자기 국소 격자를 데리고 다니는 D-005 방향과도 부딪히지 않는다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 우리 정의서는 축 윤곽을 추천안으로 적고 결정 요청 1로 올렸다.</p>
+</section>
+<section id="s5"><h2>5. 5. 쌍이 깔끔하지 않은 경우</h2>
+<p>ADR-0005 초안은 &#39;열린 공간의 기둥 하나&#39;처럼 물리와 공간의 쌍이 깔끔하지 않은 경우를 이 카드에 넘겼다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>. 세 경우를 그렸다 (<a class="fref" href="#F6">F6</a>).</p>
+<figure id="F6">
+<div class="panels"><div class="panel" style="flex:0 1 225px"><svg viewBox="0 0 225 170" role="img" aria-label="벽 없이 나눈 실" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="35.65,134.18 132.21,134.18 132.21,39.59 35.65,39.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S1 거실</title></polygon>
+    <polygon points="132.21,134.18 189.35,134.18 189.35,39.59 132.21,39.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S2 식당</title></polygon>
+    <polygon points="31.71,138.12 193.29,138.12 193.29,35.65 189.35,39.59 189.35,134.18 35.65,134.18 35.65,39.59 189.35,39.59 193.29,35.65 31.71,35.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="132.21,134.18 132.21,39.59" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <text x="83.93" y="86.88" text-anchor="middle" dominant-baseline="central" class="fig-label">S1 거실</text>
+    <text x="160.78" y="86.88" text-anchor="middle" dominant-baseline="central" class="fig-label">S2 식당</text>
+    <text x="132.21" y="26.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">가상 경계 (VIRTUAL)</text>
+    
+  </svg><div class="panel-title">(a) 벽 없이 나눈 실</div></div><div class="panel" style="flex:0 1 225px"><svg viewBox="0 0 225 170" role="img" aria-label="기둥 하나" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="35.65,134.18 189.35,134.18 189.35,39.59 35.65,39.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="31.71,138.12 193.29,138.12 193.29,35.65 189.35,39.59 189.35,134.18 35.65,134.18 35.65,39.59 189.35,39.59 193.29,35.65 31.71,35.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="108.56,90.82 116.44,90.82 116.44,82.94 108.56,82.94" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="108.56,90.82 116.44,90.82 116.44,82.94 108.56,82.94 108.56,90.82" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="63.24" y="118.41" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S0 그대로</text>
+    <text x="121.37" y="86.88" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">기둥 C1</text>
+    <text x="132.21" y="26.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">실은 나뉘지 않는다</text>
+    
+  </svg><div class="panel-title">(b) 기둥 하나</div></div><div class="panel" style="flex:0 1 225px"><svg viewBox="0 0 225 170" role="img" aria-label="문으로 이은 두 실" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="35.65,134.18 130.24,134.18 130.24,39.59 35.65,39.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S1</title></polygon>
+    <polygon points="134.18,134.18 189.35,134.18 189.35,39.59 134.18,39.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: S2</title></polygon>
+    <polyline points="130.24,116.44 134.18,116.44" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="130.24,98.71 134.18,98.71" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="31.71,138.12 193.29,138.12 193.29,35.65 189.35,39.59 189.35,134.18 35.65,134.18 35.65,39.59 189.35,39.59 193.29,35.65 31.71,35.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="130.24,134.18 134.18,134.18 134.18,116.44 130.24,116.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="130.24,98.71 134.18,98.71 134.18,39.59 130.24,39.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <text x="82.94" y="86.88" text-anchor="middle" dominant-baseline="central" class="fig-label">S1</text>
+    <text x="161.76" y="86.88" text-anchor="middle" dominant-baseline="central" class="fig-label">S2</text>
+    <g><polyline points="106.59,107.57 157.82,107.57" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="146.82,102.57 157.82,107.57 146.82,112.57" style="fill:var(--fig-accent)" /></g>
+    <text x="132.21" y="26.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">통행 가능 (개구부 O1)</text>
+    <g class="fig-scale"><line x1="12" y1="162" x2="51.41" y2="162" /><text x="57.41" y="162" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 문으로 이은 두 실</div></div></div>
+<figcaption><b>F6</b> 물리와 공간의 쌍이 깔끔하지 않은 세 경우. (a) 벽 없이 나눈 실: 거실과 식당은 두 실이지만 사이에 벽이 없다. 둘 사이 경계는 가상 경계로 남고, IFC 에서도 가상 요소(IfcVirtualElement)가 이런 경계를 맡는다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. (b) 열린 실 안의 기둥 하나: 기둥은 실을 나누지 않는다. 실의 축 윤곽과 ID 는 그대로이고, 안목 면적에서 기둥 단면만 빠진다(추천안). (c) 벽에 문을 낸 경우: 두 실은 그대로이고 인접 연결에 &#39;통행 가능&#39; 라벨이 붙는다(ADR-0012 결정 2). 개구부 자리의 경계는 개구부를 가리키는 가상 경계로 기록할 수 있다 <sup class="refs"><a class="ref" href="#C20">C20</a>, <a class="ref" href="#C38">C38</a></sup>. 가상의 평면이다. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>첫째, <strong>벽 없이 나눈 실</strong>이다. 거실과 식당은 두 실이지만 사이에 벽이 없다 (<a class="fref" href="#F6">F6</a>)(a). 공간 출발 경로에서 벽을 만들지 않기로 한 경우와 같고, 둘 사이 경계는 가상 경계로 남는다. IFC 의 가상 경계가 바로 이 경우를 위한 것이다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 이 실들은 &#39;실제로가 아니라 이론적으로 경계 지어진&#39; 실이다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>.</p>
+<p>둘째, <strong>열린 실 안의 기둥 하나</strong>다 (b). 기둥을 놓아도 실은 나뉘지 않는다. 우리 말로 바꾸면 기둥을 놓는 액션의 공간 쪽 짝은 &#39;쪼개기&#39;가 아니라 &#39;실 안에 내부 경계가 하나 생긴다&#39;이다. 축 윤곽 원본이라면 실의 윤곽은 그대로이고, 따라서 ADR-0012 의 &#39;모양이 바뀐 공간은 새 ID&#39; 규칙에 걸리지 않는다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 바뀌는 것은 안목 면적뿐이다. 이 해석은 결정 요청 2(모양 변경의 범위)와 묶여 있다.</p>
+<p>셋째, <strong>문으로 이은 두 실</strong>이다 (c). 벽에 개구부를 내도 두 실은 합쳐지지 않는다. ADR-0012 초안은 이것을 합치기와 구분해, 인접 연결에 &#39;통행 가능&#39; 라벨을 붙이는 일로 정했다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. IFC 에서는 개구부 자리의 경계를 개구부를 가리키는 가상 경계로 기록할 수 있다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 사이 벽을 아예 지우면 그때가 합치기이고 새 실 하나가 부모 둘을 갖는다.</p>
+</section>
+<section id="s6"><h2>6. 6. 정의서에 넣은 것과 남은 쟁점</h2>
+<p>두 정의서(research/elements/EL-IfcSlab-slab.md, EL-IfcSpace-space.md)에 위 내용을 칸마다 옮겼다. 슬래브는 level·outline·thickness·top_offset·kind 를 원본으로, 높이와 층 소속을 파생으로 둔다 <sup class="refs"><a class="ref" href="#C32">C32</a>, <a class="ref" href="#C2">C2</a></sup>. 실은 outline(축 윤곽)·parents·storey·name 을 원본으로, 경계 목록의 물리/가상 구분·안목 윤곽·높이·면적·인접을 파생으로 둔다 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C37">C37</a></sup>.</p>
+<ul><li>결정 요청 1(가장 중요): 실 윤곽의 원본은 벽 기준선(축 윤곽)인가 안쪽 면(안목 윤곽)인가. 추천은 축 윤곽.</li><li>결정 요청 2: 벽을 옮겨 실의 모양만 바뀔 때도 새 ID 인가. ADR-0012 3항을 위상 변화(쪼개기·합치기·올리기)에만 적용하자는 추천 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>.</li><li>결정 요청 3: 개구부 위치를 &#39;숙주의 국소 좌표&#39;로 일반화해, 슬래브에서는 (x, y)로 쓰는가 <sup class="refs"><a class="ref" href="#C36">C36</a>, <a class="ref" href="#C6">C6</a></sup>.</li></ul>
+<p>결정 요청은 모두 되돌릴 수 있다. 스키마와 기준 예제가 아직 없으므로, 정의서의 매개변수 표와 통제 칸만 바꾸면 된다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>실은 두 경로로 모두 정의되고, 두 경로는 같은 상태에 이른다. 차이는 이력뿐이다 (<a class="fref" href="#F3">F3</a>, <a class="fref" href="#F4">F4</a>). 그래서 우리에게 &#39;방을 만든다&#39;와 &#39;벽을 세운다&#39;는 같은 결과를 내는 두 문장이 될 수 있고, 도면에서 거꾸로 읽어낸 실은 어느 쪽으로 만들었는지 몰라도 된다.</p>
+<p>그 조건은 실 윤곽을 벽 기준선에 두는 것이다(축 윤곽 원본, 안목 윤곽 파생) (<a class="fref" href="#F5">F5</a>). 이것을 정해야 공간 출발 경로의 벽 생성 규칙(공유 변에 벽 하나, 기존 벽과 겹치는 변에는 만들지 않음)이 확정되므로 결정 요청 1을 가장 먼저 다뤄야 한다.</p>
+<p>슬래브는 레벨의 통제를 받는 수평 판으로, 높이를 갖지 않고 레벨을 참조한다 (<a class="fref" href="#C32">C32</a>, <a class="fref" href="#F1">F1</a>). 슬래브 개구부는 같은 개구부 계약에 붙고 위치만 (x, y)로 다르다 (<a class="fref" href="#F2">F2</a>). 남은 일은 IFC 페이지(IfcSlab, IfcSpace, IfcRelSpaceBoundary)를 이번에 다시 열지 못한 것을 사람이 한 번 대조하는 것, 면적 기준 법령을 원문으로 확인하는 것, 그리고 경계·인접·파생 관계를 #16 관계 목록에 넣는 것이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>IfcSlab 는 공간을 수직 방향으로 둘러쌀 수 있는 구성 요소이며, 바닥(아래에서 지지) 또는 지붕 슬래브가 된다.<br><q>A slab is a component of the construction that may enclose a space vertically.</q></td><td><a href="#src-S1">S1</a></td><td>6.1.3.35.1 의미 정의 첫 문장 (#4 C27)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>IfcSlab 페이지는 층 포함이나 층 높이를 말하지 않고, 공간 포함 또는 요소 합성 중 하나를 쓸 수 있다고만 한다. 슬래브 윗면을 층 높이에 맞추라는 규칙은 없다.</td><td><a href="#src-S1">S1</a></td><td>6.1.3.35 Spatial Containment 개념 (#4 C28)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>슬래브의 개구부도 IfcRelVoidsElement(역속성 HasOpenings)로 붙은 IfcOpeningElement 로 만들며, IfcSlab 의 직접 속성은 PredefinedType 하나다.</td><td><a href="#src-S1">S1</a></td><td>6.1.3.35 Openings 개념 / 속성표 (#4 C29)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>IfcSlabTypeEnum 값은 APPROACH_SLAB, BASESLAB, FLOOR, LANDING(계단·램프 안의 참), PAVING, ROOF, SIDEWALK, TRACKSLAB, WEARING, USERDEFINED, NOTDEFINED 다.</td><td><a href="#src-S2">S2</a></td><td>6.1.2.19 항목표 (#4 C30)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>개구부는 물리적 실체가 있는 요소 안의 보이드이며 벽·슬래브·보·기둥 등에 넣을 수 있다.</td><td><a href="#src-S6">S6</a></td><td>5.4.3.40.1 의미 정의 둘째·셋째 문장 (#4 C5)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>개구부 몸체의 직교 돌출은 윤곽을 뚫리는 요소에 직교로 돌출하며, 벽 개구부는 수평, 바닥 개구부는 수직으로 돌출한다.</td><td><a href="#src-S6">S6</a></td><td>5.4.3.40 Body 표현 (#13 C11)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>Qto_OpeningElementBaseQuantities 의 Depth 는 관통 개구부이면 뚫리는 요소의 두께, 리세스이면 그보다 작은 값이다.</td><td><a href="#src-S6">S6</a></td><td>5.4.5.3 수량표 (#13 C13)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>IfcRelVoidsElement 는 요소 하나와 개구부 하나 사이의 1:1 관계이며, 요소 형상에서 개구부 형상을 빼는 불리언 차집합을 뜻한다.</td><td><a href="#src-S7">S7</a></td><td>5.4.3.62.1 의미 정의 (#4 C9·C10)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>IfcBuildingStorey 는 높이를 가지며, 수직으로 경계 지어진 공간들의 (거의) 수평한 집합을 나타낸다.<br><q>The building storey has an elevation and typically represents a (nearly) horizontal aggregation of spaces that are vertically bound.</q></td><td><a href="#src-S8">S8</a></td><td>5.4.3.10 의미 정의 첫 문장 (#4 C22)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>IfcBuildingStorey 의 Elevation 은 건물 기준 0.00 에 대한 층 바닥의 높이이고, 구조 슬래브 높이(SSL)와 마감 바닥 높이(FFL)는 속성 집합에 따로 둔다.</td><td><a href="#src-S8">S8</a></td><td>5.4.3.10 속성표 Elevation, 속성 집합 설명 (#14 C25·C26)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>IfcSlab 의 몸체는 보통 수평 윤곽을 수직(z) 방향으로 돌출한 솔리드이고, 두께는 속성이 아니라 형상과 재료층 사용(IfcMaterialLayerSetUsage)·수량 집합에서 나온다.</td><td><a href="#src-S19">S19</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>실무의 철근콘크리트 바닥 슬래브 두께는 대략 0.15~0.3m 이다.</td><td><a href="#src-S19">S19</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>IfcSpace 는 실제로 또는 이론적으로 경계 지어진 면적이나 부피이며, 건물 안에서 특정 기능을 제공한다.<br><q>A space represents an area or volume bounded actually or theoretically.</q></td><td><a href="#src-S3">S3</a></td><td>5.4.3.64.1 의미 정의 첫째·둘째 문장 (#4 C60)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>IfcSpace 는 IfcElement 가 아니라 IfcSpatialStructureElement 의 하위형이며 층(외부 공간은 대지)에 연결된다.</td><td><a href="#src-S3">S3</a></td><td>5.4.3.64 형식 표현 SUBTYPE OF / 의미 정의 (#4 C61)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>IfcSpace 의 속성은 PredefinedType 과 ElevationWithFlooring(바닥 마감 높이)이고, 역속성 BoundedBy 가 IfcRelSpaceBoundary 집합을 가리킨다.</td><td><a href="#src-S3">S3</a></td><td>5.4.3.64 속성표 / 역속성표 (#4 C62)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>IfcSpaceTypeEnum 값은 SPACE, PARKING, GFA, BERTH, EXTERNAL·INTERNAL(폐지 예정), USERDEFINED, NOTDEFINED 다.</td><td><a href="#src-S4">S4</a></td><td>5.4.2.21 항목표 (#4 C63)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>IfcRelSpaceBoundary 는 공간의 물리적 또는 가상 경계를 정의하는, 요소와 공간 사이의 1:1 관계이며, 한 요소와 한 공간이 이런 관계를 여럿 가질 수 있다.<br><q>The space boundary defines the physical or virtual delimiter of a space</q></td><td><a href="#src-S5">S5</a></td><td>5.4.3.59.1 의미 정의 (#4 C56)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>IfcRelSpaceBoundary 의 역할은 RelatingSpace(IfcSpaceBoundarySelect)와 RelatedBuildingElement(IfcElement)이고, 그 밖에 ConnectionGeometry(선택), PhysicalOrVirtualBoundary, InternalOrExternalBoundary 를 가진다.</td><td><a href="#src-S5">S5</a></td><td>5.4.3.59 속성표 (#4 C57)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>1차 경계는 반대편 요소·공간의 변화를 무시한 공간 자신의 경계이고, 2차 경계는 반대편을 고려하며 2a(반대편이 공간)와 2b(반대편이 요소)로 나뉜다.</td><td><a href="#src-S5">S5</a></td><td>5.4.3.59.1 1st/2nd level 설명 (#4 C58)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>가상 경계(VIRTUAL)는 RelatedBuildingElement 가 IfcVirtualElement 를 가리켜야 하며, 형식 규칙상 가상 요소나 개구부(IfcOpeningElement)가 그 경계를 제공할 수 있다.</td><td><a href="#src-S5">S5</a></td><td>5.4.3.59 가상 경계 설명 / 형식 규칙 (#4 C59, #13 C31)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>공간 구조는 프로젝트에 귀속되는 공간 요소들의 계층 트리이며, IfcRelAggregates 로 전체와 부분을 잇는다. 부분 사이의 순서는 없다.<br><q>No order is implied between the parts.</q></td><td><a href="#src-S9">S9</a></td><td>4.1.4.1.4 첫 문단, 5.1.3.20.1 (#4 C34·C35)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>IFC 의 공간 분해(IfcRelAggregates)는 전체-부분 관계일 뿐, 한 공간이 다른 공간을 쪼개서 생겼다는 이력(부모)은 기록하지 않는다.</td><td><a href="#src-S19">S19</a></td><td>C21 에서 추론</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>IfcSpace 의 형상은 보통 바닥 윤곽을 높이만큼 돌출한 솔리드이고, 윤곽은 둘러싼 벽의 안쪽 면(안목)을 따른다.</td><td><a href="#src-S19">S19</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>IfcWall 은 공간을 경계 짓거나 나눌 수 있는 수직 구조물이다.<br><q>The wall represents a vertical construction that may bound or subdivide spaces.</q></td><td><a href="#src-S10">S10</a></td><td>6.1.3.41.1 의미 정의 (#4 C64)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>국내 건축법 시행령은 바닥면적을 벽·기둥 같은 구획의 중심선으로 둘러싸인 부분의 수평투영면적으로 정한다.</td><td><a href="#src-S19">S19</a></td><td>건축법 시행령 제119조 (기억, 이번에 열지 않음)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>공동주택의 전용면적은 벽의 안쪽 면(안목 치수)을 기준으로 산정한다.</td><td><a href="#src-S19">S19</a></td><td>주택법 계열 규정 (기억, 이번에 열지 않음)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>BIM 저작 도구의 실(Room) 객체는 둘러싼 벽에서 경계를 자동으로 찾고, 벽이 없는 곳은 별도의 실 구분선으로 나누며, 면적의 기준(벽 면 / 중심선)을 고를 수 있다.</td><td><a href="#src-S19">S19</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>평면 절단면은 슬래브를 자르지 않으며, 발밑 슬래브의 가장자리와 보이드 가장자리는 너머 실선으로, 단면에서 절단된 슬래브는 굵은 실선과 포셰로 그린다.</td><td><a href="#src-S12">S12</a></td><td>#5 해석 [표 · 슬래브] (근거 #5 C19·C21·C24~C26)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>실은 경계선을 따로 긋지 않고 둘러싼 요소의 선으로 드러나며, 실명·면적 같은 문자와 옅은 채움으로 표시한다.</td><td><a href="#src-S12">S12</a></td><td>#5 해석 [표 · 실] (#5 C38 추정)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>팔라디오 문법은 2단계에서 격자를 직사각형으로 둘러싸 외벽을 만든다.</td><td><a href="#src-S11">S11</a></td><td>p.8, 그림 5·6 (#10 C26)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>팔라디오 문법의 방 배치 규칙은 벽 패턴이 만든 공간을 이어 붙여 방을 만들고, 라벨 붙은 공간에만 적용된다.</td><td><a href="#src-S11">S11</a></td><td>pp.9–10, 그림 7·8 (#10 C28·C29)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>ADR-0005 초안은 통제 방향을 항상 질서 → 실체로 두고, 그 예로 &#39;레벨이 정해지면 슬래브가 맞춰 그려진다&#39;를 든다.</td><td><a href="#src-S13">S13</a></td><td>결정 6</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>ADR-0005 초안의 실체 액션은 물리·공간 요소를 쌍으로 만들며, 출발점이 물리(벽을 세운다 → 공간이 나뉜다)이거나 공간(방을 만든다 → 벽이 생긴다)이다.</td><td><a href="#src-S13">S13</a></td><td>결정 5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>ADR-0005 초안은 쌍이 깔끔하지 않은 경우(열린 공간의 기둥 하나 등)의 처리를 #15 의 열린 질문으로 남겼다.</td><td><a href="#src-S13">S13</a></td><td>결과 · 열린 질문</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>ADR-0010 초안은 레벨을 질서 요소(높이 기준), 층을 공간 묶음으로 두고 층이 레벨을 참조하게 한다.</td><td><a href="#src-S14">S14</a></td><td>결정 1·2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>ADR-0011 초안은 개구부의 위치를 숙주 벽 경로 위 거리 s 와 하단 높이 sill 로 두고, 크기의 원본을 개구부로 둔다.</td><td><a href="#src-S15">S15</a></td><td>결정 1·2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>ADR-0012 초안은 공간 연산이 새로 생긴 공간에 그 자리에서 ID 를 주고, 모양이 바뀐 공간은 항상 새 ID 를 받으며 옛 ID 는 부모로만 남는다고 정한다.</td><td><a href="#src-S16">S16</a></td><td>결정 1·3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>ADR-0012 초안에서 합치기는 사이 벽을 지우는 공간 출발 실체 액션이고, 벽을 남기고 문·개구부로 잇는 것은 합치기가 아니라 인접 연결에 &#39;통행 가능&#39; 라벨을 붙이는 일이다.</td><td><a href="#src-S16">S16</a></td><td>결정 2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>12-07 회의는 D-005 의 방향으로 &#39;공간이 자기 국소 축·격자를 데리고 다닌다&#39;(C&#39;안)를 받아들이고, ADR 은 12-12 조립 회의에서 만들기로 했다.</td><td><a href="#src-S17">S17</a></td><td>논의와 결정 6절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>#14 의 레벨 정의서 초안은 슬래브 윗면이 레벨 높이에 맞춰진다고 쓰고, 레벨이 구조 슬래브 윗면인지 마감 바닥인지를 결정 요청 3으로 올렸다(추천: 구조 슬래브 윗면).</td><td><a href="#src-S18">S18</a></td><td>EL-X-level 4절·4-1절, decisions.md 3/3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>IFC 4.3.2 의 IfcSlab, IfcSpace, IfcRelSpaceBoundary 공식 페이지를 다시 열려 했으나 이번 실행에서는 도구의 출처 확인 단계가 승인 시간 초과로 막혀 열지 못했다. 우회(미러, 캐시, curl)는 쓰지 않았다. 대신 선행 카드 #4(IFC 원문 확인)와 #13(벽·개구부 명세)이 원문 확인으로 기록한 주장을 위치와 함께 인용하고, 검증 주체 칸에 &#39;이번에 다시 열지 않음&#39;을 적었다. ADR-0005·0010·0011·0012 초안과 12-07 회의록, #14 의 레벨 정의서 초안(브랜치), #5 의 선 위계 해석 표, #10 의 팔라디오 문법 주장은 저장소에서 직접 읽었다. 두 경로의 비교는 같은 가상 평면(외벽 기준선 8×5m, 벽 두께 0.2m)에 두 액션 순서를 적용해 결과 상태(벽, 실, 부모, 경계, 인접)를 나란히 세는 방식으로 했다. 법규·실무 관행(면적 기준, 슬래브 두께, BIM 도구의 실 객체)은 기억에 의존해 추정으로 표시했다. 도판은 모두 가상의 평면·단면을 우리 폴리곤으로 그렸다.</p>
+<h3>한계</h3><ul><li>IFC 페이지(IfcSlab, IfcSpace, IfcRelSpaceBoundary)를 이번 실행에서 열지 못했다(도구의 출처 확인 단계 승인 시간 초과). 우회하지 않았다. IFC 주장은 #4(12-07)·#13·#14 가 원문 확인으로 기록한 것을 위치와 함께 인용했고, 검증 주체 칸에 &#39;이번에 다시 열지 않음&#39;을 적었다. 회의에서 C1~C3, C13~C20 을 한 번 대조하길 권한다.</li><li>IfcSlab 의 몸체 표현과 두께의 출처(C11), IfcSpace 의 형상이 안목을 따른다는 것(C23), IFC 공간 분해에 이력이 없다는 것(C22)은 원문으로 확인하지 않았다(추정).</li><li>면적 산정 기준(C25, C26), 슬래브 두께 범위(C12), BIM 도구의 실 객체 동작(C27)은 기억이다. 법령 원문과 도구 문서를 열지 않았다.</li><li>두 경로 비교는 직사각형 평면 하나(실 둘)에서만 했다. 곡선 벽, 비직교 벽, 벽이 실을 다 닫지 못하는 경우, 세 실 이상이 한 점에서 만나는 경우의 벽 생성 규칙은 그리지 않았다.</li><li>슬래브의 평면 윤곽이 무엇에 맞춰지는지(격자 축, 외벽 바깥 면)는 정하지 않았다. 바닥·천장 슬래브를 &#39;방을 만든다&#39;가 함께 만드는지도 열린 질문으로 남겼다.</li><li>도면 표현은 #5 의 해석 표를 따랐고 실제 도면으로 역설계 단서를 검증하지 않았다. 슬래브 개구부의 대각선 표기는 관행에 대한 기억이다.</li></ul>
+<h3>다음 질문</h3><ul><li>#16 관계 목록 v0: 공간 경계(물리·가상), 인접(통행 가능 라벨), 파생(부모) 관계를 이 보고서의 F4 기록 형식으로 넣는다.</li><li>벽 생성 규칙의 경계 사례: 세 실이 만나는 점, 닫히지 않는 벽, 비직교 벽에서 &#39;공유 변에 벽 하나&#39; 규칙이 유지되는지 그려 본다.</li><li>IfcSlab·IfcSpace·IfcRelSpaceBoundary 원문을 다시 열어 C1~C3, C11, C13~C23 을 대조하고, 건축법 시행령 제119조 원문으로 C25 를 확인한다.</li><li>12-12 조립 회의: 실의 국소 축·격자(D-005)와 실 정의서 frame 칸을 함께 다듬는다.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcSlab.htm" rel="noopener">6.1.3.35 IfcSlab (IFC 4.3.2) — #4 보고서 C27~C29 가 원문 확인, 이번 실행의 재열람은 차단됨</a> · 표준</li><li id="src-S2">S2. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcSlabTypeEnum.htm" rel="noopener">6.1.2.19 IfcSlabTypeEnum (IFC 4.3.2) — #4 보고서 C30</a> · 표준</li><li id="src-S3">S3. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcSpace.htm" rel="noopener">5.4.3.64 IfcSpace (IFC 4.3.2) — #4 보고서 C60~C62, 재열람 차단</a> · 표준</li><li id="src-S4">S4. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcSpaceTypeEnum.htm" rel="noopener">5.4.2.21 IfcSpaceTypeEnum (IFC 4.3.2) — #4 보고서 C63</a> · 표준</li><li id="src-S5">S5. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcRelSpaceBoundary.htm" rel="noopener">5.4.3.59 IfcRelSpaceBoundary (IFC 4.3.2) — #4 보고서 C56~C59, #13 보고서 C31, 재열람 차단</a> · 표준</li><li id="src-S6">S6. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcOpeningElement.htm" rel="noopener">5.4.3.40 IfcOpeningElement, 5.4.5.3 Qto_OpeningElementBaseQuantities (IFC 4.3.2) — #4 보고서 C5, #13 보고서 C11·C13</a> · 표준</li><li id="src-S7">S7. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcRelVoidsElement.htm" rel="noopener">5.4.3.62 IfcRelVoidsElement (IFC 4.3.2) — #4 보고서 C9·C10</a> · 표준</li><li id="src-S8">S8. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcBuildingStorey.htm" rel="noopener">5.4.3.10 IfcBuildingStorey (IFC 4.3.2) — #4 보고서 C22, #14 보고서 C25·C26</a> · 표준</li><li id="src-S9">S9. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/concepts/Object_Composition/Aggregation/Spatial_Composition/content.html" rel="noopener">4.1.4.1.4 Spatial Composition 개념, 5.1.3.20 IfcRelAggregates (IFC 4.3.2) — #4 보고서 C34·C35</a> · 표준</li><li id="src-S10">S10. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcWall.htm" rel="noopener">6.1.3.41 IfcWall (IFC 4.3.2) — #4 보고서 C64</a> · 표준</li><li id="src-S11">S11. <a href="https://www.andrew.cmu.edu/user/ramesh/teaching/course/48-747/subFrames/readings/Stiny&amp;MItchell-1978-EPB5_5-18.ThePalladianGrammar.pdf" rel="noopener">G. Stiny, W. J. Mitchell (1978) &quot;The Palladian grammar&quot;, Environment and Planning B 5 — #10 보고서 C26·C28·C29 재인용</a> · 원전</li><li id="src-S12">S12. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-07-line-hierarchy/data.json" rel="noopener">#5 보고서 R-2026-12-07-line-hierarchy 해석 표 [표 · 슬래브], [표 · 실]</a> · 해설</li><li id="src-S13">S13. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0005-atomic-elements-and-actions.md" rel="noopener">ADR-0005 원자 요소의 층위와 액션의 두 부류 (초안, 12-06)</a> · 결정</li><li id="src-S14">S14. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0010-level-and-storey.md" rel="noopener">ADR-0010 레벨과 층 (초안, 12-07)</a> · 결정</li><li id="src-S15">S15. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0011-opening-owns-size.md" rel="noopener">ADR-0011 개구부가 위치·크기의 원본 (초안, 12-07)</a> · 결정</li><li id="src-S16">S16. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0012-space-operations-and-ids.md" rel="noopener">ADR-0012 공간 연산, ID, 라벨 (초안, 12-07)</a> · 결정</li><li id="src-S17">S17. <a href="https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-07-evening.md" rel="noopener">회의록 2026-12-07 저녁 회의 6절 (D-005)</a> · 회의록</li><li id="src-S18">S18. <a href="https://github.com/lvnovrthts/archlang/blob/claude/research-14-axis-grid-level-column/research/elements/EL-X-level.md" rel="noopener">#14 정의서 EL-X-level 과 결정 요청 초안 3 (브랜치 claude/research-14-axis-grid-level-column)</a> · 해설</li><li id="src-S19">S19. 작성자 기억과 추론 (검증 필요) · 추정</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
