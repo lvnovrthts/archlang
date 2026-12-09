@@ -1,9 +1,9 @@
 ---
 id: EL-IfcWall-wall
-version: 0.1.1
+version: 0.2.0
 status: draft
 owner: research
-updated: 2026-12-09
+updated: 2026-12-10
 category: physical
 ---
 
@@ -14,6 +14,18 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcWall-wall.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.2 변경 (#31, 2026-12-10)
+근거 보고서: `research/reports/2026-12-10-definitions-v02/` (R-2026-12-10-definitions-v02). "작업 가설 H-31-n" 은 회의가 아직 정하지 않아 결정 요청(그 보고서 `decisions.md`)의 추천안을 넣은 값이다. 다르게 정해지면 그 칸만 고친다.
+
+| 칸 | v0.1 | v0.2 | 근거 |
+|---|---|---|---|
+| material_group | 없음 | concrete 등, 기본 concrete | G4, ADR-0017 결정 1 (12-09 회의), R-2026-12-10-definitions-v02 C2·C3 |
+| priority | 없음 | 50 (칸막이도 50), 맞댐 관계가 덮어씀 | G4, ADR-0017 결정 2 + 작업 가설 H-31-1, C24 |
+| height → top_ref·top_offset | 아래 레벨에서 위 레벨까지(가설) | 위끝 = 바로 위 수평 부재 아랫면 + 0 | G12, ADR-0018 결정 1 (12-09 회의), C5·C14 |
+| path 끝·접합 정리 | 윤곽 단계에서 정리 | 교점 끝, 같은 재료군 합침, 다르면 우선순위 | G3, ADR-0017 결정 3, C4 |
+| path 방향 | 규칙 없음 | 자유 + 생성 기본값 + 뒤집기 규칙 | G5, 작업 가설 H-31-2, C16·C39 |
+| 관계 | 맞댐: 벽 | 맞댐: 벽·기둥, 지지: 슬래브·보 | ADR-0017 결정 4, ADR-0018 |
 
 ## 1. IFC 대응
 - 엔터티: `IfcWall` (IFC 4.3.2, IFC4X3_ADD2). 공간을 경계 짓거나 나누는 수직 구조물이며 하중 지지는 필수가 아니다. 근거: R-2026-12-07-wall-opening-spec C1, R-2026-12-07-ifc-elements-relations C64
@@ -40,23 +52,30 @@ category: physical
 | 입면 | - | 외곽 실선(윤곽 강조), 개구부 윤곽은 가는 실선, 지반선은 가장 굵게 | 중간 · role `beyond`, 지반선 `cut` |
 
 ## 4. 3D 표현
-- 기하: 경로(축 곡선)를 정렬 오프셋만큼 옮긴 평면 윤곽(두께 일정)을 바닥 높이에서 높이만큼 수직 돌출한 솔리드. 벽 접합(L·T·X)은 윤곽 단계에서 정리하고, 개구부는 뚫기 관계로 이 솔리드에서 뺀다(불리언 차집합). IFC 의 Axis(2D 열린 곡선) + Body(SweptSolid) 구성과 같다. 근거: C2, C3, C15
+- 기하: 경로(축 곡선)를 정렬 오프셋만큼 옮긴 평면 윤곽(두께 일정)을 바닥 높이에서 위끝(top_ref 아랫면 + top_offset)까지 수직 돌출한 솔리드. 벽 접합(L·T·X)은 윤곽 단계에서 정리하고(v0.2 정리 규칙은 아래), 개구부는 뚫기 관계로 이 솔리드에서 뺀다(불리언 차집합). IFC 의 Axis(2D 열린 곡선) + Body(SweptSolid) 구성과 같다. 근거: C2, C3, C15
 - 파라미터:
 
 | 이름 | 단위 | 범위 | 기본값 |
 |---|---|---|---|
-| path (경로) | m, 점 목록 | 열린 폴리라인(직선 구간 1개 이상). 곡선 벽은 원호 구간(IFC 는 IfcCircle 기반) | 없음(필수) |
+| path (경로) | m, 점 목록 | 열린 폴리라인(직선 구간 1개 이상). 곡선 벽은 원호 구간(IFC 는 IfcCircle 기반). 끝점은 축 교점(맞댐이 있으면 정리 전 값, ADR-0017 결정 3). 방향은 자유(IFC 와 같음, R-2026-12-10-definitions-v02 C39) | 없음(필수). 생성 기본 방향: 외벽은 반시계(실을 왼쪽에), 내벽은 좌표가 커지는 쪽(남 → 북, 서 → 동) (작업 가설 H-31-2) |
 | thickness (두께) | m | 0.1~0.4 (추정, C39) | 0.2 (추정) |
-| height (높이) | m | 2.4~6.0 (추정) | 아래 레벨에서 위 레벨까지 (가설, D-001 대기) |
+| height (높이) | m, 파생 | 2.4~6.0 (추정) | 직접 쓰지 않는다. 위끝 − 바닥. 위끝 = top_ref 의 아랫면 + top_offset (v0.2, G12, ADR-0018 결정 1, R-2026-12-10-definitions-v02 C5) |
+| top_ref (위끝 기준) | 요소 ID, 파생 | 바로 위에 얹히는 수평 부재: 경로를 덮는 보가 있으면 보, 없으면 위 레벨의 슬래브, 둘 다 없으면 위 레벨(높이 그대로) | 파생 (v0.2, ADR-0018 결정 1·2) |
+| top_offset (위끝 오프셋) | m | -1.0~1.0 (추정) | 0 (v0.2. 0이 아니면 허리벽·띠창 위 벽 등) |
+| material_group (재료군) | 열거 | concrete / masonry / steel / wood / gypsum / glass / other. IFC 로 낼 때 IfcMaterial.Category 꼴 이름(추정, R-2026-12-10-definitions-v02 C35) | concrete (v0.2, G4, ADR-0017 결정 1. 기본값 자체는 작업 가설 H-31-1) |
+| priority (접합 우선순위 기본값) | 정수 | 0~100. IFC IfcMaterialLayer.Priority 의 요소 하나짜리 꼴. 맞댐 관계의 priorities 가 접합마다 덮어쓴다(IfcRelConnectsPathElements Relating/RelatedPriorities, R-2026-12-10-definitions-v02 C24) | 50, 칸막이도 50 (작업 가설 H-31-1) |
 | base_offset (바닥 오프셋) | m | -0.5~0.5 (추정) | 0 (바닥 레벨에 맞춤) |
 | justification (정렬) | 열거 | 중심 / 왼쪽 면 / 오른쪽 면 (경로 진행 방향 기준) | 중심 (추정) |
 | offset (축-면 거리) | m | -thickness~thickness | justification 에서 계산. IFC 로 낼 때는 IfcMaterialLayerSetUsage.OffsetFromReferenceLine 에 해당(C6) |
 | kind (종류) | 열거 | IfcWallTypeEnum 의 부분집합: STANDARD / PARTITIONING / SHEAR / PARAPET | STANDARD |
 | is_external, load_bearing | 불리언 | Pset_WallCommon 과 같음(C7) | false / false (추정) |
 
+- 접합 정리 규칙(v0.2, G3·G4, ADR-0017 결정 3, R-2026-12-10-definitions-v02 C4, 그림 5): 경로 끝은 축 교점. 맞댄 두 요소의 material_group 이 같으면 끝나는 쪽을 상대 기준선 너머 반두께까지 늘려 합친다(포셰 하나). 다르면 priority 가 낮은 쪽을 높은 쪽 면에서 자른다. 값이 같으면 이어지는 쪽(IFC T 접합의 Relating, ATPATH)이 이긴다(작업 가설 H-31-1, C26). 연귀는 v0 에서 뺀다.
+- 경로 뒤집기(v0.2, 작업 가설 H-31-2): 경로를 뒤집는 액션은 justification(왼쪽 ↔ 오른쪽), 붙은 개구부 s(→ 길이 − s − width), 채움의 facing·hand 를 함께 바꾼다. 그래서 같은 벽을 어느 방향으로 적어도 도면은 같다.
+
 ## 4-1. 통제 (어떤 질서 요소에 맞춰지나)
 - 축·격자: 경로가 축선(격자 축) 위에 놓이거나 축에서 일정 거리 떨어져 놓인다. justification 이 "축이 벽의 어디를 지나는가"를 정한다. 근거: C2, #4 해석 `[대응표] 축/격자`
-- 레벨: 벽의 바닥은 아래 레벨에, 위끝은 위 레벨(또는 위 슬래브 아랫면)에 맞춰진다. **가설**이다. IFC 는 벽 높이를 속성으로 두지 않고 레벨에 맞추라는 규칙도 없다(C4, #4 C22~C28). D-001(레벨과 층) 결정 전까지 확정하지 않는다.
+- 레벨과 수평 부재: 벽의 바닥은 아래 레벨에, 위끝은 바로 위에 얹히는 수평 부재(보 → 슬래브 → 위 레벨)의 아랫면에 맞춰진다(v0.2, ADR-0018 결정 1, 12-09 회의). 높이는 레벨 → 수평 부재 → 벽으로 흐른다. IFC 는 벽 높이를 속성으로 두지 않고 레벨에 맞추라는 규칙도 없으므로(C4, #4 C22~C28) 우리 규칙이다. Pset_WallCommon.ExtendToStructure(C7)는 이 규칙으로 늘 참이 되는 값으로 내보낸다(추정).
 - 벽은 개구부를 통제한다: 개구부의 위치(경로 위 거리)와 깊이(=두께)가 벽에 묶인다. 이는 질서 → 실체가 아니라 숙주 → 손님 의존이다(보고서 해석 `[통제 방향 주의]`).
 
 ## 4-2. 생성 액션
@@ -70,8 +89,9 @@ category: physical
 ## 5. 관계
 | 관계 | 상대 요소 | 도면에서 | 실제로 |
 |---|---|---|---|
-| 맞댐 | 벽 | L·T·X 교차: 같은 재료면 윤곽을 합쳐 교차선 없음, 다르면 경계선을 남기고 우선순위 높은 쪽이 낮은 쪽을 자른다 | `IfcRelConnectsPathElements`(경로의 시작·중간·끝 연결, C30). IfcConnectionTypeEnum 표 6.1.2.7.D: L (ATSTART,ATSTART)·(ATEND,ATSTART), T (ATPATH,ATSTART). 이어지는 벽이 Relating, 끝나는 벽이 Related(#30 원문확인) |
+| 맞댐 | 벽·기둥 | L·T·X 교차: material_group 이 같으면 윤곽을 합쳐 교차선 없음, 다르면 경계선을 남기고 priority 높은 쪽이 낮은 쪽을 자른다(v0.2, ADR-0017. 벽–기둥 추가) | `IfcRelConnectsPathElements`(경로의 시작·중간·끝 연결, C30). IfcConnectionTypeEnum 표 6.1.2.7.D: L (ATSTART,ATSTART)·(ATEND,ATSTART), T (ATPATH,ATSTART). 이어지는 벽이 Relating, 끝나는 벽이 Related(#30 원문확인) |
 | 뚫기 | 개구부 | 벽 띠가 끊긴다 | `IfcRelVoidsElement` 1:1, 벽 솔리드에서 개구부 솔리드를 뺀다(C15) |
+| 지지(얹힘) | 슬래브·보 | 단면에서 슬래브·보 띠가 벽 띠 위에 얹힌다. 위끝 = 그 아랫면이라 겹치지 않는다(v0.2) | 관계 목록 지지(ADR-0014 결정 6). 하중 흐름은 IFC 건축 모델에 없다(R-2026-12-10-definitions-v02 C34) |
 | 경계 | 실 | 벽의 안쪽 면이 실의 윤곽선이 된다 | `IfcRelSpaceBoundary`(물리 경계, C31) |
 | 정렬 | 축·격자 | 일점쇄선 축과 벽 중심(또는 면)이 겹친다 | `IfcGridPlacement`·`IfcRelPositions`(#4 C44~C47) |
 | 포함 | 층 | 층 평면도에 그려진다 | `IfcRelContainedInSpatialStructure`(#4 C24) |
@@ -102,11 +122,13 @@ category: physical
 - 벽 높이의 원본은 레벨인가 값인가(D-001 대기). 위끝이 위 슬래브 아랫면에 닿는가(ExtendToStructure, C7)를 매개변수로 둘 것인가.
 - justification 을 IFC 재료층 오프셋(C6)과 어떻게 대응시키나. 층 구성이 범위 밖인 지금은 "축-면 거리" 하나로 충분한가.
 - 곡선 벽과 두께가 변하는 벽은 이번 계약에 넣지 않았다. 넣을 때 경로 매개변수 s(거리)의 정의가 바뀌는가.
-- 맞댐 관계의 재료군·우선순위(#5 결정 요청 초안 2)를 벽의 속성으로 둘지 관계의 속성으로 둘지. → 12-09 회의: 재료군은 요소 속성, 우선순위는 맞댐 관계(ADR-0017 초안). 반영은 #31.
+- 맞댐 관계의 재료군·우선순위(#5 결정 요청 초안 2)를 벽의 속성으로 둘지 관계의 속성으로 둘지. → 12-09 회의: 재료군은 요소 속성, 우선순위는 맞댐 관계(ADR-0017 초안). **v0.2 에 반영(#31)**: 요소 기본값 + 관계 덮어쓰기. 기본값 숫자는 작업 가설 H-31-1.
+- (v0.2) 벽을 층(구체·단열·마감)으로 나누면 priority 를 층 단위(IfcMaterialLayer.Priority)로 내려야 한다. 지금은 범위 밖.
+- (v0.2) IfcRelInterferesElements 의 ImpliedOrder(Relating 에서 Related 를 뺀다, R-2026-12-10-definitions-v02 C27)를 맞댐 정리의 IFC 짝으로 쓸지, 접합을 실현하는 부재(IfcRelConnectsWithRealizingElements)를 들일지.
 - 벽 → 개구부 의존을 "통제"라 부를지(보고서 해석 `[통제 방향 주의]`).
-- (#17 G3) 경로의 끝이 축 교점인가 상대 벽의 면인가, L·T 접합에서 몸체를 얼마나 늘리거나 자르는가(연장 합침 / 맞댐 / 연귀). "윤곽 단계에서 정리"만으로는 모서리 모양이 정해지지 않는다. 근거: R-2026-12-09-plan-from-spec C15, 그림 5, 결정 요청 1.
-- (#17 G4) 파라미터 표에 재료군 칸이 없어 "같은 재료면 합친다"를 판단할 값이 없다. 재료군을 벽 속성으로 둘지 맞댐 관계의 매개변수로 둘지. 근거: R-2026-12-09-plan-from-spec C18, 결정 요청 1.
-- (#17 G5) 경로 방향 규칙이 없는데 justification(왼쪽·오른쪽 면), 개구부 s, 문·창 facing 이 경로 방향에 기댄다. 근거: R-2026-12-09-plan-from-spec C21, 그림 7 (d), 결정 요청 3.
+- (#17 G3, v0.2 에서 닫힘: ADR-0017 결정 3) 경로의 끝이 축 교점인가 상대 벽의 면인가, L·T 접합에서 몸체를 얼마나 늘리거나 자르는가(연장 합침 / 맞댐 / 연귀). "윤곽 단계에서 정리"만으로는 모서리 모양이 정해지지 않는다. 근거: R-2026-12-09-plan-from-spec C15, 그림 5, 결정 요청 1.
+- (#17 G4, v0.2 에서 닫힘: material_group·priority 칸) 파라미터 표에 재료군 칸이 없어 "같은 재료면 합친다"를 판단할 값이 없다. 재료군을 벽 속성으로 둘지 맞댐 관계의 매개변수로 둘지. 근거: R-2026-12-09-plan-from-spec C18, 결정 요청 1.
+- (#17 G5, v0.2 작업 가설 H-31-2: 방향 자유 + 생성 기본값 + 뒤집기 규칙. #32 가 실 반대편을 들이면 facing 을 실 ID 로 적는 안을 다시 본다) 경로 방향 규칙이 없는데 justification(왼쪽·오른쪽 면), 개구부 s, 문·창 facing 이 경로 방향에 기댄다. 근거: R-2026-12-09-plan-from-spec C21, 그림 7 (d), 결정 요청 3.
 
 ## 범위 밖
 - 벽체 구성(층), 조명, 배관·전기, 경사 슬래브·램프·스킵 플로어 (12-06 회의)

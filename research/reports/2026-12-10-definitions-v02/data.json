@@ -1,0 +1,6662 @@
+{
+ "id": "R-2026-12-10-definitions-v02",
+ "title": "정의서 v0.2: 생성 시험의 기본값 빈칸을 닫고 보를 더하다",
+ "date": "2026-12-10",
+ "dept": "research",
+ "issue": 31,
+ "summary": [
+  "#17·#29 생성 시험의 빈칸 19곳을 판정했다: 회의 결정으로 닫힘 4(G3·G4·G6·G12), 결정 요청 추천안을 작업 가설로 넣어 닫힘 6(G5·G7·G8·G10·G14·G15), 다른 카드로 9(관계 #32 다섯, 뷰·격자 12-12 셋, 면적 #35 하나).",
+  "정의서 여섯(벽·기둥·슬래브·개구부·문·창)을 v0.2 로 올렸다: material_group, 우선순위 기본값(IFC Priority 꼴), 위끝 = 바로 위 수평 부재 아랫면, 슬래브 기본 윤곽 = 외벽 바깥 면, 개구부 기준 잼과 유효 구간, 문·창 부품 치수와 뷰별 문짝 각.",
+  "#29 의 두 실 평면을 v0.2 값으로 다시 쓰니 gap 표시 칸이 74 → 38, temp 칸이 18 → 5 로 줄었다. 남은 표시는 모두 다른 카드로 넘긴 빈칸이다. 다시 그린 단면에서 벽·기둥은 위 슬래브와 겹치지 않는다(v0.1 은 0.2 겹침).",
+  "보(IfcBeam) 정의서 초안을 새로 썼다. 원자 판정 시험 넷을 통과하고, 지지 사슬(라멘·벽식·무량판)의 가운데 고리다. ADR-0013 원자 목록 보완안은 결정 요청 초안 1 이다.",
+  "결정 요청 4건(가장 중요: 보를 원자 목록에 더한다). 주장 41개: 원문확인 23 / 2차자료 12 / 추정 6. IfcBeam 원문은 이번에 열지 못해 #4 의 원문 확인을 재인용했다."
+ ],
+ "abstract": "이 보고서는 12-09 회의가 나눈 빈칸 세 무리 가운데 첫째, 곧 요소 정의서의 기본값 빈칸을 한 번에 닫는다. 생성 시험 두 번(#17 방 하나, #29 두 실과 단면)이 찾은 빈칸 19곳을 하나씩 판정하고, 회의가 정한 것(접합부 정리와 재료군, 수직 부재의 위끝)은 정의서에 반영하고, 아직 정하지 않은 것은 결정 요청의 추천안을 작업 가설로 넣었다. 칸 이름과 기본값은 IFC 4.3 의 구조에 맞췄다. 재료군은 요소 속성, 우선순위는 요소 기본값을 맞댐 관계가 접합마다 덮어쓰는 꼴로 두어 IfcMaterialLayer.Priority 와 RelatingPriorities·RelatedPriorities 의 짝과 같은 자리에 놓았다. 그런 다음 #29 의 두 실 평면을 v0.2 값으로 다시 써서 같은 스크립트로 평면과 단면을 다시 그렸다. 결론은 세 가지다. 첫째, 19곳 가운데 10곳이 닫혔다(회의 결정 4, 작업 가설 6). 나머지 9곳은 모두 관계 모델·뷰·면적 기준의 일이라 이 카드의 범위 밖이다. 둘째, plan.json 의 gap 표시 칸이 74개에서 38개로, 임시 값 표시가 18개에서 5개로 줄었고, 다시 그린 단면에서 벽은 위 슬래브와 겹치지 않는다. 셋째, 위끝 규칙이 \"바로 위 수평 부재\"를 찾으므로 보가 없으면 규칙이 완결되지 않는다. 보 정의서 초안을 새로 쓰고, 원자 목록에 더하는 안을 결정 요청으로 올린다.",
+ "questions": [
+  "#17·#29 생성 시험이 찾은 \"기본값 빈칸\"을 요소 정의서에 한 번에 반영하면 정의서 v0.2 는 어떤 모습인가.",
+  "반영한 뒤 #17·#29 의 plan.json 에서 temp·gap 표시가 몇 개나 사라지는가."
+ ],
+ "sections": [
+  {
+   "title": "빈칸 19곳의 판정",
+   "body": [
+    "19곳 가운데 이번 카드가 닫을 수 있는 것은 기본값 빈칸이고, 나머지는 다른 자리의 일이다. 12-09 회의는 빈칸을 기본값 빈칸, 관계 모델의 구멍, 원자 목록의 빈 자리로 나누고 첫째를 이 카드에 맡겼다 [C1]. 판정은 세 가지로 했다. **닫힘**, 곧 회의 결정(ADR 초안)이 값을 정한 것. **작업 가설로 닫힘**, 곧 회의가 아직 정하지 않아 결정 요청의 추천안을 임시로 넣고 그렇다고 표시한 것. **다른 카드로**, 곧 관계 모델(#32)이나 새 원자(12-12 조립 회의)가 정해야 하는 것 [F1].",
+    {
+     "figure": "F1"
+    },
+    "닫힌 네 곳 가운데 셋은 회의가 직접 정했다. 경로 끝과 모서리 정리(G3)와 재료군의 자리(G4)는 ADR-0017 초안이 [C2, C3, C4], 벽·기둥 위끝(G12)은 ADR-0018 초안이 정했다 [C5]. 넷째인 개구부 기준 잼(G6)은 새 결정 없이 따라 나왔다. 경로 끝이 축 교점이라면(ADR-0017) s 는 교점에서 재는 값이고, \"왼쪽 잼\"은 경로 진행 방향의 시작 쪽 잼이라는 뜻으로만 읽힌다 [C4, C23]. 남은 것은 그 자리에 다른 몸체가 없어야 한다는 검사뿐이다.",
+    {
+     "table": {
+      "caption": "표 1. 빈칸 판정표(G1~G19). 닫힘 4 / 작업 가설 6 / 다른 카드로 9. 번호는 #29 plan.json 의 gaps [C11]",
+      "head": [
+       "빈칸",
+       "내용",
+       "판정",
+       "근거·넘긴 곳"
+      ],
+      "rows": [
+       [
+        "G1",
+        "평면 뷰의 절단 높이",
+        "다른 카드로",
+        "12-12 조립 회의(뷰 원자)"
+       ],
+       [
+        "G2",
+        "격자 u·v 축의 방향",
+        "다른 카드로",
+        "12-12 조립 회의(격자·질서 부류)"
+       ],
+       [
+        "G3",
+        "벽 경로의 끝과 모서리 정리",
+        "닫힘",
+        "ADR-0017 결정 3 [C4]"
+       ],
+       [
+        "G4",
+        "벽–기둥 맞댐과 재료군의 자리",
+        "닫힘",
+        "ADR-0017 결정 1·2 [C3]. 우선순위 숫자는 H-31-1"
+       ],
+       [
+        "G5",
+        "벽 경로의 방향",
+        "작업 가설",
+        "H-31-2, 결정 요청 3"
+       ],
+       [
+        "G6",
+        "개구부 s 의 기준 잼과 유효 구간",
+        "닫힘",
+        "ADR-0017 결정 3 + ADR-0011 결정 1 [C15, C23]"
+       ],
+       [
+        "G7",
+        "문 여는 쪽·손·경첩 축",
+        "작업 가설",
+        "H-31-3, 결정 요청 3"
+       ],
+       [
+        "G8",
+        "창대·유리선·문턱 치수",
+        "작업 가설",
+        "H-31-4, 결정 요청 4"
+       ],
+       [
+        "G9",
+        "실 경계의 단위",
+        "다른 카드로",
+        "#32"
+       ],
+       [
+        "G10",
+        "슬래브 윤곽의 기준선",
+        "작업 가설",
+        "H-31-5, 결정 요청 4"
+       ],
+       [
+        "G11",
+        "평면에 적는 실 면적",
+        "다른 카드로",
+        "#35(기본설계 도서·법령의 면적 기준)"
+       ],
+       [
+        "G12",
+        "벽·기둥 위끝과 위 슬래브의 겹침",
+        "닫힘",
+        "ADR-0018 결정 1 [C5]"
+       ],
+       [
+        "G13",
+        "단면 뷰의 매개변수",
+        "다른 카드로",
+        "12-12 조립 회의(뷰 원자)"
+       ],
+       [
+        "G14",
+        "단면에서 문짝의 상태",
+        "작업 가설",
+        "H-31-6, 결정 요청 4 [C17]"
+       ],
+       [
+        "G15",
+        "지반선",
+        "작업 가설",
+        "H-31-7, 결정 요청 4"
+       ],
+       [
+        "G16~G19",
+        "경계의 면·반대편, 공유 구간 좌표, 인접 기록, 통행 가능·외부",
+        "다른 카드로",
+        "#32"
+       ]
+      ]
+     }
+    },
+    "판정의 기준은 ADR-0019 다. 칸 이름·기본값·방향 규약은 IFC 4.3 에 맞추는 안을 기본으로 두고, 다르게 둘 때는 이유를 적는다 [C7]. 그래서 작업 가설 여섯 가운데 넷(경로 방향, 문 여는 쪽, 슬래브 윤곽, 우선순위 숫자)은 IFC 가 값을 정하지 않는 자리에서 \"IFC 처럼 자유롭게 두고 생성 액션의 기본값만 정한다\"는 같은 꼴을 따랐다."
+   ]
+  },
+  {
+   "title": "재료군과 우선순위: IFC 의 짝에 맞춘 칸",
+   "body": [
+    "재료군은 요소의 칸이 되었고, 우선순위는 요소의 기본값과 관계의 덮어쓰기로 나뉘었다. ADR-0017 은 재료군을 요소 속성으로, 우선순위를 맞댐 관계의 매개변수로 정했다 [C3]. IFC 는 같은 일을 두 층으로 한다. 재료층마다 우선순위(IfcMaterialLayer.Priority)를 두고, 경로 연결 관계 IfcRelConnectsPathElements 의 RelatingPriorities·RelatedPriorities 가 그 접합에서만 값을 덮어쓴다 [C24, C28]. 우리 말로 바꾸면, 관계에만 우선순위를 두면 맞댐마다 값을 새로 적어야 하고, 요소에만 두면 접합마다 다른 정리를 적을 수 없다. 그래서 v0.2 는 요소에 `priority`(0~100) 기본값을 두고 맞댐 관계의 `priorities` 가 덮어쓰게 했다. 층 단위 우선순위는 범위 밖이라 요소 하나에 값 하나다.",
+    {
+     "figure": "F5"
+    },
+    "기본값 숫자는 작업 가설이다(H-31-1): 기둥 80, 보 70, 슬래브 60, 벽 50. ADR-0017 이 정한 순서는 기둥 > 벽뿐이므로 [C3], 보와 슬래브의 숫자는 이번에 고른 것이다. 벽끼리 값이 같으면 이어지는 벽이 이긴다. 이것은 IFC 의 T 접합 조합 (ATPATH, ATSTART)에서 이어지는 벽이 Relating 이라는 규약과 같다 [C25, C26]. 그림 5 의 (b)는 기본값만으로, (c)는 관계가 덮어써서 정리된 모양이다 [F5]. IFC 의 ImpliedOrder(참이면 Relating 에서 Related 를 뺀다)는 같은 방향의 규약이지만 맞댐이 아니라 간섭 관계의 것이라, 이번에는 칸으로 들이지 않고 열린 질문에 남겼다 [C27].",
+    "재료군 값은 IFC 재료 분류 이름을 빌려 쓴다. #29 는 RC 라고 적었지만, v0.2 는 concrete, masonry, steel, wood, gypsum 같은 이름을 쓰고 기본값을 concrete 로 둔다. IfcMaterial.Category 가 이런 이름을 받는다는 것은 기억에 기댄 것이라 추정이다 [C35]. 수평 부재와 수직 부재의 위아래 접합에는 우선순위를 쓰지 않는다. 그 모양은 다음 절의 위끝 규칙이 정한다."
+   ]
+  },
+  {
+   "title": "단면: 위끝, 슬래브 윤곽, 지반선",
+   "body": [
+    "벽은 이제 위 슬래브와 겹치지 않는다. 정의서 v0.1 은 벽 높이 기본값을 \"위 레벨까지\"로 두면서 다른 절에서는 \"위 슬래브 아랫면\"을 썼고 [C18], 기둥은 그 판단을 맞댐 규칙에 미뤘다 [C19]. #29 는 기본값대로면 벽이 위 슬래브와 0.2 겹치고 지지 관계가 거짓이 된다고 보고했다 [C10]. v0.2 는 ADR-0018 대로 벽과 기둥에 `top_ref`(바로 위 수평 부재, 파생)를 두고 위끝을 그 아랫면 + top_offset(기본 0)으로 정했다 [C5]. 그림 3 은 부재마다 윤곽을 따로 그려 겹침을 드러낸 전후 비교다 [F3]. 스크립트는 v0.1 에서 겹침 0.2, v0.2 에서 겹침 0 을 계산하고, 다르면 멈춘다 [C14].",
+    {
+     "figure": "F3"
+    },
+    {
+     "figure": "F4"
+    },
+    "슬래브 윤곽은 IFC 처럼 자유 다각형으로 두고, 슬래브를 까는 액션의 기본 윤곽만 정했다(H-31-5). IFC 는 슬래브를 층 높이나 축에 맞추라고 하지 않는다 [C40]. v0.1 은 기준선을 정하지 않았고 [C20], #17·#29 는 \"축에서 0.3 바깥\"을 임시 값으로 썼다. 그러자 기둥이 없는 자리에서 슬래브가 외벽보다 0.2 내밀었다(그림 6 a). v0.2 의 기본값은 외벽 바깥 면 + `edge_offset`(0)이다 [F6]. 내미는 발코니는 edge_offset 이나 자유 윤곽으로 적는다. 모서리 기둥이 외벽보다 바깥으로 나오는 자리(이 평면에서 0.2)는 슬래브 밖에 남는데, 이것을 막을지는 열린 질문이다.",
+    {
+     "figure": "F6"
+    },
+    "지반선(G15)과 단면의 문짝(G14)은 작업 가설로 넣었다. 지반은 원자 목록 밖이라, 레벨의 한 종류(GL, 높이는 입력)로 두는 안을 썼다(H-31-7). IFC 에는 대지 기준 높이(IfcSite.RefElevation)가 있지만 지반을 레벨처럼 다루는 클래스는 없다고 기억한다(추정) [C38]. 문짝의 그림용 열림 각은 뷰 종류별 기본값(평면 90, 단면 90, 3D 0)으로 두었다. #29 결정 요청 2 의 추천과 같다 [C17]. 그래서 그림 4 의 문 D2 는 #29 그림 6 과 같은 모양이다 [F4]."
+   ]
+  },
+  {
+   "title": "평면: 경로 방향, 기준 잼, 문, 채움 치수",
+   "body": [
+    "평면의 모양은 거의 바뀌지 않았고, 바뀐 것은 값의 출처다. 그림 2 에서 #29 그림 1 과 다른 선은 슬래브 F1 가장자리뿐이고 그마저 벽 바깥 면과 겹친다 [F2]. 나머지는 #29 가 임시로 고른 값을 정의서 v0.2 가 기본값으로 적게 된 것이다.",
+    {
+     "figure": "F2"
+    },
+    "벽 경로의 방향은 IFC 처럼 자유로 두고, 생성 기본값과 뒤집기 규칙만 정했다(H-31-2). #17 결정 요청 3 은 여는 쪽을 실로 적는 B안을 추천했지만 [C16], 그것은 둘러쌈 관계(#32)에 실 반대편이 생긴 뒤에야 쓸 수 있다. IFC 는 축의 진행 방향을 정하지 않고 재료층의 쪽만 축 기준으로 적는다(추정) [C39]. 그래서 v0.2 는 외벽은 반시계(실을 왼쪽에), 내벽은 좌표가 커지는 쪽을 생성 기본값으로 두고, 경로를 뒤집는 액션이 정렬·개구부 s·문 facing·hand 를 함께 바꾸게 했다. B안은 #32 가 끝나면 다시 고를 수 있다.",
+    "문 여는 쪽은 IFC 의 +Y 규약을 그대로 두고 기본값만 정했다(H-31-3). IFC 에서 여닫이 문짝은 국소 +Y 로 열리고 손은 OperationType 이 정한다 [C33]. v0.1 의 \"들어가는 실 쪽\"은 두 실 사이 문에서 정해지지 않았다 [C21]. v0.2 는 외부 ↔ 실 문은 실 쪽, 실 ↔ 실 문은 외부에서 통행 깊이가 깊은 실 쪽으로 둔다. 깊이 계산은 통행 가능 규칙(G19, #32)에 기대므로 D2 의 facing 칸에는 G19 표시가 남았다. 경첩 축은 여는 쪽 벽 면 위에 둔다.",
+    "창대·유리선·문턱 치수는 #17·#29 가 쓴 값을 기본값으로 올렸다(H-31-4). v0.1 은 이 부품을 표현으로만 적고 치수 칸이 없었다 [C21, C22]. 창은 유리선 1줄, 창대 바깥 0.08·안 0.05·양옆 0.05·두께 0.03 이다. 문턱은 두께 0(그리지 않음)으로 두었다. IFC 는 문 틀 속성에 문턱 칸을 두지만 창대 칸은 없다고 기억해(추정) [C36], 창대는 IFC 로 낼 때 짝이 없는 도면용 칸이라고 적었다.",
+    "개구부의 유효 구간은 검사가 되었다. 스크립트는 숙주 벽 경로 위에서 기둥과 맞댄 벽 몸체가 막은 구간을 계산하고, 개구부가 그 구간과 겹치면 멈춘다. 이 평면의 개구부 셋은 모두 그 밖에 있다 [C15]."
+   ]
+  },
+  {
+   "title": "보: 위끝 규칙의 가운데 고리",
+   "body": [
+    "위끝 규칙은 보 없이 완결되지 않는다. ADR-0018 은 위끝을 \"보가 있으면 보, 없으면 슬래브\" 아랫면으로 정하고 라멘의 지지 사슬을 기둥 → 보 → 슬래브로 적었다 [C5, C6]. 그러나 원자 목록 v1 은 보를 보류 후보로 남겼다 [C8]. 그래서 보 정의서 초안(EL-IfcBeam-beam)을 정의서 템플릿대로 새로 썼다. IFC 에서 보는 주로 휨으로 하중에 저항하는 수평 부재이며, 건축적 부재일 수도 있고 하중 지지가 필수는 아니다 [C29]. PredefinedType 은 BEAM, JOIST, LINTEL 등 열두 값과 USERDEFINED, NOTDEFINED 다 [C30]. 이번 계약은 BEAM 과 LINTEL 만 쓴다.",
+    {
+     "figure": "F7"
+    },
+    "보는 원자 판정 시험 넷을 통과한다고 본다. 자기 ID 와 매개변수(두 교점 또는 경로, 폭, 춤)를 갖고(독립), 추상 층위에서 다른 원자의 조합이 아니며(불가분), \"보를 건다\"는 한 액션이 만들고(생성), 단면에서 슬래브 아래 매달린 절단 사각형으로 홀로 알아본다(판독) [C9]. 위끝은 ADR-0018 의 사슬을 그대로 따른다. 보 윗면 = 바로 위 슬래브 아랫면, 보 아랫면 = 윗면 − 춤, 보를 받치는 기둥의 위끝 = 보 아랫면이다 [F7]. 실무에서는 보 윗면을 슬래브 윗면에 맞추고 겹친 부분을 일체로 그리는 일이 흔하다고 기억해(추정) [C41], 정의서의 열린 질문에 올렸다. 하중 흐름은 IFC 가 건축 모델에 적지 않으므로 [C34], 사슬은 지지 관계(ADR-0014 결정 6)의 사실로만 적는다.",
+    "보의 평면 표현은 아직 시험하지 않았다. 보는 대개 절단 높이 위에 있어 평면에서 잘리지 않는다. D-002(가려진 것은 그리지 않음) 아래에서는 평면에 아무 선도 남지 않으므로, 머리 위 요소의 표현이 정해지는 12-12 뷰 논의와 함께 다룬다. 원자 목록에 보를 더하는 안은 결정 요청 1 이다."
+   ]
+  },
+  {
+   "title": "정의서 v0.2 의 바뀐 칸",
+   "body": [
+    "정의서 여섯 개의 바뀐 칸은 아래 표와 같다. 정의서마다 버전을 0.2.0 으로 올리고 칸마다 빈칸 번호와 결정(ADR 초안 또는 작업 가설)을 적었다. 작업 가설 칸에는 \"(작업 가설 H-31-n)\"을 붙여, 결정 요청이 다르게 정해지면 그 칸만 고치면 되게 했다 [C3, C5, C7].",
+    {
+     "table": {
+      "caption": "표 2. 정의서 v0.2 에서 바뀐 칸(보는 새 정의서라 빠짐)",
+      "head": [
+       "정의서",
+       "칸",
+       "v0.1",
+       "v0.2",
+       "근거"
+      ],
+      "rows": [
+       [
+        "벽",
+        "material_group",
+        "없음",
+        "concrete 등, 기본 concrete",
+        "G4, ADR-0017"
+       ],
+       [
+        "벽",
+        "priority",
+        "없음",
+        "50",
+        "G4, H-31-1"
+       ],
+       [
+        "벽",
+        "height → top_ref·top_offset",
+        "위 레벨까지(가설)",
+        "바로 위 수평 부재 아랫면 + 0",
+        "G12, ADR-0018"
+       ],
+       [
+        "벽",
+        "path 방향",
+        "규칙 없음",
+        "자유, 생성 기본값 + 뒤집기 규칙",
+        "G5, H-31-2"
+       ],
+       [
+        "벽",
+        "접합 정리",
+        "윤곽 단계에서 정리",
+        "교점 끝, 같은 재료군 합침, 다르면 우선순위",
+        "G3, ADR-0017"
+       ],
+       [
+        "기둥",
+        "material_group, priority",
+        "없음",
+        "concrete / 80",
+        "G4, ADR-0017, H-31-1"
+       ],
+       [
+        "기둥",
+        "top_ref·top_offset",
+        "맞댐 규칙에 맡김",
+        "바로 위 수평 부재 아랫면 + 0",
+        "G12, ADR-0018"
+       ],
+       [
+        "슬래브",
+        "material_group, priority",
+        "없음",
+        "concrete / 60",
+        "G4, ADR-0017, H-31-1"
+       ],
+       [
+        "슬래브",
+        "outline 기본·edge_offset",
+        "정하지 않음",
+        "외벽 바깥 면 + 0",
+        "G10, H-31-5"
+       ],
+       [
+        "개구부",
+        "s",
+        "왼쪽 잼까지",
+        "시작 쪽 잼까지, 유효 구간 검사",
+        "G6, ADR-0017"
+       ],
+       [
+        "문",
+        "facing, hand, pivot",
+        "들어가는 실 쪽",
+        "실 쪽 / 깊은 실 쪽, 왼쪽, 여는 쪽 면",
+        "G7, H-31-3"
+       ],
+       [
+        "문",
+        "open_angle, threshold",
+        "평면 90·3D 0 / 칸 없음",
+        "평면 90·단면 90·3D 0 / 두께 0",
+        "G14·G8, H-31-6·4"
+       ],
+       [
+        "창",
+        "glass_lines, sill_board",
+        "칸 없음",
+        "1 / 0.08·0.05·0.05·0.03",
+        "G8, H-31-4"
+       ]
+      ]
+     }
+    },
+    "표시는 절반쯤 사라졌다. #29 의 plan.json 에서 gap 표시 칸은 74개, temp 칸은 18개였다 [C12]. v0.2 로 다시 쓰니 gap 38, temp 5 가 남았고, 남은 표시는 모두 다른 카드로 넘긴 빈칸(G1·G2·G9·G11·G13·G16~G19)의 것이다 [C13]. 대신 작업 가설 표시가 30칸 붙었다. 결정 요청이 추천안대로 정해지면 이 30칸은 표시만 지우면 되고, 다르게 정해지면 그 칸들이 고칠 목록이 된다.",
+    {
+     "table": {
+      "caption": "표 3. plan.json 의 표시 칸 수(요소 매개변수·관계 행·뷰 칸). figures.mjs 가 두 파일을 읽어 센다 [C12, C13]",
+      "head": [
+       "표시",
+       "#29 (v0.1)",
+       "#31 (v0.2)",
+       "증감"
+      ],
+      "rows": [
+       [
+        "gap 칸",
+        "74",
+        "38",
+        "−36"
+       ],
+       [
+        "temp 칸",
+        "18",
+        "5",
+        "−13"
+       ],
+       [
+        "작업 가설 칸",
+        "12 (H-A)",
+        "30 (H-31-1~7)",
+        "+18"
+       ],
+       [
+        "gap 이 가리키는 빈칸 수",
+        "19",
+        "9",
+        "−10"
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "conclusion": [
+  "빈칸 19곳 가운데 10곳이 닫혔다. 회의가 정한 접합부와 위끝이 넷을 닫았고, 결정 요청의 추천안이 여섯을 작업 가설로 닫았다. 그래서 우리에게: 1단계(원자 요소 정의)에서 정의서가 할 일은 거의 끝났다. 남은 아홉은 관계(#32), 뷰와 격자(12-12), 면적 기준(#35)의 일이고, 정의서의 칸을 더 늘려서는 닫히지 않는다.",
+  "#29 의 두 실 평면에서 gap 표시가 74칸에서 38칸, 임시 값이 18칸에서 5칸으로 줄었고, 다시 그린 단면에서 벽은 위 슬래브와 겹치지 않는다. 그래서 우리에게: 생성 시험 데이터가 \"정의서 기본값만으로 쓰인 부분\"과 \"아직 결정이 필요한 부분\"으로 나뉘어 보인다. 결정 요청 2~4 가 정해지면 작업 가설 30칸이 그 결정의 영향 범위다.",
+  "위끝 규칙이 \"바로 위 수평 부재\"를 찾으므로 보가 원자 목록에 들어와야 규칙이 닫힌다. 보 정의서 초안은 판정 시험 넷을 통과한다고 본다. 그래서 우리에게: 12-12 조립 회의에서 원자 목록을 열한 개로 넓히는 안(결정 요청 1)을 먼저 정하면, 라멘 유형의 생성 시험(#33·#34)이 막히지 않는다.",
+  "남은 일: IfcBeam 원문 재열람과 IfcMaterial.Category·문 틀 속성 확인(추정 6건), 보가 있는 생성 시험(라멘 한 칸), 결정 요청 4건의 회의 결정, #32 가 끝난 뒤 G16~G19 와 문 facing(B안) 재검토."
+ ],
+ "method": "카드 브랜치 claude/research-31-definitions-v02(12-09 회의 브랜치 위, 회의 PR #37 머지 전)의 요소 정의서 열 개, ADR-0013·0017·0018·0019 초안, 12-09 저녁 회의록, #17·#29 의 plan.json·decisions.md·data.json, #4·#30·#13 보고서의 IFC 원문 확인 주장을 직접 열어 읽었다. 빈칸 G1~G19 를 회의 결정, 결정 요청 추천안, 다른 카드의 셋으로 판정하고, 정의서 여섯(벽·기둥·슬래브·개구부·문·창)을 v0.2 로 고쳤으며 보 정의서 초안을 새로 썼다. #29 의 plan.json 을 v0.2 칸으로 다시 쓰고(이 폴더의 plan.json), #29 의 figures.mjs 를 이 폴더로 복사해 고쳤다. 스크립트는 plan.json 하나에서 평면·단면을 계산하고, 안목 면적·인접(#29 검사), 위 슬래브와의 겹침(v0.1·v0.2), 개구부 유효 구간, 두 plan.json 의 표시 칸 수를 검사한다. #29 폴더는 고치지 않았다. IFC 사실은 #4·#30·#13 의 원문확인 주장을 재인용해 2차자료로 두었다. IfcBeam 원문 페이지는 이번 실행에서 다시 열려 했으나 접속 승인이 시간 안에 오지 않아 열지 못했고, 기억에 기댄 IFC 세부(재료 분류, 문 틀 속성, Pset_BeamCommon, 대지 높이, 재료층 방향)는 추정으로 두었다.",
+ "sources": [
+  {
+   "id": "S1",
+   "title": "회의록 2026-12-09 저녁 회의 (meetings/2026-12-09-evening.md)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/meetings/2026-12-09-evening.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S2",
+   "title": "ADR-0017 접합부 정리: 재료군은 요소 속성, 우선순위는 맞댐 관계 (proposed)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/docs/adr/ADR-0017-junction-cleanup-and-material-group.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S3",
+   "title": "ADR-0018 수직 부재의 위끝 (proposed)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/docs/adr/ADR-0018-top-of-vertical-member.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S4",
+   "title": "ADR-0019 정의는 IFC 4.3 에 맞춘다 (proposed)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/docs/adr/ADR-0019-align-definitions-with-standard.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S5",
+   "title": "ADR-0013 원자 요소 목록 v1 (proposed)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/docs/adr/ADR-0013-atomic-element-list-v1.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S6",
+   "title": "#29 보고서 R-2026-12-09-two-room-plan-section (data.json, decisions.md)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/reports/2026-12-09-two-room-plan-section/decisions.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S7",
+   "title": "#29 plan.json (PLAN-2026-12-09-two-room v0.1.0)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/reports/2026-12-09-two-room-plan-section/plan.json",
+   "kind": "원전"
+  },
+  {
+   "id": "S8",
+   "title": "#17 결정 요청 초안 (research/reports/2026-12-09-plan-from-spec/decisions.md)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/reports/2026-12-09-plan-from-spec/decisions.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S9",
+   "title": "요소 정의: 벽 v0.1.1 (EL-IfcWall-wall)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/elements/EL-IfcWall-wall.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S10",
+   "title": "요소 정의: 기둥 v0.1.1 (EL-IfcColumn-column)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/elements/EL-IfcColumn-column.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S11",
+   "title": "요소 정의: 슬래브 v0.1.0 (EL-IfcSlab-slab)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/elements/EL-IfcSlab-slab.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S12",
+   "title": "요소 정의: 문 v0.1.1 (EL-IfcDoor-door)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/elements/EL-IfcDoor-door.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S13",
+   "title": "요소 정의: 창 v0.1.0 (EL-IfcWindow-window)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/elements/EL-IfcWindow-window.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S14",
+   "title": "요소 정의: 개구부 v0.1.1 (EL-IfcOpeningElement-opening)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/elements/EL-IfcOpeningElement-opening.md",
+   "kind": "원전"
+  },
+  {
+   "id": "S15",
+   "title": "#4 보고서 R-2026-12-07-ifc-elements-relations (IFC 4.3.2 원문 확인, 12-07)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/reports/2026-12-07-ifc-elements-relations/data.json",
+   "kind": "해설"
+  },
+  {
+   "id": "S16",
+   "title": "#30 보고서 R-2026-12-09-claims-source-check (IFC 4.3 원문 대조, 12-09)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/reports/2026-12-09-claims-source-check/data.json",
+   "kind": "해설"
+  },
+  {
+   "id": "S17",
+   "title": "#13 보고서 R-2026-12-07-wall-opening-spec",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261209/research/reports/2026-12-07-wall-opening-spec/data.json",
+   "kind": "해설"
+  },
+  {
+   "id": "S18",
+   "title": "buildingSMART IFC 4.3 문서, IfcBeam §6.1.3.1 (이번 실행에서 접속 불가)",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcBeam.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S19",
+   "title": "작성자 기억과 추론 (검증 필요)",
+   "kind": "해설"
+  },
+  {
+   "id": "S20",
+   "title": "이 보고서의 plan.json(v0.2.0)과 figures.mjs 계산",
+   "url": "https://github.com/lvnovrthts/archlang/blob/claude/research-31-definitions-v02/research/reports/2026-12-10-definitions-v02/plan.json",
+   "kind": "도면"
+  }
+ ],
+ "claims": [
+  {
+   "id": "C1",
+   "claim": "12-09 회의는 생성 시험 두 번의 빈칸 19곳을 기본값 빈칸, 관계 모델의 구멍, 원자 목록의 빈 자리 세 무리로 나누고, 첫째 무리를 #31, 둘째를 #32, 셋째를 12-12 조립 회의에 맡겼다.",
+   "source": "S1",
+   "locator": "논의와 결정 2",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C2",
+   "claim": "12-09 회의는 #17 결정 요청 1 에서 A안(재료군은 요소 속성, 우선순위는 맞댐 관계 매개변수)을 골랐다.",
+   "source": "S1",
+   "locator": "논의와 결정 1",
+   "quote": "요소가 자기 재료를 알아야겠지.",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C3",
+   "claim": "ADR-0017 초안은 벽·기둥·슬래브(원자 목록에 더해지면 보)에 material_group 칸을 두고, 우선순위를 맞댐 관계의 매개변수로 두며 기본값을 기둥 > 벽, 벽끼리는 이어지는 벽 > 끝나는 벽으로 적는다.",
+   "source": "S2",
+   "locator": "결정 1·2",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C4",
+   "claim": "ADR-0017 초안의 정리 규칙: 경로 끝은 축 교점, 같은 재료군이면 상대 기준선 너머 반두께까지 연장해 합치고, 다르면 우선순위가 낮은 쪽을 높은 쪽 면에서 자르며, 연귀는 v0 에서 뺀다.",
+   "source": "S2",
+   "locator": "결정 3",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C5",
+   "claim": "ADR-0018 초안은 수직 부재(벽·기둥)의 위끝을 바로 위에 얹히는 수평 부재의 아랫면 + top_offset 으로 정하고, 찾는 순서를 보 → 슬래브 → 위 레벨로 둔다.",
+   "source": "S3",
+   "locator": "결정 1",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C6",
+   "claim": "ADR-0018 초안은 지지 사슬을 구조 형식이 정한다고 쓰고(라멘: 기둥 → 보 → 슬래브, 벽식: 벽 → 슬래브, 무량판: 기둥 → 슬래브), 보 원자 안을 #31 이 만들고 12-12 조립 회의가 확정한다고 적는다.",
+   "source": "S3",
+   "locator": "결정 2·3",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C7",
+   "claim": "ADR-0019 초안은 요소·관계의 이름, 칸, 기본값, 방향 규약을 IFC 4.3 에 맞추는 안을 기본으로 두고, 다르게 둘 때는 이유를 적으며, 결정 요청에 IFC 에 맞추는 선택지를 늘 하나 넣으라고 한다.",
+   "source": "S4",
+   "locator": "결정 1~3",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C8",
+   "claim": "ADR-0013 초안은 보(IfcBeam)를 보류 원자 후보에 두고, 명세 카드가 생기면 결정 1 의 시험으로 더한다고 적는다.",
+   "source": "S5",
+   "locator": "결정 7",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C9",
+   "claim": "ADR-0013 초안의 원자 판정 시험은 독립(자기 ID·매개변수), 불가분, 생성(한 액션이 만듦), 판독(도면에서 홀로 알아봄) 넷이다.",
+   "source": "S5",
+   "locator": "결정 1",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C10",
+   "claim": "#29 는 벽 정의서 높이 기본값(위 레벨까지)대로면 벽이 위 슬래브(2.80~3.00)와 0.2 겹치고 `slab F2 rests_on wall W4` 가 거짓이 된다고 보고했다.",
+   "source": "S6",
+   "locator": "decisions.md 1/3 배경",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C11",
+   "claim": "#29 plan.json 의 gaps 는 G1~G19 열아홉 개이고, G1~G11 은 #17 의 번호를 그대로 쓴다.",
+   "source": "S7",
+   "locator": "gaps 배열, note",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C12",
+   "claim": "#29 plan.json 에서 gap 표시가 달린 칸(요소 매개변수·관계 행·뷰 칸)은 74개, temp(임시 값) 표시가 달린 칸은 18개, 작업 가설 H-A 표시는 12개다.",
+   "source": "S7",
+   "locator": "elements·relations·views 의 칸, figures.mjs marks()",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "figures.mjs 계산"
+  },
+  {
+   "id": "C13",
+   "claim": "v0.2 값으로 다시 쓴 plan.json 에서 gap 표시 칸은 38개, temp 칸은 5개, 작업 가설(H-31-1~7) 표시 칸은 30개이고, 남은 gap ID 는 G1·G2·G9·G11·G13·G16~G19 뿐이다.",
+   "source": "S20",
+   "locator": "figures.mjs 검사 4",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "figures.mjs 계산"
+  },
+  {
+   "id": "C14",
+   "claim": "같은 절단선에서 v0.1 기본값(위끝 3.00)이면 벽 W4·W5·W2 가 슬래브 F2 와 0.2 겹치고, v0.2 규칙(위끝 = F2 아랫면 2.80)이면 겹치는 부재가 없다.",
+   "source": "S20",
+   "locator": "figures.mjs 검사 5",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "figures.mjs 계산"
+  },
+  {
+   "id": "C15",
+   "claim": "정리 뒤 몸체가 막은 구간은 W1 에서 0~0.3(C1A)·5.9~6.1(W5)·9.7~10(C3A), W5 에서 0~0.1(W1)·4.9~5(W3), W2 에서 0~0.3(C3A)·4.7~5(C3B)이고, 개구부 O1(1.0~1.9)·O2(2.0~2.9)·O3(1.9~3.1)은 모두 그 밖에 있다.",
+   "source": "S20",
+   "locator": "figures.mjs 검사 3",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "figures.mjs 계산"
+  },
+  {
+   "id": "C16",
+   "claim": "#17 결정 요청 3 은 벽 경로 방향에 정규화(A), 여는 면을 실로 적기(B), 뒤집기 규칙(C)을 두고 B안을 추천했으며, 두 실 사이 벽은 A안으로 방향이 정해지지 않는다고 적었다.",
+   "source": "S8",
+   "locator": "D-### (3/4)",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C17",
+   "claim": "#29 결정 요청 2 는 단면의 문짝을 90°, 0°, 그리지 않음 중에서 고르게 하고, 평면과 같은 90° 를 추천했다.",
+   "source": "S6",
+   "locator": "decisions.md 2/3",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C18",
+   "claim": "벽 정의서 v0.1 은 높이 기본값을 \"아래 레벨에서 위 레벨까지(가설)\"로 두면서, 통제 절에는 \"위 레벨(또는 위 슬래브 아랫면)\", 역설계 단서에는 \"위 슬래브 아랫면까지 이어지는 수직 절단 띠\"를 쓴다.",
+   "source": "S9",
+   "locator": "§4 표 height, §4-1, §5-1",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C19",
+   "claim": "기둥 정의서 v0.1 은 top_offset 기본값을 \"-(위 슬래브 두께) 또는 0: 맞댐 규칙에 맡김(열린 질문)\"으로 두고, 단면 그림 규칙은 \"위 슬래브 아랫면까지\"로 쓴다.",
+   "source": "S10",
+   "locator": "§4 표 top_offset, §3 단면 행",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C20",
+   "claim": "슬래브 정의서 v0.1 은 윤곽이 격자 축, 외벽 바깥 면, 외벽 기준선 가운데 무엇에 맞춰지는지 정하지 않았다.",
+   "source": "S11",
+   "locator": "§4-1, §9",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C21",
+   "claim": "문 정의서 v0.1 은 facing 기본값을 \"들어가는 실 쪽(추정)\", open_angle 을 \"평면 90, 3D 기본 0\"으로 두고, 문턱은 §3 에 가는 실선으로만 있고 치수 칸이 없다.",
+   "source": "S12",
+   "locator": "§4 표, §3, §9",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C22",
+   "claim": "창 정의서 v0.1 은 창대·유리선을 §3 의 표현으로만 적고 치수 칸이 없다.",
+   "source": "S13",
+   "locator": "§3, §4 표",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C23",
+   "claim": "개구부 정의서 v0.1 은 s 를 \"경로 시작점에서 왼쪽 잼까지\"로 두고, 범위 0 ≤ s, s + width ≤ 경로 길이는 교점의 기둥·맞댄 벽 몸체를 빼지 않는다.",
+   "source": "S14",
+   "locator": "§4 표 s, §9",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C24",
+   "claim": "IfcRelConnectsPathElements 의 고유 속성은 RelatingPriorities·RelatedPriorities(접합에서 층 우선순위 0~100 을 덮어씀)와 RelatingConnectionType·RelatedConnectionType 넷이다.",
+   "source": "S16",
+   "locator": "#30 C4 (§6.1.3.28.3), #4 C52",
+   "quote": "Overriding priorities at this connection.",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C25",
+   "claim": "IfcConnectionTypeEnum 의 값은 ATSTART, ATPATH, ATEND, NOTDEFINED 다.",
+   "source": "S16",
+   "locator": "#30 C1 (§6.1.2.7.2)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C26",
+   "claim": "IFC 의 T 접합 조합은 (ATPATH, ATSTART)이고, 이어지는 벽이 Relating, 끝나는 벽이 Related 다.",
+   "source": "S9",
+   "locator": "§5 맞댐 행(#30 원문확인 인용)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C27",
+   "claim": "IfcRelInterferesElements 의 ImpliedOrder 가 참이면 RelatingElement 가 원천이고 빼기는 RelatingElement 에서 한다.",
+   "source": "S16",
+   "locator": "#30 C14 (§5.4.3.54.1)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C28",
+   "claim": "12-09 회의는 IfcMaterialLayer.Priority(층 단위 우선순위), Relating/RelatedPriorities(접합마다 덮어쓰기), ImpliedOrder, IfcRelConnectsWithRealizingElements(접합을 실현하는 부재)를 IFC 원문에서 확인했다고 적었다.",
+   "source": "S1",
+   "locator": "논의와 결정 3",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "회의록 기록. 보고서 주장으로 원문 대조하지 않음"
+  },
+  {
+   "id": "C29",
+   "claim": "IfcBeam 은 주로 휨으로 하중에 저항하는, 보통 수평이거나 거의 수평인 구조 부재이고, 건축적 관점의 부재일 수도 있으며 하중 지지가 필수는 아니다. 축은 객체 z축을 따른다.",
+   "source": "S15",
+   "locator": "#4 C68 (§6.1.3.1.1)",
+   "quote": "typically a horizontal, or nearly horizontal, structural member",
+   "grade": "2차자료",
+   "verifier": "#4 가 12-07 원문확인. 이번 실행 재열람은 접속 불가(S18)"
+  },
+  {
+   "id": "C30",
+   "claim": "IfcBeamTypeEnum 값은 BEAM, CORNICE, DIAPHRAGM, EDGEBEAM, GIRDER_SEGMENT, HATSTONE, HOLLOWCORE, JOIST, LINTEL, PIERCAP, SPANDREL, T_BEAM, USERDEFINED, NOTDEFINED 다.",
+   "source": "S15",
+   "locator": "#4 C69 (§6.1.2.1)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "#4 가 12-07 원문확인. 이번 실행 재열람은 접속 불가(S18)"
+  },
+  {
+   "id": "C31",
+   "claim": "IfcOpeningElement 는 벽·슬래브뿐 아니라 보·기둥 등 물리적 실체가 있는 요소에 넣을 수 있다.",
+   "source": "S15",
+   "locator": "#4 C5 (§5.4.3.40.1)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C32",
+   "claim": "Pset_WallCommon 에는 ExtendToStructure(위 구조체까지 닿음) 같은 불리언 속성이 있다.",
+   "source": "S17",
+   "locator": "#13 C7 (§6.1.4.23)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C33",
+   "claim": "IfcDoor 의 여닫이 문짝은 국소 배치 +Y 쪽으로 열리고, 경첩 쪽(좌·우)은 OperationType(SINGLE_SWING_LEFT·RIGHT 등)이 +Y 를 바라볼 때로 정한다.",
+   "source": "S12",
+   "locator": "§1 (#13 C25·C27 인용)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C34",
+   "claim": "12-09 회의 기록에 따르면 IFC 는 하중 흐름(누가 누구를 받치나)을 건축 모델에 적지 않고, 그것은 구조 해석 모델의 일이다.",
+   "source": "S1",
+   "locator": "논의와 결정 3",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "회의록 기록"
+  },
+  {
+   "id": "C35",
+   "claim": "IFC 의 IfcMaterial 에는 Category 속성이 있어 concrete, steel, wood, brick, block, stone, gypsum 같은 재료 분류 이름을 적을 수 있다.",
+   "source": "S19",
+   "locator": "기억",
+   "quote": "",
+   "grade": "추정",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C36",
+   "claim": "IFC 의 문 틀 속성(IfcDoorLiningProperties)에는 ThresholdDepth·ThresholdThickness 같은 문턱 칸이 있고, 창 틀 속성에는 창대(sill board) 칸이 없다.",
+   "source": "S19",
+   "locator": "기억",
+   "quote": "",
+   "grade": "추정",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C37",
+   "claim": "Pset_BeamCommon 에는 Span, Slope, IsExternal, LoadBearing, FireRating 같은 속성이 있다.",
+   "source": "S19",
+   "locator": "기억",
+   "quote": "",
+   "grade": "추정",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C38",
+   "claim": "IFC 는 대지 기준 높이를 IfcSite.RefElevation 에 둘 수 있으나, 지반선을 레벨처럼 다루는 독립 클래스는 없다.",
+   "source": "S19",
+   "locator": "기억",
+   "quote": "",
+   "grade": "추정",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C39",
+   "claim": "IFC 는 벽 축(Axis)의 진행 방향을 정하지 않고, 재료층이 축의 어느 쪽에 놓이는지는 IfcMaterialLayerSetUsage 의 DirectionSense·OffsetFromReferenceLine 이 축 기준으로 정한다.",
+   "source": "S19",
+   "locator": "기억(벽 정의서 §4 offset 행이 OffsetFromReferenceLine 을 인용)",
+   "quote": "",
+   "grade": "추정",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  },
+  {
+   "id": "C40",
+   "claim": "IFC 는 슬래브를 층 높이나 축에 맞추라고 하지 않으며, 슬래브 윤곽은 형상(돌출 프로파일)으로만 있다.",
+   "source": "S11",
+   "locator": "§1 (C2, C10 인용), §4 기하",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "재인용. 원문은 이번 실행에서 다시 열지 않음"
+  },
+  {
+   "id": "C41",
+   "claim": "RC 라멘을 모델링할 때 보 윗면을 슬래브 윗면(레벨)에 맞추고 겹친 부피를 일체 타설로 합쳐 그리는 관행이 흔하다.",
+   "source": "S19",
+   "locator": "기억",
+   "quote": "",
+   "grade": "추정",
+   "verifier": "research 에이전트(저장소 파일 직접 열람)"
+  }
+ ],
+ "figures": [
+  {
+   "id": "F1",
+   "caption": "그림 1. 생성 시험 두 번(#17, #29)이 찾은 빈칸 19곳의 판정. 파란 칸은 12-09 회의 결정(ADR-0017·0018 초안)으로 닫힌 것, 회색 칸은 결정 요청의 추천안을 작업 가설(H-31-1~7)로 넣어 닫은 것, 흐린 칸은 관계 모델(#32)·뷰 원자(12-12 조립 회의)·기본설계 면적 기준(#35)으로 넘긴 것이다. 칸 아래 줄은 닫은 근거나 넘긴 곳이다. 번호는 #29 plan.json 의 gaps 와 같다. 근거 C1~C7, C11.",
+   "view": "diagram",
+   "wide": true,
+   "width": 14.399999999999999,
+   "height": 10.2,
+   "shapes": [
+    {
+     "kind": "text",
+     "at": [
+      2.3,
+      9.9
+     ],
+     "text": "닫힘 4",
+     "size": "l"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       0,
+       8.450000000000001
+      ],
+      [
+       4.6,
+       8.450000000000001
+      ],
+      [
+       4.6,
+       9.4
+      ],
+      [
+       0,
+       9.4
+      ]
+     ],
+     "role": "zone"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      9.1
+     ],
+     "text": "G3 경로 끝·모서리",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      8.700000000000001
+     ],
+     "text": "ADR-0017 3",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       0,
+       7.38
+      ],
+      [
+       4.6,
+       7.38
+      ],
+      [
+       4.6,
+       8.33
+      ],
+      [
+       0,
+       8.33
+      ]
+     ],
+     "role": "zone"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      8.03
+     ],
+     "text": "G4 재료군",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      7.63
+     ],
+     "text": "ADR-0017 1·2",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       0,
+       6.3100000000000005
+      ],
+      [
+       4.6,
+       6.3100000000000005
+      ],
+      [
+       4.6,
+       7.260000000000001
+      ],
+      [
+       0,
+       7.260000000000001
+      ]
+     ],
+     "role": "zone"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      6.960000000000001
+     ],
+     "text": "G6 개구부 기준 잼",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      6.5600000000000005
+     ],
+     "text": "ADR-0017 3·0011 1에서",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       0,
+       5.240000000000001
+      ],
+      [
+       4.6,
+       5.240000000000001
+      ],
+      [
+       4.6,
+       6.190000000000001
+      ],
+      [
+       0,
+       6.190000000000001
+      ]
+     ],
+     "role": "zone"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      5.8900000000000015
+     ],
+     "text": "G12 벽·기둥 위끝",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.15,
+      5.490000000000001
+     ],
+     "text": "ADR-0018 1",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      7.199999999999999,
+      9.9
+     ],
+     "text": "작업 가설 6",
+     "size": "l"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.8999999999999995,
+       8.450000000000001
+      ],
+      [
+       9.5,
+       8.450000000000001
+      ],
+      [
+       9.5,
+       9.4
+      ],
+      [
+       4.8999999999999995,
+       9.4
+      ]
+     ],
+     "role": "mass"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      9.1
+     ],
+     "text": "G5 벽 경로 방향",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      8.700000000000001
+     ],
+     "text": "H-31-2",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.8999999999999995,
+       7.38
+      ],
+      [
+       9.5,
+       7.38
+      ],
+      [
+       9.5,
+       8.33
+      ],
+      [
+       4.8999999999999995,
+       8.33
+      ]
+     ],
+     "role": "mass"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      8.03
+     ],
+     "text": "G7 문 여는 쪽·손",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      7.63
+     ],
+     "text": "H-31-3",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.8999999999999995,
+       6.3100000000000005
+      ],
+      [
+       9.5,
+       6.3100000000000005
+      ],
+      [
+       9.5,
+       7.260000000000001
+      ],
+      [
+       4.8999999999999995,
+       7.260000000000001
+      ]
+     ],
+     "role": "mass"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      6.960000000000001
+     ],
+     "text": "G8 창대·문턱 치수",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      6.5600000000000005
+     ],
+     "text": "H-31-4",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.8999999999999995,
+       5.240000000000001
+      ],
+      [
+       9.5,
+       5.240000000000001
+      ],
+      [
+       9.5,
+       6.190000000000001
+      ],
+      [
+       4.8999999999999995,
+       6.190000000000001
+      ]
+     ],
+     "role": "mass"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      5.8900000000000015
+     ],
+     "text": "G10 슬래브 윤곽",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      5.490000000000001
+     ],
+     "text": "H-31-5",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.8999999999999995,
+       4.170000000000001
+      ],
+      [
+       9.5,
+       4.170000000000001
+      ],
+      [
+       9.5,
+       5.120000000000001
+      ],
+      [
+       4.8999999999999995,
+       5.120000000000001
+      ]
+     ],
+     "role": "mass"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      4.820000000000001
+     ],
+     "text": "G14 단면의 문짝",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      4.420000000000001
+     ],
+     "text": "H-31-6",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.8999999999999995,
+       3.1000000000000005
+      ],
+      [
+       9.5,
+       3.1000000000000005
+      ],
+      [
+       9.5,
+       4.050000000000001
+      ],
+      [
+       4.8999999999999995,
+       4.050000000000001
+      ]
+     ],
+     "role": "mass"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      3.750000000000001
+     ],
+     "text": "G15 지반선",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.05,
+      3.3500000000000005
+     ],
+     "text": "H-31-7",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      12.099999999999998,
+      9.9
+     ],
+     "text": "다른 카드로 9",
+     "size": "l"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       8.450000000000001
+      ],
+      [
+       14.399999999999999,
+       8.450000000000001
+      ],
+      [
+       14.399999999999999,
+       9.4
+      ],
+      [
+       9.799999999999999,
+       9.4
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      9.1
+     ],
+     "text": "G1 절단 높이",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      8.700000000000001
+     ],
+     "text": "12-12 조립 회의",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       7.38
+      ],
+      [
+       14.399999999999999,
+       7.38
+      ],
+      [
+       14.399999999999999,
+       8.33
+      ],
+      [
+       9.799999999999999,
+       8.33
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      8.03
+     ],
+     "text": "G2 격자 축 방향",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      7.63
+     ],
+     "text": "12-12 조립 회의",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       6.3100000000000005
+      ],
+      [
+       14.399999999999999,
+       6.3100000000000005
+      ],
+      [
+       14.399999999999999,
+       7.260000000000001
+      ],
+      [
+       9.799999999999999,
+       7.260000000000001
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      6.960000000000001
+     ],
+     "text": "G9 경계 단위",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      6.5600000000000005
+     ],
+     "text": "#32",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       5.240000000000001
+      ],
+      [
+       14.399999999999999,
+       5.240000000000001
+      ],
+      [
+       14.399999999999999,
+       6.190000000000001
+      ],
+      [
+       9.799999999999999,
+       6.190000000000001
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      5.8900000000000015
+     ],
+     "text": "G11 면적 표기",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      5.490000000000001
+     ],
+     "text": "#35",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       4.170000000000001
+      ],
+      [
+       14.399999999999999,
+       4.170000000000001
+      ],
+      [
+       14.399999999999999,
+       5.120000000000001
+      ],
+      [
+       9.799999999999999,
+       5.120000000000001
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      4.820000000000001
+     ],
+     "text": "G13 단면 뷰",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      4.420000000000001
+     ],
+     "text": "12-12 조립 회의",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       3.1000000000000005
+      ],
+      [
+       14.399999999999999,
+       3.1000000000000005
+      ],
+      [
+       14.399999999999999,
+       4.050000000000001
+      ],
+      [
+       9.799999999999999,
+       4.050000000000001
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      3.750000000000001
+     ],
+     "text": "G16 경계 면·반대편",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      3.3500000000000005
+     ],
+     "text": "#32",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       2.030000000000001
+      ],
+      [
+       14.399999999999999,
+       2.030000000000001
+      ],
+      [
+       14.399999999999999,
+       2.9800000000000013
+      ],
+      [
+       9.799999999999999,
+       2.9800000000000013
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      2.6800000000000015
+     ],
+     "text": "G17 공유 구간 좌표",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      2.280000000000001
+     ],
+     "text": "#32",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       0.960000000000002
+      ],
+      [
+       14.399999999999999,
+       0.960000000000002
+      ],
+      [
+       14.399999999999999,
+       1.910000000000002
+      ],
+      [
+       9.799999999999999,
+       1.910000000000002
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      1.6100000000000019
+     ],
+     "text": "G18 인접 기록",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      1.210000000000002
+     ],
+     "text": "#32",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.799999999999999,
+       -0.10999999999999832
+      ],
+      [
+       14.399999999999999,
+       -0.10999999999999832
+      ],
+      [
+       14.399999999999999,
+       0.8400000000000016
+      ],
+      [
+       9.799999999999999,
+       0.8400000000000016
+      ]
+     ],
+     "role": "ghost"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      0.5400000000000016
+     ],
+     "text": "G19 통행 가능·외부",
+     "size": "s",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.95,
+      0.14000000000000168
+     ],
+     "text": "#32",
+     "size": "s",
+     "anchor": "start",
+     "role": "note"
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "caption": "그림 2. 정의서 v0.2 값으로 다시 쓴 plan.json 에서 계산한 평면(1F, 절단 높이 1.2 는 아직 임시 값 G1). 파란 원은 회의 결정으로 닫힌 자리다: T 접합 두 곳은 재료군이 같아 합치고(G3·G4), 모서리 기둥은 우선순위 기본값 80 이 벽 50 을 이긴다. 치수 G6 은 개구부 O2 의 s 를 축 교점에서 시작 쪽 잼까지 잰 값이고, 처음 0.1 은 W1 몸체가 막은 구간이라 s 가 그 밖에 있어야 한다(figures.mjs 가 검사). 파란 글자 H2~H5 는 작업 가설: W5 경로 방향(내벽은 좌표가 커지는 쪽), 문 여는 쪽(D1 은 실 쪽, D2 는 통행 깊이가 깊은 S2 쪽), 창대 치수, 슬래브 가장자리(외벽 바깥 면). #29 그림 1 과 모양이 달라진 곳은 슬래브 F1 가장자리뿐이고, 벽 바깥 면과 겹쳐 따로 보이지 않는다. 근거 C3, C4, C15, C16, C21.",
+   "view": "plan",
+   "units": "m",
+   "wide": true,
+   "width": 15.6,
+   "height": 8.2,
+   "shapes": [
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       3.5,
+       0.4
+      ],
+      [
+       3.5,
+       7.3
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      3.5,
+      7.65
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "1"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       9.5,
+       0.4
+      ],
+      [
+       9.5,
+       7.3
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      9.5,
+      7.65
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "2"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       13.5,
+       0.4
+      ],
+      [
+       13.5,
+       7.3
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      13.5,
+      7.65
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "3"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.5,
+       1.3
+      ],
+      [
+       14.5,
+       1.3
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      2.15,
+      1.3
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "A"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.5,
+       6.3
+      ],
+      [
+       14.5,
+       6.3
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      2.15,
+      6.3
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "B"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       3.4,
+       1.2
+      ],
+      [
+       13.6,
+       1.2
+      ],
+      [
+       13.6,
+       6.4
+      ],
+      [
+       3.4,
+       6.4
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       3.6,
+       1.6
+      ],
+      [
+       3.8,
+       1.6
+      ],
+      [
+       3.8,
+       1.4
+      ],
+      [
+       9.4,
+       1.4
+      ],
+      [
+       9.4,
+       6.2
+      ],
+      [
+       3.8,
+       6.2
+      ],
+      [
+       3.8,
+       6
+      ],
+      [
+       3.6,
+       6
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.6,
+       1.4
+      ],
+      [
+       13.2,
+       1.4
+      ],
+      [
+       13.2,
+       1.6
+      ],
+      [
+       13.4,
+       1.6
+      ],
+      [
+       13.4,
+       6
+      ],
+      [
+       13.2,
+       6
+      ],
+      [
+       13.2,
+       6.2
+      ],
+      [
+       9.6,
+       6.2
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       3.2,
+       1
+      ],
+      [
+       3.8,
+       1
+      ],
+      [
+       3.8,
+       1.2
+      ],
+      [
+       4.5,
+       1.2
+      ],
+      [
+       4.5,
+       1.4
+      ],
+      [
+       3.8,
+       1.4
+      ],
+      [
+       3.8,
+       1.6
+      ],
+      [
+       3.6,
+       1.6
+      ],
+      [
+       3.6,
+       6
+      ],
+      [
+       3.8,
+       6
+      ],
+      [
+       3.8,
+       6.2
+      ],
+      [
+       9.4,
+       6.2
+      ],
+      [
+       9.4,
+       4.2
+      ],
+      [
+       9.6,
+       4.2
+      ],
+      [
+       9.6,
+       6.2
+      ],
+      [
+       13.2,
+       6.2
+      ],
+      [
+       13.2,
+       6
+      ],
+      [
+       13.4,
+       6
+      ],
+      [
+       13.4,
+       4.4
+      ],
+      [
+       13.6,
+       4.4
+      ],
+      [
+       13.6,
+       6
+      ],
+      [
+       13.8,
+       6
+      ],
+      [
+       13.8,
+       6.6
+      ],
+      [
+       13.2,
+       6.6
+      ],
+      [
+       13.2,
+       6.4
+      ],
+      [
+       3.8,
+       6.4
+      ],
+      [
+       3.8,
+       6.6
+      ],
+      [
+       3.2,
+       6.6
+      ],
+      [
+       3.2,
+       6
+      ],
+      [
+       3.4,
+       6
+      ],
+      [
+       3.4,
+       1.6
+      ],
+      [
+       3.2,
+       1.6
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       5.4,
+       1.2
+      ],
+      [
+       13.2,
+       1.2
+      ],
+      [
+       13.2,
+       1
+      ],
+      [
+       13.8,
+       1
+      ],
+      [
+       13.8,
+       1.6
+      ],
+      [
+       13.6,
+       1.6
+      ],
+      [
+       13.6,
+       3.2
+      ],
+      [
+       13.4,
+       3.2
+      ],
+      [
+       13.4,
+       1.6
+      ],
+      [
+       13.2,
+       1.6
+      ],
+      [
+       13.2,
+       1.4
+      ],
+      [
+       9.6,
+       1.4
+      ],
+      [
+       9.6,
+       3.3
+      ],
+      [
+       9.4,
+       3.3
+      ],
+      [
+       9.4,
+       1.4
+      ],
+      [
+       5.4,
+       1.4
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       4.5,
+       1.4
+      ],
+      [
+       4.5,
+       2.3
+      ],
+      [
+       4.54,
+       2.3
+      ],
+      [
+       4.54,
+       1.4
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       4.5,
+       2.3
+      ],
+      [
+       4.617,
+       2.292
+      ],
+      [
+       4.733,
+       2.269
+      ],
+      [
+       4.844,
+       2.231
+      ],
+      [
+       4.95,
+       2.179
+      ],
+      [
+       5.048,
+       2.114
+      ],
+      [
+       5.136,
+       2.036
+      ],
+      [
+       5.214,
+       1.948
+      ],
+      [
+       5.279,
+       1.85
+      ],
+      [
+       5.331,
+       1.744
+      ],
+      [
+       5.369,
+       1.633
+      ],
+      [
+       5.392,
+       1.517
+      ],
+      [
+       5.4,
+       1.4
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       9.6,
+       4.2
+      ],
+      [
+       10.5,
+       4.2
+      ],
+      [
+       10.5,
+       4.16
+      ],
+      [
+       9.6,
+       4.16
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       10.5,
+       4.2
+      ],
+      [
+       10.492,
+       4.083
+      ],
+      [
+       10.469,
+       3.967
+      ],
+      [
+       10.431,
+       3.856
+      ],
+      [
+       10.379,
+       3.75
+      ],
+      [
+       10.314,
+       3.652
+      ],
+      [
+       10.236,
+       3.564
+      ],
+      [
+       10.148,
+       3.486
+      ],
+      [
+       10.05,
+       3.421
+      ],
+      [
+       9.944,
+       3.369
+      ],
+      [
+       9.833,
+       3.331
+      ],
+      [
+       9.717,
+       3.308
+      ],
+      [
+       9.6,
+       3.3
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       13.535,
+       3.2
+      ],
+      [
+       13.535,
+       4.4
+      ],
+      [
+       13.465,
+       4.4
+      ],
+      [
+       13.465,
+       3.2
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       13.5,
+       3.2
+      ],
+      [
+       13.5,
+       4.4
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       13.6,
+       3.15
+      ],
+      [
+       13.68,
+       3.15
+      ],
+      [
+       13.68,
+       4.45
+      ],
+      [
+       13.6,
+       4.45
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       13.4,
+       3.15
+      ],
+      [
+       13.35,
+       3.15
+      ],
+      [
+       13.35,
+       4.45
+      ],
+      [
+       13.4,
+       4.45
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.5,
+       3.75
+      ],
+      [
+       3.05,
+       3.75
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "arrow",
+     "points": [
+      [
+       2.775,
+       3.75
+      ],
+      [
+       2.775,
+       4.3
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "text",
+     "at": [
+      2.775,
+      4.6
+     ],
+     "text": "X",
+     "size": "s",
+     "role": "accent"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       13.95,
+       3.75
+      ],
+      [
+       14.5,
+       3.75
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "arrow",
+     "points": [
+      [
+       14.225,
+       3.75
+      ],
+      [
+       14.225,
+       4.3
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "text",
+     "at": [
+      14.225,
+      4.6
+     ],
+     "text": "X",
+     "size": "s",
+     "role": "accent"
+    },
+    {
+     "kind": "text",
+     "at": [
+      6.5,
+      4.65
+     ],
+     "text": "S1 실 1",
+     "size": "l"
+    },
+    {
+     "kind": "text",
+     "at": [
+      11.55,
+      5.4
+     ],
+     "text": "S2 실 2",
+     "size": "l"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      9.5,
+      1.3
+     ],
+     "r": 0.42,
+     "role": "zone"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      9.5,
+      6.3
+     ],
+     "r": 0.42,
+     "role": "zone"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      3.5,
+      1.3
+     ],
+     "r": 0.5,
+     "role": "zone"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.5,
+      0.52
+     ],
+     "text": "G3·G4 T 합침",
+     "size": "s",
+     "role": "accent"
+    },
+    {
+     "kind": "text",
+     "at": [
+      3,
+      0.52
+     ],
+     "text": "G4 기둥 80 > 벽 50",
+     "size": "s",
+     "role": "accent",
+     "anchor": "start"
+    },
+    {
+     "kind": "dim",
+     "points": [
+      [
+       9.5,
+       1.3
+      ],
+      [
+       9.5,
+       3.3
+      ]
+     ],
+     "offset": -0.45,
+     "text": "G6 s 2.0"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       9.75,
+       1.3
+      ],
+      [
+       9.75,
+       1.4
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "text",
+     "at": [
+      10.4,
+      1.68
+     ],
+     "text": "막힘 0~0.1",
+     "size": "s",
+     "role": "accent",
+     "anchor": "start"
+    },
+    {
+     "kind": "arrow",
+     "points": [
+      [
+       9.5,
+       4.4
+      ],
+      [
+       9.5,
+       5.75
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "text",
+     "at": [
+      9.3,
+      5.55
+     ],
+     "text": "H2 남 → 북",
+     "size": "s",
+     "role": "accent",
+     "anchor": "end"
+    },
+    {
+     "kind": "text",
+     "at": [
+      10.65,
+      3.3
+     ],
+     "text": "H3 D2 → S2",
+     "size": "s",
+     "role": "accent",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.55,
+      1.9
+     ],
+     "text": "H3 D1 → S1",
+     "size": "s",
+     "role": "accent",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      13.2,
+      2.75
+     ],
+     "text": "H4 창대",
+     "size": "s",
+     "role": "accent",
+     "anchor": "end"
+    },
+    {
+     "kind": "text",
+     "at": [
+      3.2,
+      2.5
+     ],
+     "text": "H5 슬래브 =",
+     "size": "s",
+     "role": "accent",
+     "anchor": "end"
+    },
+    {
+     "kind": "text",
+     "at": [
+      3.2,
+      2.1
+     ],
+     "text": "벽 바깥 면",
+     "size": "s",
+     "role": "accent",
+     "anchor": "end"
+    },
+    {
+     "kind": "text",
+     "at": [
+      6.5,
+      4.05
+     ],
+     "text": "G9·G11·G16~19 → #32·#35",
+     "size": "s",
+     "role": "note"
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "caption": "그림 3. 같은 절단선(y = 2.45, 북쪽을 봄)에서 부재마다 따로 그린 단면. 재료군이 같아도 합치지 않고 윤곽을 하나씩 그려 겹침을 드러냈다. (a) 정의서 v0.1 기본값(벽·기둥 위끝 = 위 레벨 L2 3.00)이면 벽 W4·W5·W2 가 위 슬래브 F2(2.80~3.00)와 0.2 겹친다(파란 칸). 슬래브는 #29 임시 값대로 축에서 0.3 내민다. (b) 정의서 v0.2(위끝 = 바로 위 수평 부재의 아랫면, ADR-0018)이면 위끝이 2.80 이 되어 겹침이 없고, 'F2 가 벽·기둥에 얹힌다'는 지지 관계가 데이터에서 참이다. 슬래브 끝은 외벽 바깥 면에 맞고(H-31-5), 바깥에 지반선 GL 이 생겼다(H-31-7). figures.mjs 가 두 경우의 겹침(0.2, 0)을 계산해 다르면 멈춘다. 근거 C5, C10, C14, C18.",
+   "view": "section",
+   "units": "m",
+   "wide": true,
+   "width": 13.8,
+   "height": 10.4,
+   "shapes": [
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       0.8,
+       6.8
+      ],
+      [
+       13.4,
+       6.8
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "text",
+     "at": [
+      1.6,
+      7.02
+     ],
+     "text": "L1 ±0.00",
+     "size": "s",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       0.8,
+       9.8
+      ],
+      [
+       13.4,
+       9.8
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "text",
+     "at": [
+      1.6,
+      10.02
+     ],
+     "text": "L2 +3.00",
+     "size": "s",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.1,
+       6.35
+      ],
+      [
+       2.1,
+       10.15
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      2.1,
+      5.85
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "1"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8.1,
+       6.35
+      ],
+      [
+       8.1,
+       10.15
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      8.1,
+      5.85
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "2"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.1,
+       6.35
+      ],
+      [
+       12.1,
+       10.15
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      12.1,
+      5.85
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "3"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2.2,
+       6.8
+      ],
+      [
+       8,
+       6.8
+      ],
+      [
+       8,
+       9.6
+      ],
+      [
+       2.2,
+       9.6
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8.2,
+       6.8
+      ],
+      [
+       12,
+       6.8
+      ],
+      [
+       12,
+       9.6
+      ],
+      [
+       8.2,
+       9.6
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       1.8,
+       6.6
+      ],
+      [
+       12.4,
+       6.6
+      ],
+      [
+       12.4,
+       6.8
+      ],
+      [
+       1.8,
+       6.8
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       1.8,
+       9.6
+      ],
+      [
+       12.4,
+       9.6
+      ],
+      [
+       12.4,
+       9.8
+      ],
+      [
+       1.8,
+       9.8
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12,
+       6.8
+      ],
+      [
+       12.2,
+       6.8
+      ],
+      [
+       12.2,
+       7.7
+      ],
+      [
+       12,
+       7.7
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12,
+       8.9
+      ],
+      [
+       12.2,
+       8.9
+      ],
+      [
+       12.2,
+       9.8
+      ],
+      [
+       12,
+       9.8
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2,
+       6.8
+      ],
+      [
+       2.2,
+       6.8
+      ],
+      [
+       2.2,
+       9.8
+      ],
+      [
+       2,
+       9.8
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8,
+       8.9
+      ],
+      [
+       8.2,
+       8.9
+      ],
+      [
+       8.2,
+       9.8
+      ],
+      [
+       8,
+       9.8
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12,
+       9.6
+      ],
+      [
+       12.2,
+       9.6
+      ],
+      [
+       12.2,
+       9.8
+      ],
+      [
+       12,
+       9.8
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2,
+       9.6
+      ],
+      [
+       2.2,
+       9.6
+      ],
+      [
+       2.2,
+       9.8
+      ],
+      [
+       2,
+       9.8
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8,
+       9.6
+      ],
+      [
+       8.2,
+       9.6
+      ],
+      [
+       8.2,
+       9.8
+      ],
+      [
+       8,
+       9.8
+      ]
+     ],
+     "role": "accent"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12,
+       7.7
+      ],
+      [
+       12,
+       8.9
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.2,
+       7.7
+      ],
+      [
+       12.2,
+       8.9
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.065,
+       7.7
+      ],
+      [
+       12.135,
+       7.7
+      ],
+      [
+       12.135,
+       8.9
+      ],
+      [
+       12.065,
+       8.9
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.1,
+       7.7
+      ],
+      [
+       12.1,
+       8.9
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.2,
+       7.67
+      ],
+      [
+       12.28,
+       7.67
+      ],
+      [
+       12.28,
+       7.7
+      ],
+      [
+       12.2,
+       7.7
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       11.95,
+       7.67
+      ],
+      [
+       12,
+       7.67
+      ],
+      [
+       12,
+       7.7
+      ],
+      [
+       11.95,
+       7.7
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8,
+       6.8
+      ],
+      [
+       8,
+       8.9
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8.2,
+       6.8
+      ],
+      [
+       8.2,
+       8.9
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8.2,
+       6.8
+      ],
+      [
+       9.1,
+       6.8
+      ],
+      [
+       9.1,
+       8.9
+      ],
+      [
+       8.2,
+       8.9
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       11.8,
+       6.8
+      ],
+      [
+       11.8,
+       9.8
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.4,
+       6.8
+      ],
+      [
+       12.4,
+       9.8
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       1.8,
+       6.8
+      ],
+      [
+       1.8,
+       9.8
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.4,
+       6.8
+      ],
+      [
+       2.4,
+       9.8
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.1,
+      8.2
+     ],
+     "text": "S1",
+     "size": "s"
+    },
+    {
+     "kind": "text",
+     "at": [
+      10.55,
+      8.2
+     ],
+     "text": "S2",
+     "size": "s"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.9,
+      10.65
+     ],
+     "text": "(a) 정의서 v0.1 기본값",
+     "size": "l",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      13.4,
+      10.65
+     ],
+     "text": "겹침 0.2 (W4·W5·W2 ∩ F2)",
+     "size": "s",
+     "role": "accent",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       0.8,
+       1.4
+      ],
+      [
+       13.4,
+       1.4
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "text",
+     "at": [
+      1.6,
+      1.62
+     ],
+     "text": "L1 ±0.00",
+     "size": "s",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       0.8,
+       4.4
+      ],
+      [
+       13.4,
+       4.4
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "text",
+     "at": [
+      1.6,
+      4.62
+     ],
+     "text": "L2 +3.00",
+     "size": "s",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.1,
+       0.95
+      ],
+      [
+       2.1,
+       4.75
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      2.1,
+      0.45
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "1"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8.1,
+       0.95
+      ],
+      [
+       8.1,
+       4.75
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      8.1,
+      0.45
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "2"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.1,
+       0.95
+      ],
+      [
+       12.1,
+       4.75
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      12.1,
+      0.45
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "3"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2.2,
+       1.4
+      ],
+      [
+       8,
+       1.4
+      ],
+      [
+       8,
+       4.2
+      ],
+      [
+       2.2,
+       4.2
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8.2,
+       1.4
+      ],
+      [
+       12,
+       1.4
+      ],
+      [
+       12,
+       4.2
+      ],
+      [
+       8.2,
+       4.2
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2,
+       1.2
+      ],
+      [
+       12.2,
+       1.2
+      ],
+      [
+       12.2,
+       1.4
+      ],
+      [
+       2,
+       1.4
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2,
+       4.2
+      ],
+      [
+       12.2,
+       4.2
+      ],
+      [
+       12.2,
+       4.4
+      ],
+      [
+       2,
+       4.4
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12,
+       1.4
+      ],
+      [
+       12.2,
+       1.4
+      ],
+      [
+       12.2,
+       2.3
+      ],
+      [
+       12,
+       2.3
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12,
+       3.5
+      ],
+      [
+       12.2,
+       3.5
+      ],
+      [
+       12.2,
+       4.2
+      ],
+      [
+       12,
+       4.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2,
+       1.4
+      ],
+      [
+       2.2,
+       1.4
+      ],
+      [
+       2.2,
+       4.2
+      ],
+      [
+       2,
+       4.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8,
+       3.5
+      ],
+      [
+       8.2,
+       3.5
+      ],
+      [
+       8.2,
+       4.2
+      ],
+      [
+       8,
+       4.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12,
+       2.3
+      ],
+      [
+       12,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.2,
+       2.3
+      ],
+      [
+       12.2,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.065,
+       2.3
+      ],
+      [
+       12.135,
+       2.3
+      ],
+      [
+       12.135,
+       3.5
+      ],
+      [
+       12.065,
+       3.5
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.1,
+       2.3
+      ],
+      [
+       12.1,
+       3.5
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.2,
+       2.27
+      ],
+      [
+       12.28,
+       2.27
+      ],
+      [
+       12.28,
+       2.3
+      ],
+      [
+       12.2,
+       2.3
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       11.95,
+       2.27
+      ],
+      [
+       12,
+       2.27
+      ],
+      [
+       12,
+       2.3
+      ],
+      [
+       11.95,
+       2.3
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8,
+       1.4
+      ],
+      [
+       8,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8.2,
+       1.4
+      ],
+      [
+       8.2,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8.2,
+       1.4
+      ],
+      [
+       9.1,
+       1.4
+      ],
+      [
+       9.1,
+       3.5
+      ],
+      [
+       8.2,
+       3.5
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       11.8,
+       1.4
+      ],
+      [
+       11.8,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.4,
+       1.4
+      ],
+      [
+       12.4,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       1.8,
+       1.4
+      ],
+      [
+       1.8,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.4,
+       1.4
+      ],
+      [
+       2.4,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       0.8,
+       1.16
+      ],
+      [
+       2,
+       1.16
+      ],
+      [
+       2,
+       1.2
+      ],
+      [
+       0.8,
+       1.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.2,
+       1.16
+      ],
+      [
+       13.4,
+       1.16
+      ],
+      [
+       13.4,
+       1.2
+      ],
+      [
+       12.2,
+       1.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.1,
+      2.8
+     ],
+     "text": "S1",
+     "size": "s"
+    },
+    {
+     "kind": "text",
+     "at": [
+      10.55,
+      2.8
+     ],
+     "text": "S2",
+     "size": "s"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.9,
+      5.25
+     ],
+     "text": "(b) 정의서 v0.2",
+     "size": "l",
+     "anchor": "start"
+    },
+    {
+     "kind": "text",
+     "at": [
+      13.4,
+      5.25
+     ],
+     "text": "겹침 없음, 위끝 2.80",
+     "size": "s",
+     "role": "accent",
+     "anchor": "end"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.9,
+      0.95
+     ],
+     "text": "GL",
+     "size": "s",
+     "role": "note",
+     "anchor": "start"
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "caption": "그림 4. 정의서 v0.2 로 다시 그린 단면 X–X(같은 재료군이라 한 포셰로 합침). #29 그림 6 과 달라진 곳은 셋이다. 벽·기둥 위끝 2.80 이 임시 값이 아니라 정의서 규칙에서 나오고, 슬래브 F1·F2 가 외벽 바깥 면에서 끝나며, 건물 바깥에 지반선 GL −0.20 이 있다. 문 D2 의 문짝은 단면 기본값 90° 로 북쪽 잼에 서 있다(H-31-6). 천장고 2.80, 문 머리 2.1, 창대 0.9 는 plan.json 의 칸에서 계산했다. 근거 C5, C14, C17.",
+   "view": "section",
+   "units": "m",
+   "wide": true,
+   "width": 13.8,
+   "height": 5,
+   "shapes": [
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       0.8,
+       1.4
+      ],
+      [
+       13.4,
+       1.4
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "text",
+     "at": [
+      1.6,
+      1.62
+     ],
+     "text": "L1 ±0.00",
+     "size": "s",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       0.8,
+       4.4
+      ],
+      [
+       13.4,
+       4.4
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "text",
+     "at": [
+      1.6,
+      4.62
+     ],
+     "text": "L2 +3.00",
+     "size": "s",
+     "anchor": "end"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.1,
+       0.95
+      ],
+      [
+       2.1,
+       4.75
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      2.1,
+      0.45
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "1"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8.1,
+       0.95
+      ],
+      [
+       8.1,
+       4.75
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      8.1,
+      0.45
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "2"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.1,
+       0.95
+      ],
+      [
+       12.1,
+       4.75
+      ]
+     ],
+     "role": "axis"
+    },
+    {
+     "kind": "circle",
+     "at": [
+      12.1,
+      0.45
+     ],
+     "r": 0.3,
+     "role": "note",
+     "label": "3"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2.2,
+       1.4
+      ],
+      [
+       8,
+       1.4
+      ],
+      [
+       8,
+       4.2
+      ],
+      [
+       2.2,
+       4.2
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8.2,
+       1.4
+      ],
+      [
+       12,
+       1.4
+      ],
+      [
+       12,
+       4.2
+      ],
+      [
+       8.2,
+       4.2
+      ]
+     ],
+     "role": "space"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       2,
+       1.2
+      ],
+      [
+       12.2,
+       1.2
+      ],
+      [
+       12.2,
+       2.3
+      ],
+      [
+       12,
+       2.3
+      ],
+      [
+       12,
+       1.4
+      ],
+      [
+       2.2,
+       1.4
+      ],
+      [
+       2.2,
+       4.2
+      ],
+      [
+       8,
+       4.2
+      ],
+      [
+       8,
+       3.5
+      ],
+      [
+       8.2,
+       3.5
+      ],
+      [
+       8.2,
+       4.2
+      ],
+      [
+       12,
+       4.2
+      ],
+      [
+       12,
+       3.5
+      ],
+      [
+       12.2,
+       3.5
+      ],
+      [
+       12.2,
+       4.4
+      ],
+      [
+       2,
+       4.4
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12,
+       2.3
+      ],
+      [
+       12,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.2,
+       2.3
+      ],
+      [
+       12.2,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.065,
+       2.3
+      ],
+      [
+       12.135,
+       2.3
+      ],
+      [
+       12.135,
+       3.5
+      ],
+      [
+       12.065,
+       3.5
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.1,
+       2.3
+      ],
+      [
+       12.1,
+       3.5
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.2,
+       2.27
+      ],
+      [
+       12.28,
+       2.27
+      ],
+      [
+       12.28,
+       2.3
+      ],
+      [
+       12.2,
+       2.3
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       11.95,
+       2.27
+      ],
+      [
+       12,
+       2.27
+      ],
+      [
+       12,
+       2.3
+      ],
+      [
+       11.95,
+       2.3
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8,
+       1.4
+      ],
+      [
+       8,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       8.2,
+       1.4
+      ],
+      [
+       8.2,
+       3.5
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       8.2,
+       1.4
+      ],
+      [
+       9.1,
+       1.4
+      ],
+      [
+       9.1,
+       3.5
+      ],
+      [
+       8.2,
+       3.5
+      ]
+     ],
+     "role": "opening"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       11.8,
+       1.4
+      ],
+      [
+       11.8,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       12.4,
+       1.4
+      ],
+      [
+       12.4,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       1.8,
+       1.4
+      ],
+      [
+       1.8,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polyline",
+     "points": [
+      [
+       2.4,
+       1.4
+      ],
+      [
+       2.4,
+       4.2
+      ]
+     ],
+     "role": "beyond"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       0.8,
+       1.16
+      ],
+      [
+       2,
+       1.16
+      ],
+      [
+       2,
+       1.2
+      ],
+      [
+       0.8,
+       1.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      [
+       12.2,
+       1.16
+      ],
+      [
+       13.4,
+       1.16
+      ],
+      [
+       13.4,
+       1.2
+      ],
+      [
+       12.2,
+       1.2
+      ]
+     ],
+     "role": "cut"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.1,
+      2.95
+     ],
+     "text": "S1 실 1",
+     "size": "l"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.1,
+      2.45
+     ],
+     "text": "천장고 2.80",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      10.55,
+      2.95
+     ],
+     "text": "S2 실 2",
+     "size": "l"
+    },
+    {
+     "kind": "text",
+     "at": [
+      10.55,
+      2.45
+     ],
+     "text": "천장고 2.80",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      2.1,
+      4.68
+     ],
+     "text": "W4",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      8.1,
+      4.68
+     ],
+     "text": "W5",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      12.1,
+      4.68
+     ],
+     "text": "W2",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.1,
+      4.68
+     ],
+     "text": "F2",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      5.1,
+      0.92
+     ],
+     "text": "F1",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      8.65,
+      2.6
+     ],
+     "text": "D2",
+     "size": "s",
+     "role": "note"
+    },
+    {
+     "kind": "text",
+     "at": [
+      11.8,
+      1.95
+     ],
+     "text": "Wi1",
+     "size": "s",
+     "role": "note",
+     "anchor": "end"
+    },
+    {
+     "kind": "text",
+     "at": [
+      0.85,
+      0.95
+     ],
+     "text": "GL -0.20",
+     "size": "s",
+     "role": "note",
+     "anchor": "start"
+    },
+    {
+     "kind": "dim",
+     "points": [
+      [
+       8,
+       1.4
+      ],
+      [
+       8,
+       3.5
+      ]
+     ],
+     "offset": 0.4
+    },
+    {
+     "kind": "dim",
+     "points": [
+      [
+       12.2,
+       1.4
+      ],
+      [
+       12.2,
+       2.3
+      ]
+     ],
+     "offset": -0.55
+    },
+    {
+     "kind": "dim",
+     "points": [
+      [
+       12.2,
+       2.3
+      ],
+      [
+       12.2,
+       3.5
+      ]
+     ],
+     "offset": -0.55
+    },
+    {
+     "kind": "dim",
+     "points": [
+      [
+       12.2,
+       3.5
+      ],
+      [
+       12.2,
+       4.2
+      ]
+     ],
+     "offset": -0.55
+    }
+   ]
+  },
+  {
+   "id": "F5",
+   "caption": "그림 5. T 접합의 정리 규칙 v0.2(W1 이 이어지고 W5 가 끝남, 경로 끝은 축 교점). 재료군은 요소 속성, 우선순위는 요소 기본값을 맞댐 관계가 접합마다 덮어쓰는 IFC 꼴이다. (a) 재료군이 같으면 W5 를 W1 기준선 너머 반두께까지 늘려 합친다. (b) 재료군이 다르고 기본값이 같으면(벽 50 = 50) 이어지는 쪽(IFC 의 Relating, ATPATH)이 이겨 W5 가 W1 면에서 끝나고 경계선(파란 선)이 남는다. (c) 맞댐 관계가 우선순위를 덮어쓰면(W5 > W1) W1 이 W5 면에서 끊긴다. IFC RelatingPriorities·RelatedPriorities 와 같은 자리다. (d) 교점에 기둥이 있고 재료군이 다르면 기둥 80 이 벽 50 을 이겨 벽들이 기둥 면에서 끝난다. 근거 C3, C4, C24~C27.",
+   "view": "plan",
+   "units": "m",
+   "panels": [
+    {
+     "title": "같은 재료군: 합침",
+     "width": 2.6,
+     "height": 2.2,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.7
+        ],
+        [
+         2.6,
+         0.7
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.3,
+         0
+        ],
+        [
+         1.3,
+         2.2
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.6
+        ],
+        [
+         2.6,
+         0.6
+        ],
+        [
+         2.6,
+         0.8
+        ],
+        [
+         1.4,
+         0.8
+        ],
+        [
+         1.4,
+         2.2
+        ],
+        [
+         1.2,
+         2.2
+        ],
+        [
+         1.2,
+         0.8
+        ],
+        [
+         0,
+         0.8
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.4,
+        0.25
+       ],
+       "text": "W1",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.55,
+        1.85
+       ],
+       "text": "W5",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    },
+    {
+     "title": "다름, 50 = 50: 이어지는 W1",
+     "width": 2.6,
+     "height": 2.2,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.7
+        ],
+        [
+         2.6,
+         0.7
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.3,
+         0
+        ],
+        [
+         1.3,
+         2.2
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.6
+        ],
+        [
+         2.6,
+         0.6
+        ],
+        [
+         2.6,
+         0.8
+        ],
+        [
+         0,
+         0.8
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         0.8
+        ],
+        [
+         1.4,
+         0.8
+        ],
+        [
+         1.4,
+         2.2
+        ],
+        [
+         1.2,
+         2.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.2,
+         0.8
+        ],
+        [
+         1.4,
+         0.8
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.4,
+        0.25
+       ],
+       "text": "W1",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.55,
+        1.85
+       ],
+       "text": "W5",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    },
+    {
+     "title": "관계가 덮어씀: W5 > W1",
+     "width": 2.6,
+     "height": 2.2,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.7
+        ],
+        [
+         2.6,
+         0.7
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.3,
+         0
+        ],
+        [
+         1.3,
+         2.2
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.6
+        ],
+        [
+         1.2,
+         0.6
+        ],
+        [
+         1.2,
+         0.8
+        ],
+        [
+         0,
+         0.8
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.4,
+         0.6
+        ],
+        [
+         2.6,
+         0.6
+        ],
+        [
+         2.6,
+         0.8
+        ],
+        [
+         1.4,
+         0.8
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         0.6
+        ],
+        [
+         1.4,
+         0.6
+        ],
+        [
+         1.4,
+         2.2
+        ],
+        [
+         1.2,
+         2.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.2,
+         0.6
+        ],
+        [
+         1.2,
+         0.8
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.4,
+         0.6
+        ],
+        [
+         1.4,
+         0.8
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.4,
+        0.25
+       ],
+       "text": "W1",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.55,
+        1.85
+       ],
+       "text": "W5",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    },
+    {
+     "title": "다름, 기둥 80 > 벽 50",
+     "width": 2.6,
+     "height": 2.2,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.7
+        ],
+        [
+         2.6,
+         0.7
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.3,
+         0
+        ],
+        [
+         1.3,
+         2.2
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         0.4
+        ],
+        [
+         1.6,
+         0.4
+        ],
+        [
+         1.6,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.6
+        ],
+        [
+         1,
+         0.6
+        ],
+        [
+         1,
+         0.8
+        ],
+        [
+         0,
+         0.8
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.6,
+         0.6
+        ],
+        [
+         2.6,
+         0.6
+        ],
+        [
+         2.6,
+         0.8
+        ],
+        [
+         1.6,
+         0.8
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         1
+        ],
+        [
+         1.4,
+         1
+        ],
+        [
+         1.4,
+         2.2
+        ],
+        [
+         1.2,
+         2.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1,
+         0.6
+        ],
+        [
+         1,
+         0.8
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.2,
+         1
+        ],
+        [
+         1.4,
+         1
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.4,
+        0.25
+       ],
+       "text": "W1",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.55,
+        1.85
+       ],
+       "text": "W5",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "F6",
+   "caption": "그림 6. 외벽 W4 위아래 확대: 빈칸 G10·G12·G15. (a) 정의서 v0.1 기본값: 벽이 L2 까지 서서 슬래브 F2 와 겹치고(파란 칸), 슬래브가 축에서 0.3, 벽 바깥 면에서 0.2 내민다(#29 임시 값). (b) v0.2, 같은 재료군: 벽 위끝 = F2 아랫면 2.80, 슬래브 끝 = 외벽 바깥 면(edge_offset 0), 지반선 GL. (c) v0.2, 재료군이 다름: 벽과 슬래브 사이에 경계선이 남는다. 위아래 모두 수평 부재가 이긴다(ADR-0018 은 우선순위가 아니라 위끝 규칙으로 정한다). (d) 발코니처럼 내밀 때는 edge_offset 을 적는다(여기서는 0.9, 예시). 근거 C5, C20, C38, C40.",
+   "view": "section",
+   "units": "m",
+   "panels": [
+    {
+     "title": "v0.1 기본값",
+     "width": 2.2,
+     "height": 3.9,
+     "shapes": [
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         1.2,
+         3.3
+        ]
+       ],
+       "role": "space"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.5
+        ],
+        [
+         2.2,
+         3.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.1,
+         0
+        ],
+        [
+         1.1,
+         3.85
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.8,
+         0.3
+        ],
+        [
+         2.2,
+         0.3
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         0.8,
+         0.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.8,
+         3.3
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         2.2,
+         3.5
+        ],
+        [
+         0.8,
+         3.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         0.5
+        ],
+        [
+         1.2,
+         0.5
+        ],
+        [
+         1.2,
+         3.5
+        ],
+        [
+         1,
+         3.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         3.3
+        ],
+        [
+         1.2,
+         3.3
+        ],
+        [
+         1.2,
+         3.5
+        ],
+        [
+         1,
+         3.5
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.35,
+        3.75
+       ],
+       "text": "겹침",
+       "size": "s",
+       "role": "accent",
+       "anchor": "start"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.75,
+        2.95
+       ],
+       "text": "내밂 0.2",
+       "size": "s",
+       "role": "accent",
+       "anchor": "end"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.7
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        0.7
+       ],
+       "text": "L1",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    },
+    {
+     "title": "v0.2 (같은 재료군)",
+     "width": 2.2,
+     "height": 3.9,
+     "shapes": [
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         1.2,
+         3.3
+        ]
+       ],
+       "role": "space"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.5
+        ],
+        [
+         2.2,
+         3.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.1,
+         0
+        ],
+        [
+         1.1,
+         3.85
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         0.3
+        ],
+        [
+         2.2,
+         0.3
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         1.2,
+         0.5
+        ],
+        [
+         1.2,
+         3.3
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         2.2,
+         3.5
+        ],
+        [
+         1,
+         3.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.26
+        ],
+        [
+         1,
+         0.26
+        ],
+        [
+         1,
+         0.3
+        ],
+        [
+         0,
+         0.3
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.7,
+        2.95
+       ],
+       "text": "2.80",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.5,
+        0
+       ],
+       "text": "GL",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.7
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        0.7
+       ],
+       "text": "L1",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    },
+    {
+     "title": "v0.2 (재료군 다름)",
+     "width": 2.2,
+     "height": 3.9,
+     "shapes": [
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         1.2,
+         3.3
+        ]
+       ],
+       "role": "space"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.5
+        ],
+        [
+         2.2,
+         3.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.1,
+         0
+        ],
+        [
+         1.1,
+         3.85
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         0.3
+        ],
+        [
+         2.2,
+         0.3
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         1,
+         0.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         3.3
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         2.2,
+         3.5
+        ],
+        [
+         1,
+         3.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1,
+         0.5
+        ],
+        [
+         1.2,
+         0.5
+        ],
+        [
+         1.2,
+         3.3
+        ],
+        [
+         1,
+         3.3
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.26
+        ],
+        [
+         1,
+         0.26
+        ],
+        [
+         1,
+         0.3
+        ],
+        [
+         0,
+         0.3
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1,
+         3.3
+        ],
+        [
+         1.2,
+         3.3
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1,
+         0.5
+        ],
+        [
+         1.2,
+         0.5
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        1.7,
+        2.95
+       ],
+       "text": "경계선",
+       "size": "s",
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.7
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        0.7
+       ],
+       "text": "L1",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    },
+    {
+     "title": "v0.2 내민 슬래브",
+     "width": 2.2,
+     "height": 3.9,
+     "shapes": [
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         1.2,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         1.2,
+         3.3
+        ]
+       ],
+       "role": "space"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.5
+        ],
+        [
+         2.2,
+         0.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.5
+        ],
+        [
+         2.2,
+         3.5
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         1.1,
+         0
+        ],
+        [
+         1.1,
+         3.85
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.1,
+         3.3
+        ],
+        [
+         1,
+         3.3
+        ],
+        [
+         1,
+         0.3
+        ],
+        [
+         2.2,
+         0.3
+        ],
+        [
+         2.2,
+         0.5
+        ],
+        [
+         1.2,
+         0.5
+        ],
+        [
+         1.2,
+         3.3
+        ],
+        [
+         2.2,
+         3.3
+        ],
+        [
+         2.2,
+         3.5
+        ],
+        [
+         0.1,
+         3.5
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         0.26
+        ],
+        [
+         1,
+         0.26
+        ],
+        [
+         1,
+         0.3
+        ],
+        [
+         0,
+         0.3
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.55,
+        3
+       ],
+       "text": "내밂 0.9",
+       "size": "s",
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.7
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        0.7
+       ],
+       "text": "L1",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "F7",
+   "caption": "그림 7. 보 정의서 초안의 지지 사슬 세 가지와 대안 하나(ADR-0018 결정 2, 개념 단면, 같은 축척). 굵은 채움은 절단된 부재, 파란 선은 '수직 부재 위끝 = 바로 위 수평 부재 아랫면'이 적용된 자리다. (a) 라멘: 기둥 → 보 → 슬래브. 보 윗면 = 슬래브 아랫면, 기둥 위끝 = 보 아랫면. (b) 벽식: 벽 → 슬래브. (c) 무량판: 기둥 → 슬래브. (d) 보 윗면을 슬래브 윗면(레벨)에 맞추고 겹친 부분(흐린 선)을 같은 재료군으로 합치는 모델링 관행. 이 경우 보 춤 안에 슬래브가 들어간다. 정의서 초안은 (a)를 기본값으로 두고 (d)를 열린 질문으로 남겼다. 치수(보 춤 0.5, 슬래브 0.2)는 예시다. 근거 C6, C29, C34, C41.",
+   "view": "section",
+   "units": "m",
+   "panels": [
+    {
+     "title": "라멘",
+     "width": 4.4,
+     "height": 4,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.4
+        ],
+        [
+         4.4,
+         3.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.4
+        ],
+        [
+         4.4,
+         0.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.5,
+         0.1
+        ],
+        [
+         0.5,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.9,
+         0.1
+        ],
+        [
+         3.9,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.62
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         3.2
+        ],
+        [
+         4.4,
+         3.2
+        ],
+        [
+         4.4,
+         3.4
+        ],
+        [
+         0,
+         3.4
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.25,
+         2.7
+        ],
+        [
+         4.15,
+         2.7
+        ],
+        [
+         4.15,
+         3.2
+        ],
+        [
+         0.25,
+         3.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.25,
+         0.4
+        ],
+        [
+         0.75,
+         0.4
+        ],
+        [
+         0.75,
+         2.7
+        ],
+        [
+         0.25,
+         2.7
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         3.65,
+         0.4
+        ],
+        [
+         4.15,
+         0.4
+        ],
+        [
+         4.15,
+         2.7
+        ],
+        [
+         3.65,
+         2.7
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.25,
+         3.2
+        ],
+        [
+         4.15,
+         3.2
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.25,
+         2.7
+        ],
+        [
+         0.75,
+         2.7
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.65,
+         2.7
+        ],
+        [
+         4.15,
+         2.7
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        2.2,
+        2.95
+       ],
+       "text": "보",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        2.2,
+        1.6
+       ],
+       "text": "기둥 → 보 → 슬래브",
+       "size": "s",
+       "role": "accent"
+      }
+     ]
+    },
+    {
+     "title": "벽식",
+     "width": 4.4,
+     "height": 4,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.4
+        ],
+        [
+         4.4,
+         3.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.4
+        ],
+        [
+         4.4,
+         0.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.5,
+         0.1
+        ],
+        [
+         0.5,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.9,
+         0.1
+        ],
+        [
+         3.9,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.62
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         3.2
+        ],
+        [
+         4.4,
+         3.2
+        ],
+        [
+         4.4,
+         3.4
+        ],
+        [
+         0,
+         3.4
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.4,
+         0.4
+        ],
+        [
+         0.6,
+         0.4
+        ],
+        [
+         0.6,
+         3.2
+        ],
+        [
+         0.4,
+         3.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         3.8,
+         0.4
+        ],
+        [
+         4,
+         0.4
+        ],
+        [
+         4,
+         3.2
+        ],
+        [
+         3.8,
+         3.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.4,
+         3.2
+        ],
+        [
+         0.6,
+         3.2
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.8,
+         3.2
+        ],
+        [
+         4,
+         3.2
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        2.2,
+        1.6
+       ],
+       "text": "벽 → 슬래브",
+       "size": "s",
+       "role": "accent"
+      }
+     ]
+    },
+    {
+     "title": "무량판",
+     "width": 4.4,
+     "height": 4,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.4
+        ],
+        [
+         4.4,
+         3.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.4
+        ],
+        [
+         4.4,
+         0.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.5,
+         0.1
+        ],
+        [
+         0.5,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.9,
+         0.1
+        ],
+        [
+         3.9,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.62
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         3.2
+        ],
+        [
+         4.4,
+         3.2
+        ],
+        [
+         4.4,
+         3.4
+        ],
+        [
+         0,
+         3.4
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.25,
+         0.4
+        ],
+        [
+         0.75,
+         0.4
+        ],
+        [
+         0.75,
+         3.2
+        ],
+        [
+         0.25,
+         3.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         3.65,
+         0.4
+        ],
+        [
+         4.15,
+         0.4
+        ],
+        [
+         4.15,
+         3.2
+        ],
+        [
+         3.65,
+         3.2
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.25,
+         3.2
+        ],
+        [
+         0.75,
+         3.2
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.65,
+         3.2
+        ],
+        [
+         4.15,
+         3.2
+        ]
+       ],
+       "role": "accent"
+      },
+      {
+       "kind": "text",
+       "at": [
+        2.2,
+        1.6
+       ],
+       "text": "기둥 → 슬래브",
+       "size": "s",
+       "role": "accent"
+      }
+     ]
+    },
+    {
+     "title": "보 윗면 = 레벨",
+     "width": 4.4,
+     "height": 4,
+     "shapes": [
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         3.4
+        ],
+        [
+         4.4,
+         3.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0,
+         0.4
+        ],
+        [
+         4.4,
+         0.4
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         0.5,
+         0.1
+        ],
+        [
+         0.5,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "polyline",
+       "points": [
+        [
+         3.9,
+         0.1
+        ],
+        [
+         3.9,
+         3.8
+        ]
+       ],
+       "role": "axis"
+      },
+      {
+       "kind": "text",
+       "at": [
+        0.05,
+        3.62
+       ],
+       "text": "L2",
+       "size": "s",
+       "role": "note",
+       "anchor": "start"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0,
+         3.2
+        ],
+        [
+         0.25,
+         3.2
+        ],
+        [
+         0.25,
+         2.9
+        ],
+        [
+         4.15,
+         2.9
+        ],
+        [
+         4.15,
+         3.2
+        ],
+        [
+         4.4,
+         3.2
+        ],
+        [
+         4.4,
+         3.4
+        ],
+        [
+         0,
+         3.4
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.25,
+         0.4
+        ],
+        [
+         0.75,
+         0.4
+        ],
+        [
+         0.75,
+         2.9
+        ],
+        [
+         0.25,
+         2.9
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         3.65,
+         0.4
+        ],
+        [
+         4.15,
+         0.4
+        ],
+        [
+         4.15,
+         2.9
+        ],
+        [
+         3.65,
+         2.9
+        ]
+       ],
+       "role": "cut"
+      },
+      {
+       "kind": "polygon",
+       "points": [
+        [
+         0.25,
+         3.2
+        ],
+        [
+         4.15,
+         3.2
+        ],
+        [
+         4.15,
+         3.4
+        ],
+        [
+         0.25,
+         3.4
+        ]
+       ],
+       "role": "ghost"
+      },
+      {
+       "kind": "text",
+       "at": [
+        2.2,
+        3.05
+       ],
+       "text": "보 = 레벨",
+       "size": "s",
+       "role": "note"
+      },
+      {
+       "kind": "text",
+       "at": [
+        2.2,
+        1.6
+       ],
+       "text": "열린 질문",
+       "size": "s",
+       "role": "accent"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "limitations": [
+  "IfcBeam·IfcBeamTypeEnum·IfcMaterialLayer·IfcRelConnectsWithRealizingElements 원문 페이지는 이번 실행에서 접속 불가(도구 승인 시간 초과). 보 정의서의 IFC 대응은 #4 의 12-07 원문 확인을 재인용했다.",
+  "작업 가설 일곱(H-31-1~7)은 결정 요청의 추천안이다. 회의가 다르게 정하면 정의서 칸과 plan.json 30칸을 고친다.",
+  "보가 있는 평면·단면은 생성 시험으로 그리지 않았다(그림 7 은 개념 단면). 이 평면(#29)은 보가 없는 벽·기둥 혼합 구조다.",
+  "#17 의 plan.json(방 하나)은 다시 쓰지 않았다. 빈칸 G1~G11 은 #29 가 모두 다시 만났으므로 #29 하나로 세었다.",
+  "모서리 기둥이 외벽보다 바깥으로 나오는 자리에서 슬래브 기본 윤곽(외벽 바깥 면)이 기둥 윗면 일부를 덮지 못한다. 단면 X–X 는 기둥을 지나지 않아 그림에 드러나지 않는다."
+ ],
+ "next": [
+  "보를 원자 목록에 더하면(결정 요청 1) 라멘 한 칸(기둥 4 + 보 4 + 슬래브)으로 생성 시험을 하고, 위끝 사슬이 기둥 → 보 → 슬래브로 계산되는지 본다.",
+  "보의 평면 표현(머리 위 요소)을 D-002 와 뷰 원자(12-12)에서 어떻게 정하나.",
+  "우선순위 기본값 숫자(H-31-1)를 IFC 의 재료층 우선순위 관행값과 대조한다(원문·구현 사례).",
+  "#32 가 둘러쌈에 반대편을 들이면, 문 facing 을 실 ID 로 적는 B안(#17 결정 요청 3)으로 바꿀지 다시 본다."
+ ]
+}

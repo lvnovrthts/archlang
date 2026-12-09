@@ -1,9 +1,9 @@
 ---
 id: EL-IfcOpeningElement-opening
-version: 0.1.1
+version: 0.2.0
 status: draft
 owner: research
-updated: 2026-12-09
+updated: 2026-12-10
 category: physical
 ---
 
@@ -14,6 +14,14 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcOpeningElement-opening.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.2 변경 (#31, 2026-12-10)
+근거 보고서: `research/reports/2026-12-10-definitions-v02/` (R-2026-12-10-definitions-v02). "작업 가설 H-31-n" 은 회의가 아직 정하지 않아 결정 요청(그 보고서 `decisions.md`)의 추천안을 넣은 값이다. 다르게 정해지면 그 칸만 고친다.
+
+| 칸 | v0.1 | v0.2 | 근거 |
+|---|---|---|---|
+| s | 경로 시작점에서 왼쪽 잼까지, 범위 0 ≤ s ≤ 길이 − width | 축 교점에서 시작 쪽 잼까지, 정리 뒤 몸체 구간을 피함(검사) | G6, ADR-0017 결정 3 + ADR-0011 결정 1에서 따라 나옴, R-2026-12-10-definitions-v02 C15·C23 |
+| 경로 뒤집기 | 없음 | s → 길이 − s − width (벽 정의서의 뒤집기 규칙) | G5, 작업 가설 H-31-2 |
 
 ## 1. IFC 대응
 - 엔터티: `IfcOpeningElement` (IFC 4.3.2). 개구부·리세스·체이스를 나타내는 보이드이며 감산 요소(IfcFeatureElementSubtraction)다. 근거: R-2026-12-07-wall-opening-spec C9, R-2026-12-07-ifc-elements-relations C4·C11
@@ -44,7 +52,7 @@ category: physical
 | 이름 | 단위 | 범위 | 기본값 |
 |---|---|---|---|
 | host (숙주) | 요소 ID | 벽 하나(슬래브는 #14 이후) | 없음(필수) |
-| s (경로 위 위치) | m | 0 ≤ s, s + width ≤ 벽 경로 길이. 개구부 왼쪽 잼까지 경로 시작점에서 잰 거리 | 없음(필수) (추천안, 결정 요청 1) |
+| s (경로 위 위치) | m | 경로 시작점(축 교점, ADR-0017 결정 3)에서 **시작 쪽 잼**(경로 진행 방향으로 먼저 만나는 잼)까지 잰 거리. 유효 구간: [s, s + width] 가 정리 뒤 다른 몸체(교점의 기둥, 맞댄 벽)가 경로 위에서 차지한 구간과 겹치지 않아야 한다 (v0.2, G6) | 없음(필수) |
 | width (폭) | m | 0.3~(벽 길이) (추정) | 채움 종류에 따라: 창 1.2, 문 0.9, 통로 1.2 (추정, C37·C38) |
 | height (높이) | m | 0.3~(벽 높이 - sill) | 창 1.2, 문 2.1, 통로 2.1 (추정) |
 | sill (하단 높이) | m | 0~(벽 높이 - height), 벽 바닥 기준 | 창 0.9, 문·통로 0 (추정, C38) |
@@ -102,7 +110,7 @@ category: physical
 - 빈 개구부와 "문짝 없는 문틀"(IfcDoorTypeOperationEnum NOTDEFINED, C28)의 구분(결정 요청 3).
 - 아치 머리를 평면에서 어떤 선으로 그리나(D-002 대기). 아치 모양의 매개변수(반원·분절·첨두)를 어디까지 둘지.
 - 슬래브 개구부(천창, 계단 구멍)를 같은 계약으로 묶을 수 있나(#14).
-- (#17 G6) s 의 "왼쪽 잼"이 경로 시작 쪽 잼인지 기준이 없고, 범위 0 ≤ s, s + width ≤ 경로 길이 가 교점의 기둥·맞댄 벽 몸체를 빼지 않는다(s = 0.1 이면 문이 기둥에 묻힌다). 근거: R-2026-12-09-plan-from-spec C9, 그림 4.
+- (#17 G6, v0.2 에서 닫힘: 시작 쪽 잼 + 유효 구간 검사. R-2026-12-10-definitions-v02 C15) s 의 "왼쪽 잼"이 경로 시작 쪽 잼인지 기준이 없고, 범위 0 ≤ s, s + width ≤ 경로 길이 가 교점의 기둥·맞댄 벽 몸체를 빼지 않는다(s = 0.1 이면 문이 기둥에 묻힌다). 근거: R-2026-12-09-plan-from-spec C9, 그림 4.
 - (#17 G9) 창이 채운 개구부 자리도 실의 가상 경계인가(실 정의서는 "개구부 자리 = 가상 경계"만 쓴다). 근거: R-2026-12-09-plan-from-spec 결정 요청 4.
 
 ## 범위 밖
