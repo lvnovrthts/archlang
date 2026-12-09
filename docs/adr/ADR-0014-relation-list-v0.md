@@ -27,7 +27,7 @@ IFC 에 대응이 없는 관계가 셋(지지, 인접, 파생)이고, 공간 그
 
 ## 결과
 - 좋은 점: 쪼개기·합치기 뒤 관계 갱신을 한 규칙으로 적는다. 정의서의 관계 칸이 모두 한 행으로 들어간다.
-- 감수할 점: IFC 관계 페이지 3개(RelConnectsElements, SpaceBoundary2ndLevel, InterferesElements)는 원문 확인이 남았다.
+- 감수할 점: IFC 관계 페이지 3개(RelConnectsElements, SpaceBoundary2ndLevel, InterferesElements)는 #30 에서 원문 확인했다. #16 C24 는 좁혀 고쳤고 결정은 바뀌지 않는다(12-09 회의).
 - 해야 할 일: 벽·개구부·실 정의서의 "관계" 칸 이름을 v0 이름과 방향으로 통일, 슬래브·기둥 정의서에 지지 행 추가.
 
 ## 관련
