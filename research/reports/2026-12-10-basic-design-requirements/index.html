@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기본설계가 요구하는 것: 도서 목록과 법령에서 건축적 부분을 역추적하다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>기본설계가 요구하는 것: 도서 목록과 법령에서 건축적 부분을 역추적하다</h1>
+<p class="meta">2026-12-10 · research · 이슈 #35 · R-2026-12-10-basic-design-requirements</p>
+<div class="abstract"><b>초록</b>이 보고서는 국내에서 &quot;기본설계를 마쳤다&quot;고 말하려면 무엇이 정해져 있어야 하는지를 법령의 제출 도서 표에서 거꾸로 찾는다. 건축법 시행규칙의 별표 세 개(허가 도서, 대형건축물 기본설계도서, 착공 도서)와 공공 설계용역 과업지시서 하나를 원문으로 읽고, 피난·방화, 승강기, 조경, 공개공지, 부설주차장 조문을 해석례와 해설로 보탰다. 비교로 RIBA Plan of Work 2020 의 2·3단계를 읽었다. 결론은 세 가지다. 첫째, 법령이 기본설계 단계에서 요구하는 것은 도면 일곱 가지에 표시할 항목 열일곱 개로 정리되고, 이것은 아홉 개의 건축적 부분(대지, 실, 골조, 외피, 높이·지붕·지하, 코어, 피난·방화, 주차, 조경·공지)으로 묶인다. 둘째, 지금의 원자 목록은 실과 골조만 덮고, 대지·주차·조경은 전혀, 외피·코어·피난은 일부만 덮는다. 셋째, 이 항목은 &quot;DSL 로 쓸 수 있나, 도면에 나오나, 값을 잴 수 있나&quot;를 묻는 열두 줄 체크리스트로 바꿀 수 있고, 이것을 &quot;형식 언어가 기본설계를 덮었다&quot;의 판정 기준 v0 으로 제안한다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 33</span><span class="badge g-2차자료">2차자료 8</span><span class="badge g-추정">추정 5</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>국내에서 &quot;기본설계&quot;를 마쳤다고 말하려면 무엇이 정해져 있어야 하나. 기본설계 도서 목록과 작성 기준, 건축법·관련 법령이 이 단계에서 정하라고 요구하는 항목은 무엇인가.</li><li>그 항목들을 건축적 &quot;부분&quot;(외피·입면, 코어·수직 동선, 대지·외부, 주차, 조경, 지하·지붕, 피난·방화 구획 등)으로 묶으면 무엇이 나오나.</li><li>이 목록을 &quot;형식 언어가 기본설계를 덮었다&quot;의 판정 기준(체크리스트)으로 쓸 수 있는가.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 1. &quot;기본설계&quot;는 어디에 이름이 있나</a><a href="#s2">2. 2. 기본설계 도서가 정하라고 하는 것</a><a href="#s3">3. 3. 법령이 수치를 요구하는 곳: 코어, 피난, 주차, 조경</a><a href="#s4">4. 4. 항목을 건축적 부분으로 묶기</a><a href="#s5">5. 5. 판정 체크리스트 v0</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 1. &quot;기본설계&quot;는 어디에 이름이 있나</h2>
+<p>국내 법령에서 &quot;기본설계도서&quot;라는 이름이 표의 제목으로 나오는 곳은 건축법 시행규칙 별표 3, 곧 대형건축물의 건축허가 사전승인 때 내는 도서 목록이다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 이 별표는 기본설계를 정의하지 않고, 그 이름 아래 도서와 표시사항만 나열한다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 우리 말로 바꾸면 법령은 기본설계를 &quot;무엇을 하는 단계&quot;가 아니라 &quot;무엇이 그려져 있어야 하는 상태&quot;로 정한다.</p>
+<p>설계 단계의 이름은 대가기준이 따로 정한다. 대가기준은 설계를 <strong>계획설계</strong>(설계 목표를 정하고 해법을 제시하는 단계), <strong>중간설계</strong>(실시설계에서 바뀔 일을 줄이도록 계획을 구체화하는 단계), <strong>실시설계</strong>로 나눈다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 고시 번호는 국토교통부고시 제2020-635호로 확인되지만 본문은 열지 못했다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 실무에서는 중간설계를 기본설계라 부르는데, 이것은 우리 추정이다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>.</p>
+<figure id="F4">
+<svg viewBox="0 0 640 381" role="img" aria-label="국내 설계 단계와 RIBA 2020 단계의 대응. 위 줄은 대가기준의 계획설계·중간설계·실시설계 [C21], 아래 줄은 RIBA 1~4단계다 [C37, C38]. 국내에서 &quot;기본설계도서&quot;라는 이름은 대형건축물 사전승인 도서(별표 3)에 나오고 [C1], 허가 도서(별표 2)도 같은 무렵에 쓰인다 [C7]. RIBA 는 계획 허가를 3단계 끝에 낸다 [C39]. 세로 옅은 선의 대응(계획설계 ↔ 2단계, 중간설계 ↔ 3단계)은 우리 해석이다 [C23]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="36.33,159.67 127.6,159.67 127.6,110.33 36.33,110.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 기획</title></polygon>
+    <polygon points="147.33,159.67 270.67,159.67 270.67,110.33 147.33,110.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 계획설계</title></polygon>
+    <polygon points="482.8,159.67 603.67,159.67 603.67,110.33 482.8,110.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 실시설계</title></polygon>
+    <polygon points="36.33,307.67 127.6,307.67 127.6,258.33 36.33,258.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 1 준비</title></polygon>
+    <polygon points="147.33,307.67 270.67,307.67 270.67,258.33 147.33,258.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 2 개념 설계</title></polygon>
+    <polygon points="482.8,307.67 603.67,307.67 603.67,258.33 482.8,258.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 4 기술 설계</title></polygon>
+    <polygon points="290.4,159.67 463.07,159.67 463.07,110.33 290.4,110.33" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 중간설계(기본설계)</title></polygon>
+    <polygon points="290.4,307.67 463.07,307.67 463.07,258.33 290.4,258.33" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 3 공간 조정</title></polygon>
+    <polyline points="209,164.6 209,253.4" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="376.73,164.6 376.73,253.4" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="543.23,164.6 543.23,253.4" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <text x="81.97" y="135" text-anchor="middle" dominant-baseline="central" class="fig-label">기획</text>
+    <text x="209" y="135" text-anchor="middle" dominant-baseline="central" class="fig-label">계획설계</text>
+    <text x="376.73" y="135" text-anchor="middle" dominant-baseline="central" class="fig-label">중간설계(기본설계)</text>
+    <text x="543.23" y="135" text-anchor="middle" dominant-baseline="central" class="fig-label">실시설계</text>
+    <text x="81.97" y="283" text-anchor="middle" dominant-baseline="central" class="fig-label">1 준비</text>
+    <text x="209" y="283" text-anchor="middle" dominant-baseline="central" class="fig-label">2 개념 설계</text>
+    <text x="376.73" y="283" text-anchor="middle" dominant-baseline="central" class="fig-label">3 공간 조정</text>
+    <text x="543.23" y="283" text-anchor="middle" dominant-baseline="central" class="fig-label">4 기술 설계</text>
+    <text x="36.33" y="38.8" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">국내 (대가기준의 설계 단계)</text>
+    <g><polyline points="127.6,135 147.33,135" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="136.33,130 147.33,135 136.33,140" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="270.67,135 290.4,135" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="279.4,130 290.4,135 279.4,140" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="463.07,135 482.8,135" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="471.8,130 482.8,135 471.8,140" style="fill:var(--text-secondary)" /></g>
+    <text x="376.73" y="83.2" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">▼ 별표 3 기본설계도서 · 별표 2 허가</text>
+    <text x="543.23" y="63.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">▼ 별표 4의2 착공</text>
+    <text x="36.33" y="223.8" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">RIBA Plan of Work 2020</text>
+    <g><polyline points="127.6,283 147.33,283" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="136.33,278 147.33,283 136.33,288" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="270.67,283 290.4,283" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="279.4,278 290.4,283 279.4,288" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="463.07,283 482.8,283" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="471.8,278 482.8,283 471.8,288" style="fill:var(--text-secondary)" /></g>
+    <text x="376.73" y="332.33" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">▲ 계획 허가 신청(3단계 끝)</text>
+    <text x="450.73" y="209" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">대응(우리 해석)</text>
+    
+  </svg>
+<figcaption><b>F4</b> 국내 설계 단계와 RIBA 2020 단계의 대응. 위 줄은 대가기준의 계획설계·중간설계·실시설계 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>, 아래 줄은 RIBA 1~4단계다 <sup class="refs"><a class="ref" href="#C37">C37</a>, <a class="ref" href="#C38">C38</a></sup>. 국내에서 &quot;기본설계도서&quot;라는 이름은 대형건축물 사전승인 도서(별표 3)에 나오고 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>, 허가 도서(별표 2)도 같은 무렵에 쓰인다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. RIBA 는 계획 허가를 3단계 끝에 낸다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 세로 옅은 선의 대응(계획설계 ↔ 2단계, 중간설계 ↔ 3단계)은 우리 해석이다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>RIBA 2020 과 견주면 경계가 분명해진다. RIBA 2단계의 결과는 의뢰인이 승인한 건축 개념이고 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>, 3단계의 결과는 건축과 엔지니어링 정보가 공간적으로 맞춰진 상태다. 3단계는 개념을 고치지 않고 상세는 4단계로 넘긴다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. 계획 허가는 대개 3단계 끝에 낸다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 화재 안전 전략도 2단계에서 결정하고 3단계에서 통합한다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. F4 는 이 둘을 나란히 놓았다. 우리 해석으로는 국내의 중간설계(기본설계)가 RIBA 3단계에, 허가 도서가 그 끝 무렵에 대응한다.</p>
+<aside class="note"><strong>정리</strong>: 이 보고서에서 <strong>기본설계</strong>는 &quot;허가 도서(별표 2)와 대형건축물 기본설계도서(별표 3)가 요구하는 것이 모두 정해진 상태&quot;를 뜻한다. 착공 도서(별표 4의2)가 더하는 상세는 실시설계 쪽 경계로 본다.</aside>
+</section>
+<section id="s2"><h2>2. 2. 기본설계 도서가 정하라고 하는 것</h2>
+<p>기본설계 도서는 일곱 가지로 모인다: 배치도, 평면도, 입면도, 단면도, 주차장 평면도, 마감표, 건축계획서다. 별표 3 은 평면도·입면도·단면도·내외 마감표·주차장 평면도를 들고 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>, 별표 2 는 여기에 배치도와 건축계획서를 더한다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. 실제 공공 과업지시서도 같은 도면에 법규검토서, 구적도, 계단·외벽 상세를 보탠다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>.</p>
+<p>도서마다 &quot;표시하여야 할 사항&quot;이 정해져 있고, 이것이 기본설계가 정해야 하는 값이다. 평면도에는 실의 용도와 면적, 기둥·벽·창문, 방화구획과 방화문, 복도·계단, 승강기의 위치와 치수가 들어간다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup>. 입면도에는 2면 이상의 입면과 외벽 마감재료가 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C11">C11</a></sup>, 단면도에는 건축물 높이, 층 높이, 반자높이가 들어간다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C12">C12</a></sup>. 배치도에는 도로, 건축선, 이격거리, 대지 고저, 주차 동선, 공개공지와 조경이 들어간다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 주차장 평면도에는 주차장 면적과 출입구·통로가 들어간다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>.</p>
+<figure id="F1">
+<svg viewBox="0 0 640 484" role="img" aria-label="기본설계 도서 한 세트에서 건축적 부분이 나타나는 곳. 가로는 도서(배치도, 평면도, 입면도, 단면도, 주차장 평면도, 내외 마감표, 건축계획서), 세로는 부분이다. 파란 원은 건축허가 도서(시행규칙 별표 2)나 대형건축물 기본설계도서(별표 3)가 그 도서에 그 부분을 표시하라고 요구하는 칸 [C2~C4, C8~C12], 빈 원은 착공 도서(별표 4의2)나 공공 과업지시서에서야 요구되는 칸이다 [C13, C14, C18]. 평면도 한 장에 실·골조·외피·코어·피난이 모두 모인다. 법령 표의 문장을 우리 격자로 옮겨 그렸다." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="172,451.56 172,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="233.67,451.56 233.67,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="295.33,451.56 295.33,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="357,451.56 357,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="418.67,451.56 418.67,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="480.33,451.56 480.33,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="542,451.56 542,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="603.67,451.56 603.67,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,110.33 603.67,110.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,151.44 603.67,151.44" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,192.56 603.67,192.56" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,233.67 603.67,233.67" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,274.78 603.67,274.78" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,315.89 603.67,315.89" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,357 603.67,357" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,398.11 603.67,398.11" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,439.22 603.67,439.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="32.22,69.22 603.67,69.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <circle cx="202.83" cy="89.78" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="572.83" cy="89.78" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="264.5" cy="130.89" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="572.83" cy="130.89" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="264.5" cy="172" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="264.5" cy="213.11" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="326.17" cy="213.11" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="511.17" cy="213.11" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="387.83" cy="254.22" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="572.83" cy="254.22" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="264.5" cy="295.33" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="264.5" cy="336.44" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="202.83" cy="377.56" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="449.5" cy="377.56" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="572.83" cy="377.56" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="202.83" cy="418.67" r="10.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="264.5" cy="254.22" r="10.69" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="387.83" cy="295.33" r="10.69" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="387.83" cy="336.44" r="10.69" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    
+    <text x="202.83" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">배치</text>
+    <text x="264.5" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">평면</text>
+    <text x="326.17" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">입면</text>
+    <text x="387.83" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">단면</text>
+    <text x="449.5" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">주차장</text>
+    <text x="511.17" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">마감표</text>
+    <text x="572.83" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">계획서</text>
+    <text x="161.72" y="89.78" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">대지</text>
+    <text x="161.72" y="130.89" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">실·용도</text>
+    <text x="161.72" y="172" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">골조</text>
+    <text x="161.72" y="213.11" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">외피</text>
+    <text x="161.72" y="254.22" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">높이·지붕</text>
+    <text x="161.72" y="295.33" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">코어</text>
+    <text x="161.72" y="336.44" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">피난·방화</text>
+    <text x="161.72" y="377.56" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">주차</text>
+    <text x="161.72" y="418.67" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조경·공지</text>
+    
+  </svg>
+<figcaption><b>F1</b> 기본설계 도서 한 세트에서 건축적 부분이 나타나는 곳. 가로는 도서(배치도, 평면도, 입면도, 단면도, 주차장 평면도, 내외 마감표, 건축계획서), 세로는 부분이다. 파란 원은 건축허가 도서(시행규칙 별표 2)나 대형건축물 기본설계도서(별표 3)가 그 도서에 그 부분을 표시하라고 요구하는 칸 <sup class="refs"><a class="ref" href="#C2">C2~C4</a>, <a class="ref" href="#C8">C8~C12</a></sup>, 빈 원은 착공 도서(별표 4의2)나 공공 과업지시서에서야 요구되는 칸이다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C14">C14</a>, <a class="ref" href="#C18">C18</a></sup>. 평면도 한 장에 실·골조·외피·코어·피난이 모두 모인다. 법령 표의 문장을 우리 격자로 옮겨 그렸다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>F1 은 이 표시사항을 부분별로 다시 읽은 지도다. 가장 많은 부분이 모이는 도면은 평면도다. 실, 골조, 외피(창), 코어, 피난·방화가 한 장에 겹친다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup>. 대지·주차·조경은 배치도에 모인다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 착공 도서는 같은 부분을 더 자세히 그릴 뿐 새 부분을 거의 더하지 않는다. 수직동선상세도(코어·계단·주차경사로), 외벽 부분상세도, 방화구획 상세도가 그 예다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C14">C14</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 1. 기본설계 요구 항목표. &quot;근거&quot;는 원문 위치, 값은 기본설계 도서에서 정해져 있어야 하는 것</caption><thead><tr><th>부분</th><th>항목</th><th>근거</th><th>나타나는 도면·표</th><th>정해야 하는 값</th></tr></thead><tbody><tr><td>대지</td><td>도로 접함, 건축선·경계선 거리</td><td>시행규칙 별표 2 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup></td><td>배치도</td><td>도로 위치·너비, 건축선, 건물–경계선 거리(m)</td></tr><tr><td>대지</td><td>대지 고저</td><td>별표 2 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup></td><td>배치도(대지 종·횡단면)</td><td>대지 단면 높이</td></tr><tr><td>대지</td><td>규모: 건폐·용적·높이</td><td>별표 2 건축계획서 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>, 법 제55~61조(추정) <sup class="refs"><a class="ref" href="#C35">C35</a></sup></td><td>건축계획서, 개요표</td><td>건축면적, 연면적, 층수, 높이(수치)</td></tr><tr><td>실</td><td>실별 용도·면적</td><td>별표 3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 별표 2 계획서 <sup class="refs"><a class="ref" href="#C8">C8</a></sup></td><td>평면도, 용도별 면적표</td><td>실 윤곽, 용도, 면적(㎡)</td></tr><tr><td>골조</td><td>기둥·벽 위치</td><td>별표 2·3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup></td><td>평면도</td><td>기둥·벽 위치</td></tr><tr><td>외피</td><td>입면과 외벽 마감재료</td><td>별표 3 입면도 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>, 별표 2 입면도 <sup class="refs"><a class="ref" href="#C11">C11</a></sup></td><td>입면도 2면 이상, 내외 마감표</td><td>입면 2면 이상, 외벽 재료 이름, 창 위치</td></tr><tr><td>외피</td><td>외벽 부분 상세</td><td>별표 4의2 부분상세도 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>, 과업지시서 <sup class="refs"><a class="ref" href="#C18">C18</a></sup></td><td>외벽 평면·입면·단면 상세</td><td>외벽 층 구성(실시 쪽 경계)</td></tr><tr><td>높이·지붕·지하</td><td>건축물 높이, 층 높이, 반자높이</td><td>별표 3 단면도 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>, 별표 2 단면도 <sup class="refs"><a class="ref" href="#C12">C12</a></sup></td><td>단면도 2면 이상</td><td>최고 높이, 층 높이, 반자높이(m)</td></tr><tr><td>높이·지붕·지하</td><td>지붕 평면</td><td>별표 4의2 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>, 과업지시서 <sup class="refs"><a class="ref" href="#C18">C18</a></sup></td><td>지붕 평면도</td><td>지붕 윤곽, 옥상 시설 위치</td></tr><tr><td>코어</td><td>직통·피난계단 위치와 치수</td><td>별표 3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 시행령 제35조 <sup class="refs"><a class="ref" href="#C27">C27</a></sup></td><td>평면도, (착공) 계단 상세</td><td>계단 위치, 폭, 피난계단 여부</td></tr><tr><td>코어</td><td>승강기 위치와 치수, 비상용 여부</td><td>별표 3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 법 제64조 <sup class="refs"><a class="ref" href="#C24">C24</a></sup></td><td>평면도</td><td>승강기 수, 위치, 치수, 비상용·피난용 여부</td></tr><tr><td>피난·방화</td><td>직통계단까지 보행거리</td><td>시행령 제34조 제1항 <sup class="refs"><a class="ref" href="#C25">C25</a></sup></td><td>평면도(검토)</td><td>거실 각 부분 → 계단 보행거리 ≤ 30m</td></tr><tr><td>피난·방화</td><td>방화구획과 방화문 위치</td><td>별표 2·3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup>, 시행령 제46조 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>, 규칙 제14조 <sup class="refs"><a class="ref" href="#C29">C29</a></sup></td><td>평면도, 단면도</td><td>구획 윤곽, 구획 면적, 방화문 위치</td></tr><tr><td>주차</td><td>주차장 면적과 출입구·통로</td><td>별표 3 주차장 평면도 <sup class="refs"><a class="ref" href="#C4">C4</a></sup></td><td>주차장 평면도</td><td>주차 구역 윤곽, 출입구·통로 위치</td></tr><tr><td>주차</td><td>법정·확보 대수, 차량 동선</td><td>별표 2 계획서·배치도 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C9">C9</a></sup>, 별표 4의2 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>, 주차장법 제19조 <sup class="refs"><a class="ref" href="#C32">C32</a></sup></td><td>건축계획서, 배치도, 주차계획도</td><td>법정 대수, 확보 대수, 구획 배치(2.5×5.0, 추정 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>)</td></tr><tr><td>조경</td><td>조경 면적과 위치</td><td>별표 2 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>, 법 제42조 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>, 과업지시서 <sup class="refs"><a class="ref" href="#C19">C19</a></sup></td><td>배치도, 조경배치도</td><td>조경 영역 윤곽, 면적, 옥상조경 면적</td></tr><tr><td>조경</td><td>공개공지</td><td>별표 2 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>, 법 제43조 <sup class="refs"><a class="ref" href="#C31">C31</a></sup></td><td>배치도</td><td>공개공지 윤곽, 면적</td></tr></tbody></table></div>
+<p>표 1 은 카드가 요구한 확인 항목을 모두 담는다. 외피는 입면도와 마감표 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C11">C11</a></sup>, 코어는 평면도의 계단·승강기 위치와 치수 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 주차는 주차장 평면도와 계획서 <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C8">C8</a></sup>, 조경은 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>, 피난은 평면도의 방화구획과 보행거리 <sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C25">C25</a></sup>에 근거가 있다.</p>
+</section>
+<section id="s3"><h2>3. 3. 법령이 수치를 요구하는 곳: 코어, 피난, 주차, 조경</h2>
+<p>도서 표는 &quot;무엇을 그리라&quot;만 말하고, 그 값의 하한은 개별 조문이 정한다. 이 조문들이 기본설계에서 부분의 크기와 개수를 정하는 실제 조건이다.</p>
+<p>코어는 승강기와 계단 조문이 정한다. 6층 이상이고 연면적 2천㎡ 이상이면 승강기, 높이 31m 를 넘으면 비상용승강기를 더 두고, 고층건축물은 그중 하나를 피난용승강기로 한다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>. 5층 이상 또는 지하 2층 이하 층의 직통계단은 피난계단이나 특별피난계단이어야 한다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 피난계단 계단실의 바깥 창은 다른 창과 2m 이상 떨어져야 하므로, 계단실의 자리는 외피와도 묶인다 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>.</p>
+<p>피난·방화는 거리와 면적으로 검사된다. 거실의 각 부분부터 직통계단까지 보행거리는 30m 이하가 기본이고 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>, 정해진 용도의 층은 직통계단을 2개소 이상 둔다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. 연면적 1천㎡ 를 넘는 내화구조 건축물은 방화구획을 하고 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>, 구획은 10층 이하에서 1천㎡ 이내마다, 매 층마다, 11층 이상에서 200㎡ 이내마다 나눈다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. 우리 말로 바꾸면 <strong>방화구획</strong>, 곧 내화 벽·바닥과 방화문으로 닫힌 평면 영역은 실과 다른 단위의 &quot;구역&quot;이다.</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 299" role="img" aria-label="기준층 평면: 외피·코어·피난" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="66.27,169.39 355.73,169.39 355.73,133.21 66.27,133.21" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 복도</title></polygon>
+    <polygon points="174.82,133.21 247.18,133.21 247.18,42.75 174.82,42.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="174.82,124.16 214.62,124.16 214.62,48.18 174.82,48.18" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polygon points="220.05,84.36 243.56,84.36 243.56,48.18 220.05,48.18" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="283.36,241.75 283.36,169.39" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="283.36,133.21 283.36,42.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="66.27,241.75 355.73,241.75 355.73,42.75 66.27,42.75 66.27,241.75" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="283.36,169.39 283.36,133.21" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="174.82,111.5 214.62,111.5" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="174.82,98.84 214.62,98.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="174.82,86.17 214.62,86.17" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="174.82,73.51 214.62,73.51" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="174.82,60.85 214.62,60.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <text x="124.16" y="151.3" text-anchor="middle" dominant-baseline="central" class="fig-label">복도</text>
+    <text x="211" y="26.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">코어(계단·EV)</text>
+    <text x="364.77" y="229.09" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">외피</text>
+    <text x="319.55" y="91.6" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">구획 B</text>
+    <text x="120.55" y="91.6" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">구획 A</text>
+    <text x="319.55" y="151.3" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">방화문</text>
+    <g><polyline points="84.36,223.66 84.36,151.3 174.82,151.3 174.82,124.16" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="169.82,135.16 174.82,124.16 179.82,135.16" style="fill:var(--text-secondary)" /><text x="127.78" y="203.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">보행거리</text></g>
+    
+  </svg><div class="panel-title">(a) 기준층 평면: 외피·코어·피난</div></div><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 321" role="img" aria-label="단면: 높이·지붕·지하" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="174.82,299.65 247.18,299.65 247.18,22.85 174.82,22.85" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="71.7,294.22 169.39,294.22 169.39,247.18 71.7,247.18" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 지하 주차</title></polygon>
+    <polyline points="247.18,187.48 355.73,187.48" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="12,236.33 410,236.33" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polygon points="66.27,305.07 355.73,305.07 355.73,299.65 66.27,299.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="66.27,241.75 355.73,241.75 355.73,236.33 66.27,236.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="66.27,178.44 355.73,178.44 355.73,173.01 66.27,173.01" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="66.27,115.12 355.73,115.12 355.73,109.69 66.27,109.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="66.27,51.8 355.73,51.8 355.73,46.37 66.27,46.37" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="60.85,305.07 66.27,305.07 66.27,46.37 60.85,46.37" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="355.73,305.07 361.15,305.07 361.15,46.37 355.73,46.37" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="60.85,46.37 361.15,46.37" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <text x="120.55" y="270.7" text-anchor="middle" dominant-baseline="central" class="fig-label">지하 주차</text>
+    <text x="395.53" y="248.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">GL</text>
+    <text x="211" y="73.51" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">코어</text>
+    <text x="301.45" y="33.71" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">지붕</text>
+    <text x="301.45" y="198.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">반자</text>
+    <g class="fig-dim"><line x1="361.15" y1="236.33" x2="383.77" y2="236.33" /><line x1="361.15" y1="173.01" x2="383.77" y2="173.01" /><line x1="381.05" y1="236.33" x2="381.05" y2="173.01" /><line x1="376.05" y1="241.33" x2="386.05" y2="231.33" /><line x1="376.05" y1="178.01" x2="386.05" y2="168.01" /><text x="387.39" y="204.67" text-anchor="middle" dominant-baseline="central">층 높이</text></g>
+    <g class="fig-dim"><line x1="60.85" y1="236.33" x2="40.04" y2="236.33" /><line x1="60.85" y1="22.85" x2="40.04" y2="22.85" /><line x1="42.75" y1="236.33" x2="42.75" y2="22.85" /><line x1="37.75" y1="241.33" x2="47.75" y2="231.33" /><line x1="37.75" y1="27.85" x2="47.75" y2="17.85" /><text x="36.42" y="129.59" text-anchor="middle" dominant-baseline="central">높이</text></g>
+    <g class="fig-scale"><line x1="12" y1="313" x2="84.36" y2="313" /><text x="90.36" y="313" dominant-baseline="central">4m</text></g>
+  </svg><div class="panel-title">(b) 단면: 높이·지붕·지하</div></div></div>
+<figcaption><b>F3</b> 같은 건물의 기준층 평면(a)과 단면(b). (a) 평면도에는 외피(파란 굵은 선), 코어(계단·승강기), 복도, 방화구획 경계와 방화문, 계단까지의 보행거리가 함께 나온다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a>, <a class="ref" href="#C25">C25</a>, <a class="ref" href="#C28">C28</a></sup>. (b) 단면도에는 최고 높이, 층 높이, 반자높이와 지붕, 지하층이 나오고 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C12">C12</a></sup>, 코어는 지하에서 옥상까지 이어진다. 파란 영역은 원자 목록 v1 이 아직 이름을 갖지 않은 부분이다 <sup class="refs"><a class="ref" href="#C42">C42</a></sup>. 치수는 예시다. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>F3 은 가상의 건물 한 층에서 이 부분들이 어떻게 겹치는지 보여 준다. 평면(a)의 방화구획 경계는 실의 벽을 따라가지만 복도를 가로지르는 곳에서 방화문이 된다. 보행거리는 실에서 복도를 지나 코어의 계단에 닿는 경로다. 단면(b)의 코어는 지하 주차층부터 옥상까지 한 줄로 이어진다.</p>
+<p>대지 쪽에서는 주차와 조경이 면적으로 요구된다. 부설주차장 대수는 주차장법 시행령 별표 1 과 조례가 시설물 종류별로 정하고 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>, 법정 대수와 확보 대수의 대비표는 착공 도서에 들어간다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 면적 200㎡ 이상 대지는 조례 기준의 조경을 두며, 옥상조경은 3분의 2만 인정된다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>. 일정 지역·용도·규모의 건축물은 공개공지를 둔다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 대지 안의 공지와 건폐율·용적률·높이 제한은 원문을 열지 못해 추정으로 남겼다 <sup class="refs"><a class="ref" href="#C34">C34</a>, <a class="ref" href="#C35">C35</a></sup>.</p>
+<figure id="F2">
+<svg viewBox="0 0 640 542" role="img" aria-label="가상의 작은 건물(16×11 m, 대지 30×21 m)의 배치도에 기본설계가 정해야 하는 대지 쪽 부분을 표시했다. 접한 도로와 너비, 건축선, 대지경계선, 건축물까지의 거리(이격·후퇴)는 배치도의 법정 표시사항이고 [C9], 공개공지와 조경은 배치도에 [C9, C30, C31], 옥외 주차와 차량 출입은 배치도와 주차장 평면도에 나온다 [C4, C9, C15]. 주차 구획 간격 2.5 m 는 기억에 기댄 값이다 [C33]. 파란 영역(zone)이 지금 원자 목록에 없는 부분이다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="163.29,326.96 441.88,326.96 441.88,135.44 163.29,135.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 건축물</title></polygon>
+    <polygon points="24,518.49 616,518.49 616,414.02 24,414.02" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 접한 도로</title></polygon>
+    <polygon points="163.29,389.65 372.24,389.65 372.24,337.41 163.29,337.41" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 공개공지</title></polygon>
+    <polygon points="67.53,118.02 441.88,118.02 441.88,57.08 67.53,57.08" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 조경</title></polygon>
+    <polygon points="67.53,292.14 137.18,292.14 137.18,135.44 67.53,135.44" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 조경</title></polygon>
+    <polygon points="468,370.49 572.47,370.49 572.47,57.08 468,57.08" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="58.82,414.02 581.18,414.02 581.18,48.38 58.82,48.38 58.82,414.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="41.41,396.61 598.59,396.61" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="468,326.96 555.06,326.96" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="468,283.44 555.06,283.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="468,239.91 555.06,239.91" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="468,196.38 555.06,196.38" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="468,152.85 555.06,152.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="468,109.32 555.06,109.32" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <text x="198.12" y="466.26" text-anchor="middle" dominant-baseline="central" class="fig-label">접한 도로</text>
+    <text x="267.76" y="363.53" text-anchor="middle" dominant-baseline="central" class="fig-label">공개공지</text>
+    <text x="302.59" y="231.2" text-anchor="middle" dominant-baseline="central" class="fig-label">건축물</text>
+    <text x="254.71" y="87.55" text-anchor="middle" dominant-baseline="central" class="fig-label">조경</text>
+    <text x="102.35" y="213.79" text-anchor="middle" dominant-baseline="central" class="fig-label">조경</text>
+    <g class="fig-dim"><line x1="563.76" y1="518.49" x2="587.27" y2="518.49" /><line x1="563.76" y1="414.02" x2="587.27" y2="414.02" /><line x1="584.66" y1="518.49" x2="584.66" y2="414.02" /><line x1="579.66" y1="523.49" x2="589.66" y2="513.49" /><line x1="579.66" y1="419.02" x2="589.66" y2="409.02" /><text x="590.75" y="466.26" text-anchor="middle" dominant-baseline="central">도로 너비</text></g>
+    <text x="320" y="36.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">대지경계선</text>
+    <text x="86.68" y="386.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">건축선</text>
+    <text x="520.24" y="79.72" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">주차</text>
+    <g><polyline points="520.24,474.96 520.24,361.79" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="515.24,372.79 520.24,361.79 525.24,372.79" style="fill:var(--fig-accent)" /><text x="452.33" y="441.88" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">차량 출입</text></g>
+    <g class="fig-dim"><line x1="58.82" y1="316.52" x2="58.82" y2="313.91" /><line x1="163.29" y1="316.52" x2="163.29" y2="313.91" /><line x1="58.82" y1="316.52" x2="163.29" y2="316.52" /><line x1="53.82" y1="321.52" x2="63.82" y2="311.52" /><line x1="158.29" y1="321.52" x2="168.29" y2="311.52" /><text x="111.06" y="310.42" text-anchor="middle" dominant-baseline="central">이격</text></g>
+    <g class="fig-dim"><line x1="441.88" y1="396.61" x2="456.68" y2="396.61" /><line x1="441.88" y1="326.96" x2="456.68" y2="326.96" /><line x1="454.07" y1="396.61" x2="454.07" y2="326.96" /><line x1="449.07" y1="401.61" x2="459.07" y2="391.61" /><line x1="449.07" y1="331.96" x2="459.07" y2="321.96" /><text x="460.16" y="361.79" text-anchor="middle" dominant-baseline="central">후퇴</text></g>
+    <text x="602.07" y="74.49" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">N↑</text>
+    <g class="fig-scale"><line x1="24" y1="534" x2="145.88" y2="534" /><text x="151.88" y="534" dominant-baseline="central">7m</text></g>
+  </svg>
+<figcaption><b>F2</b> 가상의 작은 건물(16×11 m, 대지 30×21 m)의 배치도에 기본설계가 정해야 하는 대지 쪽 부분을 표시했다. 접한 도로와 너비, 건축선, 대지경계선, 건축물까지의 거리(이격·후퇴)는 배치도의 법정 표시사항이고 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>, 공개공지와 조경은 배치도에 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C30">C30</a>, <a class="ref" href="#C31">C31</a></sup>, 옥외 주차와 차량 출입은 배치도와 주차장 평면도에 나온다 <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C9">C9</a>, <a class="ref" href="#C15">C15</a></sup>. 주차 구획 간격 2.5 m 는 기억에 기댄 값이다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. 파란 영역(zone)이 지금 원자 목록에 없는 부분이다. (평면, 34×28.4m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+</section>
+<section id="s4"><h2>4. 4. 항목을 건축적 부분으로 묶기</h2>
+<p>표 1 의 열일곱 항목은 아홉 개의 건축적 부분으로 묶인다. 여기서 <strong>부분</strong>은 &quot;기본설계 도서에서 한 덩어리로 정해지고, 한 이름으로 불리며, 여러 원자를 묶는 것&quot;으로 쓴다. 묶음의 기준은 같은 도면의 같은 표시사항을 공유하는가다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C9">C9</a>, <a class="ref" href="#C10">C10</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 2. 항목을 건축적 부분으로 묶은 초안. &quot;원자로 덮임&quot;은 원자 목록 v1 <sup class="refs"><a class="ref" href="#C42">C42</a></sup> 과 보 후보 <sup class="refs"><a class="ref" href="#C43">C43</a></sup> 기준</caption><thead><tr><th>부분</th><th>들어가는 항목</th><th>대표 도면</th><th>원자로 덮임</th></tr></thead><tbody><tr><td>P1 대지·배치</td><td>대지 윤곽, 도로, 건축선, 이격거리, 대지 고저, 규모 수치</td><td>배치도, 건축계획서</td><td>없음. 대지·건축선·도로가 빈칸</td></tr><tr><td>P2 실·용도</td><td>실 윤곽·용도·면적, 복도</td><td>평면도, 면적표</td><td>실·벽으로 덮임. 용도 분류값은 빈칸</td></tr><tr><td>P3 골조</td><td>기둥·벽 위치, (보)</td><td>평면도, 구조도</td><td>벽·기둥·슬래브·축·격자, 보는 후보</td></tr><tr><td>P4 외피·입면</td><td>외벽, 창, 입면 2면, 외벽 마감재</td><td>입면도, 마감표</td><td>벽·개구부·창·문으로 일부. 외벽 재료, 커튼월 빈칸</td></tr><tr><td>P5 높이·지붕·지하</td><td>층 높이, 반자높이, 최고 높이, 지붕, 지하층</td><td>단면도, 지붕 평면도</td><td>레벨·슬래브로 일부. 지붕(보류)과 반자 빈칸</td></tr><tr><td>P6 코어</td><td>직통·피난계단, 승강기(승용·비상용·피난용)</td><td>평면도, 수직동선상세도</td><td>계단은 복합(보류), 승강기 없음</td></tr><tr><td>P7 피난·방화</td><td>보행거리, 계단 수, 방화구획, 방화문</td><td>평면도, 단면도</td><td>벽·문·실로 일부. 구획(구역)과 경로 빈칸</td></tr><tr><td>P8 주차</td><td>법정·확보 대수, 주차 구획, 출입구·통로·경사로</td><td>주차장 평면도, 배치도</td><td>없음. 주차 구획, 경사로(범위 밖) 빈칸</td></tr><tr><td>P9 조경·공지</td><td>조경 영역·면적, 옥상조경, 공개공지</td><td>배치도, 조경배치도</td><td>없음. 외부 영역(구역) 빈칸</td></tr></tbody></table></div>
+<p>이 묶음은 12-09 회의에서 책임자가 빠졌다고 지적한 목록과 거의 겹친다. 입면·외피, 코어·계단·엘리베이터, 주차, 조경이 모두 법정 표시사항에 근거를 갖는다 <sup class="refs"><a class="ref" href="#C43">C43</a></sup>. 묶음에 새로 들어온 것은 대지(건축선·도로)와 피난·방화(구획·보행거리)다. 공공 과업지시서는 &quot;코어&quot;를 따로 된 항목으로 두지 않고 계단 상세와 방재 계획으로 나눠 쓴다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 우리 분류에서는 법령이 계단과 승강기를 같은 평면도 행에서 위치와 치수로 묶으므로 <sup class="refs"><a class="ref" href="#C2">C2</a></sup> 둘을 코어 한 부분으로 둔다.</p>
+<figure id="F5">
+<svg viewBox="0 0 640 296" role="img" aria-label="건축적 부분(세로)이 원자 목록 v1(가로)로 얼마나 덮이는지. 파란 원은 그 원자로 덮이는 칸, 빈 원은 일부만 덮이는 칸, 오른쪽 &quot;빠진 것&quot;은 체크리스트를 통과하려면 새로 필요한 이름이다. 보*는 12-09 회의의 원자 후보다 [C42, C43]. 대지·주차·조경은 한 칸도 덮이지 않고, 코어와 피난은 벽·실로 그릴 수는 있어도 계단·승강기·구획이라는 이름이 없다. 판정은 우리 해석이며 표 2 와 같다." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="99.24,267.44 99.24,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="137.97,267.44 137.97,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="176.7,267.44 176.7,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="215.43,267.44 215.43,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="254.16,267.44 254.16,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="292.89,267.44 292.89,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="331.62,267.44 331.62,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="370.35,267.44 370.35,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="409.08,267.44 409.08,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="447.81,267.44 447.81,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,81.54 611.57,81.54" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,103.67 611.57,103.67" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,125.8 611.57,125.8" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,147.93 611.57,147.93" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,170.06 611.57,170.06" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,192.19 611.57,192.19" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,214.33 611.57,214.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,236.46 611.57,236.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,258.59 611.57,258.59" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="28.43,59.41 611.57,59.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <circle cx="118.61" cy="92.61" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="350.98" cy="92.61" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="118.61" cy="114.74" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="157.34" cy="114.74" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="234.8" cy="114.74" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="389.71" cy="114.74" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="118.61" cy="136.87" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="273.53" cy="136.87" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="312.25" cy="136.87" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="234.8" cy="159" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="428.44" cy="159" r="5.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>강조 영역</title></circle>
+    <circle cx="234.8" cy="92.61" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="196.07" cy="114.74" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="118.61" cy="181.13" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="234.8" cy="181.13" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="273.53" cy="181.13" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="350.98" cy="181.13" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="118.61" cy="203.26" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="312.25" cy="203.26" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="350.98" cy="203.26" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    <circle cx="234.8" cy="225.39" r="5.75" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke"><title>이전 상태·흔적</title></circle>
+    
+    <text x="118.61" y="36.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">벽</text>
+    <text x="157.34" y="49.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">기둥</text>
+    <text x="196.07" y="36.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">보*</text>
+    <text x="234.8" y="49.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">슬래브</text>
+    <text x="273.53" y="36.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">개구부</text>
+    <text x="312.25" y="49.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">창·문</text>
+    <text x="350.98" y="36.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">실</text>
+    <text x="389.71" y="49.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">축·격자</text>
+    <text x="428.44" y="36.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">레벨</text>
+    <text x="456.66" y="42.81" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">빠진 것</text>
+    <text x="93.71" y="70.47" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">대지</text>
+    <text x="456.66" y="70.47" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">대지·건축선·도로</text>
+    <text x="93.71" y="92.61" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">실·용도</text>
+    <text x="456.66" y="92.61" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">용도 분류값</text>
+    <text x="93.71" y="114.74" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">골조</text>
+    <text x="456.66" y="114.74" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">—</text>
+    <text x="93.71" y="136.87" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">외피</text>
+    <text x="456.66" y="136.87" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">외벽 재료·커튼월</text>
+    <text x="93.71" y="159" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">높이·지붕</text>
+    <text x="456.66" y="159" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">지붕·반자</text>
+    <text x="93.71" y="181.13" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">코어</text>
+    <text x="456.66" y="181.13" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">계단·승강기</text>
+    <text x="93.71" y="203.26" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">피난·방화</text>
+    <text x="456.66" y="203.26" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">구획·피난 경로</text>
+    <text x="93.71" y="225.39" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">주차</text>
+    <text x="456.66" y="225.39" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">주차 구획·경사로</text>
+    <text x="93.71" y="247.52" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조경·공지</text>
+    <text x="456.66" y="247.52" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">외부 영역(구역)</text>
+    
+  </svg>
+<figcaption><b>F5</b> 건축적 부분(세로)이 원자 목록 v1(가로)로 얼마나 덮이는지. 파란 원은 그 원자로 덮이는 칸, 빈 원은 일부만 덮이는 칸, 오른쪽 &quot;빠진 것&quot;은 체크리스트를 통과하려면 새로 필요한 이름이다. 보*는 12-09 회의의 원자 후보다 <sup class="refs"><a class="ref" href="#C42">C42</a>, <a class="ref" href="#C43">C43</a></sup>. 대지·주차·조경은 한 칸도 덮이지 않고, 코어와 피난은 벽·실로 그릴 수는 있어도 계단·승강기·구획이라는 이름이 없다. 판정은 우리 해석이며 표 2 와 같다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>F5 는 부분을 원자 목록 v1 에 대 본 결과다 <sup class="refs"><a class="ref" href="#C42">C42</a></sup>. 실과 골조는 이미 덮인다. 외피와 높이는 벽·개구부·창·슬래브·레벨로 그릴 수 있지만 외벽 재료와 지붕·반자가 빈칸이다. 코어와 피난은 벽과 실로 모양은 그릴 수 있어도 &quot;이것이 계단이다, 승강기다, 방화구획이다&quot;라는 이름이 없어 법정 검사를 걸 수 없다. 대지·주차·조경은 한 칸도 덮이지 않는다. 우리 말로 바꾸면 빠진 것은 크게 셋이다: 대지와 그 경계(건축선·도로), 실이 아닌 평면 영역(구획·주차 구역·조경 영역), 그리고 코어의 구성 요소(계단·승강기). IFC 에는 각각 대응할 만한 클래스가 있는 것으로 기억하지만 이 카드에서 원문을 확인하지 않았다 <sup class="refs"><a class="ref" href="#C45">C45</a></sup>. 표준에 맞춘다는 원칙에 따라 #36 이 이것을 원문으로 대조해야 한다 <sup class="refs"><a class="ref" href="#C44">C44</a></sup>.</p>
+<p>한 가지는 지금의 범위 규칙과 부딪힌다. 착공 도서는 주차경사로의 평면·단면 상세를 요구하고 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>, 지하 주차가 있는 건물은 기본설계에서도 경사로의 자리를 정해야 한다. 그런데 12-06 회의는 경사 슬래브와 램프를 범위 밖에 두었다 <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 이 충돌은 decisions.md 의 초안 2 로 남겼다.</p>
+</section>
+<section id="s5"><h2>5. 5. 판정 체크리스트 v0</h2>
+<p>표 1 과 표 2 는 &quot;형식 언어가 기본설계를 덮었다&quot;의 판정 기준으로 바꿀 수 있다. 판정은 세 겹으로 묻는다. <strong>표현</strong>: 그 부분을 DSL 문장으로 쓸 수 있나. <strong>판독</strong>: 그 문장에서 생성한 기하로 법정 도면의 표시사항이 그려지나 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C9">C9</a></sup>. <strong>검사</strong>: 법령이 요구하는 값(보행거리, 구획 면적, 주차 대수, 조경 면적)을 그 기하에서 잴 수 있나 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C29">C29</a>, <a class="ref" href="#C30">C30</a>, <a class="ref" href="#C32">C32</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 3. &quot;기본설계를 덮었다&quot; 판정 체크리스트 v0. 열두 항목 모두 &quot;예&quot;이고, 각 항목의 값이 DSL 문장에서 나와 해당 도면에 그려질 때 덮었다고 본다</caption><thead><tr><th>#</th><th>부분</th><th>판정 질문 (DSL 로 쓰고, 도면에 나오고, 값을 잴 수 있나)</th><th>근거</th></tr></thead><tbody><tr><td>1</td><td>P1 대지</td><td>대지 윤곽, 접한 도로(위치·너비), 건축선을 쓰고, 건물–경계선 거리를 잴 수 있나</td><td>별표 2 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup></td></tr><tr><td>2</td><td>P1 대지</td><td>건축면적·연면적·층수·높이가 기하에서 계산되나</td><td>별표 2 계획서 <sup class="refs"><a class="ref" href="#C8">C8</a></sup></td></tr><tr><td>3</td><td>P2 실</td><td>모든 실에 용도와 면적이 있나</td><td>별표 3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a></sup></td></tr><tr><td>4</td><td>P3 골조</td><td>기둥·벽 위치가 평면에 나오나</td><td>별표 2·3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>5</td><td>P4 외피</td><td>외벽과 창으로 입면 2면 이상이 나오고 외벽 재료 이름이 붙나</td><td>별표 2·3 입면도 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C11">C11</a></sup></td></tr><tr><td>6</td><td>P5 높이</td><td>단면 2면 이상에 최고 높이, 층 높이, 반자높이가 나오나</td><td>별표 2·3 단면도 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C12">C12</a></sup></td></tr><tr><td>7</td><td>P5 지붕·지하</td><td>지붕 평면과 지하층을 쓸 수 있나</td><td>별표 4의2 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>, 과업지시서 <sup class="refs"><a class="ref" href="#C18">C18</a></sup></td></tr><tr><td>8</td><td>P6 코어</td><td>계단의 위치·치수와 피난계단 여부를 쓸 수 있나</td><td>별표 3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 시행령 제35조 <sup class="refs"><a class="ref" href="#C27">C27</a></sup></td></tr><tr><td>9</td><td>P6 코어</td><td>승강기의 위치·치수·대수와 비상용 여부를 쓸 수 있나</td><td>별표 3 평면도 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 법 제64조 <sup class="refs"><a class="ref" href="#C24">C24</a></sup></td></tr><tr><td>10</td><td>P7 피난</td><td>방화구획 윤곽·면적과 방화문 위치를 쓰고, 계단까지 보행거리를 잴 수 있나</td><td>별표 2·3 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C10">C10</a></sup>, 시행령 제34조·제46조 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C28">C28</a></sup></td></tr><tr><td>11</td><td>P8 주차</td><td>주차 구획 수(법정·확보), 주차장 면적, 출입구·통로를 쓸 수 있나</td><td>별표 3 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>, 별표 2 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C9">C9</a></sup></td></tr><tr><td>12</td><td>P9 조경</td><td>조경 영역·면적과 공개공지를 쓸 수 있나</td><td>별표 2 배치도 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>, 법 제42·43조 <sup class="refs"><a class="ref" href="#C30">C30</a>, <a class="ref" href="#C31">C31</a></sup></td></tr></tbody></table></div>
+<p>이 체크리스트에는 한계가 셋 있다. 첫째, 법령은 &quot;무엇을 그리라&quot;만 말하고 설계의 질은 묻지 않는다. RIBA 가 2단계에서 개념의 승인을, 3단계에서 공간 조정을 요구하는 것과 다르다 <sup class="refs"><a class="ref" href="#C37">C37</a>, <a class="ref" href="#C38">C38</a></sup>. 둘째, 수치 기준은 용도·규모·지역과 조례에 따라 바뀌므로 <sup class="refs"><a class="ref" href="#C30">C30</a>, <a class="ref" href="#C32">C32</a></sup>, 체크리스트는 &quot;잴 수 있나&quot;까지만 묻고 &quot;통과하나&quot;는 유형별 시험에 넘긴다. 셋째, 설비·소방설비·상하수도 계통도는 기본설계 도서에 있지만 <sup class="refs"><a class="ref" href="#C1">C1</a></sup> 카드 범위 밖이라 뺐다. 이 세 가지를 밝혀 두면 v0 은 한 화면의 판정 기준으로 쓸 수 있다는 것이 우리 판단이다. 채택 여부는 D-013 으로 묻는다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>기본설계는 법령에서 &quot;일곱 가지 도면에 열일곱 항목이 그려진 상태&quot;로 정해진다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C7">C7</a></sup>. 그래서 우리는 &quot;기본설계를 덮었다&quot;를 막연한 수준이 아니라 표 3 의 열두 줄로 판정할 수 있다.</p>
+<p>그 항목은 아홉 개의 건축적 부분으로 묶이고, 지금의 원자 목록은 그중 실과 골조만 온전히 덮는다 <sup class="refs"><a class="ref" href="#C42">C42</a></sup>. 그래서 #36 부분 목록은 대지, 실이 아닌 평면 영역(구역), 코어 구성 요소(계단·승강기) 세 묶음을 IFC 원문과 대조해 새 원자 후보인지 부분인지 판정해야 한다.</p>
+<p>법정 검사(보행거리, 구획 면적, 주차 대수, 조경 면적)는 기하에서 값을 잴 수 있어야 걸린다 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C29">C29</a></sup>. 그래서 부분에는 모양뿐 아니라 &quot;무엇인지&quot;를 말하는 이름이 필요하고, 이것이 유형별 생성 시험(#33)의 판정 항목이 된다.</p>
+<p>남은 일은 넷이다. 설계도서 작성기준 고시와 대가기준 본문을 브라우저가 있는 세션에서 원문으로 대조할 것, 2차자료로 남은 피난·조경·주차 조문을 국가법령정보센터 현행 조문으로 확인할 것, D-013(체크리스트 채택)과 경사로 범위 충돌을 12-12 조립 회의에 올릴 것, 그리고 #36 이 이 체크리스트를 입력으로 부분 목록 v0 을 만들 것.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>건축법 시행규칙 별표 3 은 &quot;2. 기본설계도서&quot;라는 항목 아래 대형건축물 사전승인 신청 때 낼 도서로 투시도, 주요층·기준층 평면도, 2면 이상 입면도, 2면 이상 단면도, 내외 마감표, 주차장 평면도, 건축설비도, 소방설비도, 상·하수도 계통도를 든다.</td><td><a href="#src-S1">S1</a></td><td>별표 3 제2호 (기본설계도서) 표</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>별표 3 의 평면도는 각 실의 용도·면적, 기둥·벽·창문 위치, 방화구획과 방화문 위치, 복도·직통계단·피난계단(특별피난계단)의 위치와 치수, 비상용·승용 승강기의 위치와 치수를 표시하게 한다.</td><td><a href="#src-S1">S1</a></td><td>별표 3 제2호 평면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>별표 3 의 입면도(2면 이상)는 축척과 외벽 마감재료를, 단면도(2면 이상)는 축척, 건축물 높이, 각 층 높이, 반자높이를 표시하게 한다.</td><td><a href="#src-S1">S1</a></td><td>별표 3 제2호 입면도·단면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>별표 3 의 주차장 평면도는 축척·방위, 주차장 면적, 도로·통로·출입구의 위치를 표시하게 한다.</td><td><a href="#src-S1">S1</a></td><td>별표 3 제2호 주차장 평면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>별표 3 의 제1호 건축계획서에는 설계설명서(공사개요, 사전조사, 건축계획, 시공방법, 개략공정 등), 구조계획서, 지질조사서, 시방서가 들어간다.</td><td><a href="#src-S1">S1</a></td><td>별표 3 제1호 표</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>별표 3 에는 기본설계를 정의하는 문장이 없고, &quot;기본설계도서&quot;라는 항목 이름과 그 아래 도서 목록만 있다.</td><td><a href="#src-S1">S1</a></td><td>별표 3 전문</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>건축허가 신청 도서(별표 2)는 건축계획서, 배치도, 평면도, 입면도, 단면도, 구조도·구조계산서(구조안전 확인 대상일 때), 소방설비도이고, 축척은 모두 임의다.</td><td><a href="#src-S2">S2</a></td><td>별표 2 표 (제6조제1항 관련)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>별표 2 의 건축계획서는 위치·대지면적, 지역·지구와 도시계획 사항, 건축물 규모, 용도별 면적, 주차장 규모를 적게 한다.</td><td><a href="#src-S2">S2</a></td><td>별표 2 건축계획서 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>별표 2 의 배치도는 축척·방위, 접한 도로의 길이·너비, 대지의 종·횡단면, 건축선·대지경계선에서 건축물까지의 거리, 주차동선·옥외주차, 공개공지·조경을 표시하게 한다.</td><td><a href="#src-S2">S2</a></td><td>별표 2 배치도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>별표 2 의 평면도는 1층과 기준층 평면에 기둥·벽·창문 위치, 방화구획·방화문 위치, 복도·계단 위치, 승강기 위치를 표시하게 한다.</td><td><a href="#src-S2">S2</a></td><td>별표 2 평면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>별표 2 의 입면도는 2면 이상의 입면계획, 외부마감재료, 간판·건물번호판의 설치계획(크기·위치)을 표시하게 한다.</td><td><a href="#src-S2">S2</a></td><td>별표 2 입면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>별표 2 의 단면도는 종·횡단면에 건축물 높이, 각 층 높이, 반자높이를 표시하게 한다.</td><td><a href="#src-S2">S2</a></td><td>별표 2 단면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>착공신고 도서(별표 4의2)는 허가 도서에 더해 주차계획도, 수직동선상세도(코어 상세도, 계단 평면·단면 상세도, 주차경사로 평면·단면 상세도), 부분상세도(지상층 외벽 평면·입면·단면), 창호도, 방화구획 상세도를 요구한다.</td><td><a href="#src-S3">S3</a></td><td>별표 4의2 건축 분야 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>별표 4의2 의 평면도와 단면도는 방화구획 계획을 방화문, 자동방화셔터, 내화충전구조, 방화댐퍼까지 포함해 표시하게 한다.</td><td><a href="#src-S3">S3</a></td><td>별표 4의2 각 층 및 지붕 평면도·단면도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>별표 4의2 의 주차계획도는 법정 주차대수와 확보대수의 대비표, 주차배치도, 차량 동선도, 차량 출입 위치와 구조를 표시하게 한다.</td><td><a href="#src-S3">S3</a></td><td>별표 4의2 주차계획도 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>한 공공 설계용역 과업지시서는 기본설계(중간설계) 단계에서 외벽, 지붕, 구조, 설비 시스템, 실 배치 등에 대해 여러 대안을 내도록 한다.</td><td><a href="#src-S4">S4</a></td><td>p.19, 2.4절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>같은 과업지시서의 기본설계 &quot;종합화&quot; 항목에는 동선 계획, 방재 계획, 시설 배치 계획, 평면·입면·단면 계획, 구조 계획, 조경 계획이 들어 있다.</td><td><a href="#src-S4">S4</a></td><td>p.20, 2.4절 종합화</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>같은 과업지시서의 기본설계 건축 제출도서는 건축계획서, 법규검토서, 구적도, 실내재료마감표, 배치도, 주차계획도, 각 층·지붕 평면도, 입면도(2면 이상), 종·횡단면도, 투시도, 계단 평면·단면 상세, 지상층 외벽 평면·입면·단면 상세다.</td><td><a href="#src-S4">S4</a></td><td>pp.21–22, 2.4절 4) 제출도서 표</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>같은 과업지시서는 조경 분야의 기본설계 도서로 도면 목록, 조경배치도, 식재평면도, 단면도를 둔다.</td><td><a href="#src-S4">S4</a></td><td>p.22, 제출도서 표 조경 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>같은 과업지시서의 2.4절에는 &quot;코어&quot;와 무장애(BF)가 따로 된 항목으로 나오지 않는다. 코어는 계단 상세로만, 피난은 &quot;방재 계획&quot;으로만 나온다.</td><td><a href="#src-S4">S4</a></td><td>pp.19–22, 2.4절 전체</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>공공발주사업에 대한 건축사의 업무범위와 대가기준은 설계를 계획설계·중간설계·실시설계로 나누고, 중간설계를 실시설계 단계의 변경 가능성을 줄이기 위해 계획을 구체화하는 단계로 설명한다(해설의 재인용).<br><q>실시설계 단계에서의 변경 가능성을 최소화하기 위해</q></td><td><a href="#src-S5">S5</a></td><td>본문 &quot;설계 단계&quot; 절</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>대한건축사협회 목록에서 대가기준은 국토교통부고시 제2020-635호(2020.9.14), 건축물의 설계도서 작성기준은 2024.12.31 날짜의 파일로 올라 있다.</td><td><a href="#src-S6">S6</a></td><td>건축사법·건축법 관련기준 목록 1번</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>실무에서 &quot;기본설계&quot;와 대가기준의 &quot;중간설계&quot;는 같은 단계를 가리키고, 계획설계까지를 묶어 기본설계라 부르기도 한다.</td><td><a href="#src-S18">S18</a></td><td>-</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>건축법 제64조는 6층 이상이고 연면적 2천㎡ 이상인 건축물에 승강기를, 높이 31m 를 넘는 건축물에 비상용승강기를 더 두게 하고, 고층건축물은 승용승강기 중 1대 이상을 피난용승강기로 하게 한다.<br><q>피난용승강기로 설치하여야 한다</q></td><td><a href="#src-S7">S7</a></td><td>건축법 제64조 제1항~제3항 (법제처-20-0604 관계 법령란, 2021 기준)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>건축법 시행령 제34조 제1항은 피난층이 아닌 층에서 거실 각 부분부터 직통계단까지의 보행거리를 30m 이하로 하는 것을 기본으로 한다.<br><q>거실의 각 부분으로부터 계단에 이르는 보행거리가 30미터 이하</q></td><td><a href="#src-S10">S10</a></td><td>시행령 제34조 제1항 (16-0002 해석례 재게시, 2016 기준)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>같은 조 제2항은 공연장·종교집회장 등 정해진 용도의 층 면적이 기준(200㎡, 공연장·종교집회장은 300㎡) 이상이면 직통계단을 2개소 이상 두게 한다.</td><td><a href="#src-S10">S10</a></td><td>시행령 제34조 제2항 (같은 재게시본)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>건축법 시행령 제35조는 5층 이상 또는 지하 2층 이하인 층의 직통계단을 피난계단 또는 특별피난계단으로 하게 한다.<br><q>5층 이상 또는 지하 2층 이하인 층에 설치하는 직통계단</q></td><td><a href="#src-S8">S8</a></td><td>시행령 제35조 제1항 (법제처-24-0489 관계 법령란, 2024 기준)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>건축법 시행령 제46조 제1항은 주요구조부가 내화구조 또는 불연재료이고 연면적이 1천㎡ 를 넘는 건축물을 내화구조의 바닥·벽과 방화문·자동방화셔터로 방화구획하게 한다.</td><td><a href="#src-S9">S9</a></td><td>시행령 제46조 제1항 (24-0904 해석례 재게시, 2025 기준)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>피난·방화구조 규칙 제14조 제1항은 10층 이하는 바닥면적 1천㎡ 이내마다, 매 층마다, 11층 이상은 200㎡(실내 마감이 불연재료면 500㎡) 이내마다 구획하게 하고, 자동식 소화설비가 있으면 면적을 3배로 본다.<br><q>매층마다 구획할 것</q></td><td><a href="#src-S9">S9</a></td><td>규칙 제14조 제1항 제1호~제3호 (같은 재게시본)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>건축법 제42조 제1항은 면적 200㎡ 이상인 대지에 건축하는 건축주에게 조례 기준에 따른 조경을 요구하고, 시행령 제27조 제3항은 옥상조경 면적의 3분의 2를 조경면적에 넣되 필요 조경면적의 50% 까지로 한다.<br><q>면적이 200제곱미터 이상인 대지에 건축을 하는 건축주는</q></td><td><a href="#src-S11">S11</a></td><td>건축법 제42조 제1항, 시행령 제27조 제3항 (생활법령 해설)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>건축법 제43조와 시행령 제27조의2는 일반주거·준주거·상업지역에서 문화·집회, 판매 등 정해진 용도의 바닥면적 합계 5천㎡ 이상 건축물의 대지에 공개공지 또는 공개공간을 두게 한다.<br><q>공개 공지 또는 공개 공간</q></td><td><a href="#src-S13">S13</a></td><td>건축법 제43조 제1항, 시행령 제27조의2 제1항 (법제처-21-0640 관계 법령란, 2021 기준)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>주차장법 제19조 제1항은 도시지역 등에서 시설물을 건축할 때 부설주차장을 두게 하고, 대수는 시행령 제6조 제1항과 별표 1 이 시설물 종류별로 정하며 조례로 세분할 수 있다.</td><td><a href="#src-S12">S12</a></td><td>주차장법 제19조 제1항·제3항, 시행령 제6조 제1항 (생활법령 해설)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>주차장법 시행규칙 제3조의 일반형 주차단위구획은 너비 2.5m, 길이 5.0m 다.</td><td><a href="#src-S18">S18</a></td><td>주차장법 시행규칙 제3조 (기억, 원문 미확인)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>건축법 제58조와 시행령 제80조의2(별표 2)는 건축선과 인접 대지경계선에서 건축물을 띄울 거리(대지 안의 공지)를 용도·지역별로 정한다.</td><td><a href="#src-S18">S18</a></td><td>건축법 제58조 (기억, 원문 미확인)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>건폐율·용적률·높이 제한(건축법 제55조, 제56조, 제60조·제61조)은 허가 건축계획서의 &quot;건축물 규모&quot;로 수치가 정해진다.</td><td><a href="#src-S18">S18</a></td><td>건축법 제55조~제61조 (기억, 원문 미확인)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>피난·방화구조 규칙 제9조 제2항은 피난계단·특별피난계단의 계단실 바깥 창을 건축물의 다른 창과 2m 이상 떨어뜨리게 한다.<br><q>2미터 이상의 거리를 두고 설치할 것</q></td><td><a href="#src-S8">S8</a></td><td>규칙 제9조 제2항 제1호 라목, 제3호 마목 (법제처-24-0489 관계 법령란)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>RIBA Plan of Work 2020 의 2단계(Concept Design) 결과는 의뢰인이 승인하고 프로젝트 브리프에 맞춘 건축 개념이다.<br><q>Architectural Concept approved by the client and aligned to the Project Brief</q></td><td><a href="#src-S14">S14</a></td><td>Plan of Work Template, Stage 2 Stage Outcome</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>3단계(Spatial Coordination)의 결과는 건축·엔지니어링 정보가 공간적으로 조정된 상태이고, 3단계는 건축 개념을 고치는 단계가 아니며 상세는 4단계로 넘긴다.<br><q>Stage 3 is not about adjusting the Architectural Concept</q></td><td><a href="#src-S14">S14</a></td><td>Overview pp.53 부근 Stage 3 절 (쪽 표기 불확실)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>RIBA 는 계획 허가(Planning Application)를 대개 3단계 끝에 낸다고 적는다.<br><q>generally submitted at the end of Stage 3</q></td><td><a href="#src-S14">S14</a></td><td>Plan of Work Template, Planning Note</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>RIBA 는 2단계에서 화재 안전 전략의 핵심 결정을 기록하고, 3단계에서 그것을 공간 조정된 설계에 통합하게 한다.</td><td><a href="#src-S14">S14</a></td><td>Overview pp.50, 54 부근 (쪽 표기 불확실)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C41"><td class="id">C41</td><td>RIBA Job Book 의 3단계 점검표는 구조·설비·조경 제안을 포함한 공간 조정 설계를 점검 항목으로 둔다(3.5.4).</td><td><a href="#src-S15">S15</a></td><td>점검표 3.5.4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C42"><td class="id">C42</td><td>원자 요소 목록 v1 은 물리 6(벽·기둥·슬래브·개구부·창·문), 공간 1(실), 질서 3(축·격자·레벨)이고, 보·지붕·난간은 보류, 계단은 복합으로 판정했다.</td><td><a href="#src-S16">S16</a></td><td>요약, 2절 표 (원자 판정)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C43"><td class="id">C43</td><td>12-09 회의에서 책임자는 입면·외피, 코어·계단·엘리베이터, 주차·조경이 지금 정의에서 빠졌다고 지적했고, 보를 원자 후보로 올렸다(ADR-0018 초안).</td><td><a href="#src-S17">S17</a></td><td>논의 3, 논의 5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C44"><td class="id">C44</td><td>12-09 회의는 요소·관계 정의를 표준(IFC 4.3)에 최대한 맞춘다고 정했다(ADR-0019 초안).<br><q>정의는 표준하고 최대한 잘 맞추는 게 좋을 것 같다</q></td><td><a href="#src-S17">S17</a></td><td>논의 4, 결정 목록</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C45"><td class="id">C45</td><td>IFC 4.3 에는 계단(IfcStair), 경사로(IfcRamp), 승강기 같은 운송 요소(IfcTransportElement), 커튼월(IfcCurtainWall), 대지(IfcSite), 구역(IfcZone, IfcSpatialZone) 클래스가 있다.</td><td><a href="#src-S18">S18</a></td><td>IFC 4.3 클래스 목록 (기억, 이 카드에서 원문 미확인)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C46"><td class="id">C46</td><td>12-06 회의(ADR-0005 초안)는 요소를 추상 층위로 다루고 벽체 구성·조명·설비·경사 슬래브·램프를 범위에서 뺐다.</td><td><a href="#src-S19">S19</a></td><td>1단계, &quot;12-06 회의에서 정한 것&quot;</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>법령 원문을 먼저 찾았다. 건축법 시행규칙 별표 2·3·4의2 는 국가법령정보센터의 별표 파일을 WebFetch 로 열어 도서 이름과 표시사항 칸을 확인했다(도구가 표를 요약해 돌려주므로 표의 행 단위로만 인용했다). 조문은 #30 과 같은 방식으로 법제처 해석례의 &quot;관계 법령&quot; 란을 원문으로 보았고(건축법 제43조·제64조, 시행령 제27조의2·제35조, 피난·방화구조 규칙 제9조), 해석례 원문을 열지 못한 조문(시행령 제34조·제46조, 규칙 제14조)은 재게시본, 조경·부설주차장은 법제처 생활법령 해설로 보아 2차자료로 표시했다. 대지 안의 공지, 건폐율·용적률, 주차단위구획 치수는 원문을 열지 못해 추정이다. 「건축물의 설계도서 작성기준」 고시와 「공공발주사업에 대한 건축사의 업무범위와 대가기준」 본문은 국토교통부 사이트가 접속 불가여서 열지 못했고, 단계 정의는 해설의 재인용(2차자료)이다. 그 빈자리를 실제 공공 과업지시서 한 건(2026.3)의 기본설계 절로 메웠다. 해외 비교는 RIBA Plan of Work 2020 개요서와 Job Book 3단계 점검표를 원문으로 읽었다. 부분 묶음, 원자 덮임 판정, 체크리스트는 우리 해석이며 본문에서 그렇게 밝혔다. 도판은 모두 가상의 건물을 우리 폴리곤으로 그린 것이고 원본 도판을 옮기지 않았다.</p>
+<h3>한계</h3><ul><li>「건축물의 설계도서 작성기준」(국토교통부 고시)과 「공공발주사업에 대한 건축사의 업무범위와 대가기준」 본문은 국토교통부 사이트가 접속 불가(robots 확인 실패)였고, 국가법령정보센터 첨부 파일 하나(flSeq=147294327)는 내용이 비어 돌아왔다. 우회하지 않았다. 단계 정의는 해설의 재인용이다.</li><li>법령 별표는 WebFetch 도구가 표를 요약해 돌려준 것을 읽었다. 행 단위의 표시사항은 두 번 열어 같은 내용을 확인했지만(별표 3), 문구는 원문과 조금 다를 수 있다.</li><li>조문 원문확인은 법제처 해석례의 관계 법령란(2021~2024 기준)이고 현행 개정 여부는 확인하지 않았다. 시행령 제34조·제46조, 규칙 제14조, 조경·부설주차장 조문은 재게시본·해설만 봐서 2차자료다.</li><li>공공 과업지시서는 한 건뿐이다. 다른 발주처(조달청, 지자체)의 기본설계 도서 목록과 비교하지 않았다.</li><li>부분 묶음, 원자 덮임 판정(F5, 표 2), 체크리스트(표 3)는 우리 해석이다. 주택(주택건설기준 등에 관한 규정)과 다중이용시설의 추가 요구는 보지 않았다.</li></ul>
+<h3>다음 질문</h3><ul><li>#36: 부분 9개를 IFC 4.3 원문(IfcSite, IfcStair, IfcRamp, IfcTransportElement, IfcZone/IfcSpatialZone, IfcCurtainWall, IfcRoof)과 대조해 원자 후보와 부분을 가른다.</li><li>실이 아닌 평면 영역(방화구획, 주차 구역, 조경 영역, 공개공지)은 하나의 &quot;구역&quot; 요소로 쓸 수 있나, 아니면 실의 묶음인가.</li><li>대지와 건축선은 질서 요소(축·레벨처럼 반응할 조건)인가, 물리 요소인가.</li><li>체크리스트 12항목을 #33 유형별 생성 시험의 판정 칸으로 붙이면 어느 유형에서 먼저 막히나.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=153327939" rel="noopener">건축법 시행규칙 [별표 3] 대형건축물의 건축허가 사전승인신청 및 건축물 안전영향평가 의뢰시 제출도서의 종류 (제7조제1항제1호 및 제9조의2제1항 관련, 2017.2.3 개정) — 국가법령정보센터 별표 파일</a> · 원전</li><li id="src-S2">S2. <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=153326771" rel="noopener">건축법 시행규칙 [별표 2] 건축허가신청에 필요한 설계도서 (제6조제1항 관련, 2021.6.25 개정) — 국가법령정보센터 별표 파일</a> · 원전</li><li id="src-S3">S3. <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=153327959" rel="noopener">건축법 시행규칙 [별표 4의2] 착공신고에 필요한 설계도서 (제14조제1항 관련, 2021.8.27 개정) — 국가법령정보센터 별표 파일</a> · 원전</li><li id="src-S4">S4. <a href="https://edu-design.sen.go.kr/rest/file/48034" rel="noopener">서울특별시동부교육지원청 (2026.3) 「서울안평초 그린스마트미래학교 리모델링 및 증축사업 설계용역 과업지시서」 2.4절 기본설계(중간설계)</a> · 원전</li><li id="src-S5">S5. <a href="https://04noti.com/%EA%B8%B0%EB%B3%B8%EC%84%A4%EA%B3%84%EA%B3%84%ED%9A%8D%EC%84%A4%EA%B3%84%EC%A4%91%EA%B0%84%EC%84%A4%EA%B3%84%EC%99%80-%EC%8B%A4%EC%8B%9C%EC%84%A4%EA%B3%84%EC%9D%98-%EC%B0%A8%EC%9D%B4%EC%A0%90/" rel="noopener">블로그 해설 「기본설계와 실시설계의 차이점」 (공공발주사업에 대한 건축사의 업무범위와 대가기준의 단계 정의 재인용)</a> · 해설</li><li id="src-S6">S6. <a href="https://www.kira.or.kr/jsp/main/01/10.jsp" rel="noopener">대한건축사협회 「기준 및 고시」 자료 목록 (파일 이름의 고시 번호·날짜)</a> · 해설</li><li id="src-S7">S7. <a href="https://opinion.lawmaking.go.kr/nl4li/lsItptEmp/424953?mode=all&amp;pageIndex=3" rel="noopener">법제처 법령해석 법제처-20-0604 (2021.2.9 회신), 관계 법령란의 건축법 제64조</a> · 원전</li><li id="src-S8">S8. <a href="https://opinion.lawmaking.go.kr/nl4li/lsItptEmp/443201?mode=all&amp;yType=O" rel="noopener">법제처 법령해석 법제처-24-0489 (2024.9.23 회신), 관계 법령란의 건축법 제49조, 시행령 제35조, 건축물의 피난·방화구조 등의 기준에 관한 규칙 제9조</a> · 원전</li><li id="src-S9">S9. <a href="https://www.nepla.ai/wiki/국토와-건설-부동산/건설-건축-주거환경/-유권해석-건축물의-피난-방화구조-등의-기준에-관한-규칙-제14조-방화구획의-설치기준/-법제처-유권해석-방화구획의-설치기준이-되는-바닥면적의-산정-기준-건축물의-피난-방화구조-등의-기준에-관한-규칙-제14조제1항-관련-vekno0x5pn7q" rel="noopener">네플라 법률위키, 법제처 유권해석 24-0904 (2025.1.23) 재게시 — 건축법 시행령 제46조, 피난·방화구조 규칙 제14조 인용</a> · 해설</li><li id="src-S10">S10. <a href="https://www.nepla.ai/wiki/국토와-건설-부동산/건설-건축-주거환경/-유권해석-건축법-시행령-제34조-직통계단의-설치/-법제처-유권해석-직통계단-설치기준-건축법-시행령-제34조제2항-등-관련-1zp8jepy9j43" rel="noopener">네플라 법률위키, 법제처 유권해석 16-0002 (2016.5.12) 재게시 — 건축법 시행령 제34조 인용</a> · 해설</li><li id="src-S11">S11. <a href="https://www.easylaw.go.kr/CSA/template/hwp/csm/2602/2-1-4-2/parsed/content.view.html" rel="noopener">찾기쉬운 생활법령정보(법제처) 「대지의 조경」 항목</a> · 해설</li><li id="src-S12">S12. <a href="https://www.easylaw.go.kr/CSA/template/hwp/csm/895/2-1-1-6/parsed/content.view.html" rel="noopener">찾기쉬운 생활법령정보(법제처) 「부설주차장 설치 의무」 항목</a> · 해설</li><li id="src-S13">S13. <a href="https://opinion.lawmaking.go.kr/nl4li/lsItptEmp/429364?mode=all&amp;yType=O" rel="noopener">법제처 법령해석 법제처-21-0640 (2021.11.18 회신), 관계 법령란의 건축법 제43조, 시행령 제27조의2</a> · 원전</li><li id="src-S14">S14. <a href="https://www.architecture.com/-/media/GatherContent/Test-resources-page/Additional-Documents/2020RIBAPlanofWorkoverviewpdf" rel="noopener">RIBA (2020) RIBA Plan of Work 2020 Overview (Plan of Work Template 포함)</a> · 표준</li><li id="src-S15">S15. <a href="https://www.architecture.com/-/media/Files/RIBA-Job-Book/10th-edition/Checklists/3-Spatial-Coordination-checklist-PDF.pdf" rel="noopener">RIBA Job Book, Stage 3 Spatial Coordination checklist (RIBA Publishing, 2020)</a> · 표준</li><li id="src-S16">S16. 이 저장소: 원자 요소 목록 v1 보고서 R-2026-12-08-atomic-elements (#3) · 해설</li><li id="src-S17">S17. 이 저장소: 12-09 저녁 회의록 (claude/secretary-meeting-20261209 브랜치 meetings/2026-12-09-evening.md) · 해설</li><li id="src-S18">S18. 작성자의 일반 지식과 추론 (검증 필요) · 추정</li><li id="src-S19">S19. 이 저장소: research/README.md 1단계 (12-06 회의에서 정한 것, ADR-0005 초안) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
