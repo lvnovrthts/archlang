@@ -1,9 +1,9 @@
 ---
 id: EL-IfcWindow-window
-version: 0.1.0
+version: 0.2.0
 status: draft
 owner: research
-updated: 2026-12-07
+updated: 2026-12-10
 category: physical
 ---
 
@@ -14,6 +14,14 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcWindow-window.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.2 변경 (#31, 2026-12-10)
+근거 보고서: `research/reports/2026-12-10-definitions-v02/` (R-2026-12-10-definitions-v02). "작업 가설 H-31-n" 은 회의가 아직 정하지 않아 결정 요청(그 보고서 `decisions.md`)의 추천안을 넣은 값이다. 다르게 정해지면 그 칸만 고친다.
+
+| 칸 | v0.1 | v0.2 | 근거 |
+|---|---|---|---|
+| glass_lines | 없음(§3 "1~2줄") | 1 | G8, 작업 가설 H-31-4, R-2026-12-10-definitions-v02 C22 |
+| sill_board | 없음(§3 표현만) | 바깥 0.08, 안 0.05, 양옆 0.05, 두께 0.03 | G8, 작업 가설 H-31-4, C22·C36 |
 
 ## 1. IFC 대응
 - 엔터티: `IfcWindow` (IFC 4.3.2). 자연광과 신선한 공기를 들이는 요소. 근거: R-2026-12-07-ifc-elements-relations C19
@@ -55,6 +63,8 @@ category: physical
 | frame_depth (틀 깊이) | m | 0.05~0.2 (추정) | 0.07 (추정) |
 | frame_position (벽 두께 방향 위치) | 열거 또는 m | 바깥 면 / 가운데 / 안쪽 면, 또는 벽 축에서 거리 | 가운데 (추정) |
 | sill, s | m | 숙주 개구부에서 상속 | 상속 |
+| glass_lines (평면 유리선 수) | 정수 | 1~2 | 1 (v0.2, G8, 작업 가설 H-31-4) |
+| sill_board (창대, 도면용) | m | {outside 바깥 내밂, inside 안 내밂, overhang 양옆, thickness 두께}. IFC 창 틀 속성에 짝이 없는 도면용 칸(추정, R-2026-12-10-definitions-v02 C36) | {0.08, 0.05, 0.05, 0.03} (v0.2, G8, 작업 가설 H-31-4. #17·#29 값) |
 
 ## 4-1. 통제 (어떤 질서 요소에 맞춰지나)
 - 숙주 개구부가 창을 통제한다: 위치(s, sill)와 크기(width, height)를 개구부에서 상속한다. IFC 에서도 폭·높이를 생략하면 개구부 형상에서 취하고 배치는 개구부에 상대적이다(C18, C19). 질서 요소와는 직접 묶이지 않고 벽 → 개구부를 거쳐 축·레벨에 간접으로 묶인다.
