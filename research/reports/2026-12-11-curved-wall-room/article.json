@@ -1,0 +1,180 @@
+{
+ "id": "R-2026-12-11-curved-wall-room",
+ "title": "생성 시험 T2: 곡선 벽이 둘러싼 실 (DCEL 원호 변)",
+ "date": "2026-12-11",
+ "dept": "research",
+ "issue": 40,
+ "summary": [
+  "그려진다. 경로 P1 을 ±2m 띄운 곡선 벽 둘, 끝벽 둘, 창 하나, 문 하나, 실 하나를 정의서 v0.3 과 DCEL(원호 변을 더한 dcel-arc.mjs)로 계산해 평면·단면을 그렸다. 검사 {{checksPass}} 통과.",
+  "새 빈칸 {{newN}}개({{newIds}}), 다시 만난 빈칸 {{againN}}개({{againIds}}). 판 윤곽은 #39 에서 원호를 받았지만 실 윤곽은 아직 다각형뿐이다(G25).",
+  "가장 큰 발견: 곡선 벽 자체는 v0.3 의 '경로 위 벽' 규칙으로 원호가 파생되어 칸이 모자라지 않았다. 처음 모자란 자리는 그 벽에 뚫는 개구부의 폭·잼(G29)과 평평한 창(G30), 그리고 경로 없는 원호를 적을 표기(G28)다.",
+  "S1 축 면적 DCEL {{axis1}}㎡ = 원호 띠 정답 {{truthAxis}}㎡, 안목 {{net1}}㎡ = 정답 {{truthNet}}㎡. 원호를 현 4개로 근사하면 −{{n4e}}% 라 면적 근사 규칙이 필요하다(G31). 결정 요청 2건(D-022 원호 변 표기, D-023 곡선 벽 위 개구부).",
+  "주장 30개: 원문확인 25 / 2차자료 2 / 추정 3. IFC IfcArcIndex·IfcWall 페이지는 접속 승인 시간 초과로 열지 못했다(IfcIndexedPolyCurve 페이지로 대신 확인)."
+ ],
+ "abstract": "12-10 회의는 엔진이 층마다 평면 위상을 DCEL 로 다루고 변의 기하는 직선과 원호부터 갈아 끼우기로 정했다. 그 결정으로 생성 시험 유형표의 T2(곡선 벽이 둘러싼 실)는 'DCEL 변의 기하가 원호일 때도 실과 면적과 인접이 계산되는가'를 묻는 시험이 되었다. 이 보고서는 #34 의 원호 경로 P1 을 바깥과 안으로 2m 띄운 곡선 벽 둘과 방사 방향 끝벽 둘, 바깥 곡선 벽의 창, 서쪽 끝벽의 문, 실 하나를 정의서 v0.3 의 칸만으로 plan.json 에 적고, #38 의 DCEL 시험 스크립트에 원호 변을 더해 계산했다. 원호가 바꾸는 것은 다섯 자리였다. 꼭짓점 둘레에서 half-edge 를 현이 아니라 접선으로 정렬하고, 호 위에 놓인 꼭짓점에서 호를 각도로 나누고, 넓이를 호마다 정확한 공식으로 더하고, 안목을 구할 때 원호를 같은 중심의 다른 반지름으로 옮겨 선–원 교점에서 자른다. 그 결과 실의 축 면적과 안목 면적이 경계와 따로 원호 띠 공식으로 계산한 정답과 소수 넷째 자리까지 같았고, 칸막이로 나눈 변형에서도 인접과 통행이 맞았다. 칸이 처음 모자란 곳은 곡선 벽이 아니었다. v0.3 의 '두 끝이 같은 경로·같은 거리면 원호' 규칙 덕분에 곡선 벽은 원본에 그대로 옮겨졌다. 모자란 곳은 그 벽에 뚫는 개구부의 폭과 잼 방향, 곡선 벽 위 평평한 창의 판 모양과 최대 폭, 경로에 기대지 않는 원호를 적을 방향 없는 표기, 곡선 실의 면적 근사 규칙, 곡선–직선 접합의 끝 모양이었다. 앞의 둘과 원호 표기는 결정 요청으로 올렸다.",
+ "questions": [
+  "#33 유형표의 T2(곡선 벽이 둘러싼 실)를 정의서 v0.3 과 DCEL 위상 모델로 그리면 어디서 처음 칸이 모자라나.",
+  "DCEL 변 기하가 원호일 때 실 면적, 인접, 곡선 벽 위 평평한 창, 벽 두께 오프셋이 계산되나."
+ ],
+ "sections": [
+  {
+   "title": "장면: 경로 하나에서 꼭짓점 넷, 변 넷, 기준점 하나",
+   "body": [
+    "시험 장면은 #33 카드 초안 그대로다. #34 의 경로 P1 을 ±2m 띄운 곡선 벽 둘과 끝벽 둘, 곡선 벽의 창 하나, 끝벽의 문 하나, 실 하나다 [C1]. P1 은 원점을 중심으로 반지름 21m, 130° 에서 50° 까지 시계 방향으로 도는 원호이고 길이는 {{L}}m 다 [C3]. 새 변수는 하나, 곡선 벽이다. 생성 시험의 산출은 그림이 아니라 빈칸과 다음 카드라는 runbook 의 원칙을 따랐다 [C2].",
+    "정의서 v0.3 에서 벽은 **방향 없는 두 꼭짓점** 사이의 변이고, 꼭짓점은 축 교점 이름, 경로 좌표 {path, s, d}, 점 가운데 하나로 적는다 [C4]. 그래서 원본에는 꼭짓점 넷을 모두 경로 좌표로만 적었다. 예를 들어 서쪽 바깥 모서리 Vw_out 은 {P1, s 0, d +2} 다. 좌표값 xy 는 원본에 없고 figures.mjs 가 계산한다(그림 1 b).",
+    "곡선은 원본에 따로 적지 않았다. v0.3 은 두 끝이 같은 경로·같은 d 이면 벽의 변 기하가 그 경로를 d 만큼 띄운 곡선이고 원호 경로면 arc, 그 밖은 직선이라고 정한다 [C5]. 우리 장면에 대면, 바깥 벽 Wo(d +2 → +2)와 안쪽 벽 Wi(d −2 → −2)는 반지름 23·19 의 원호가 되고, 끝벽 Ww·We(d −2 → +2)는 직선이 된다. 실 S1 은 #38 이 추천한 대로 기준점 하나만 적었다(D-016 A안, 작업 가설) [C9].",
+    {"figure": "F1"}
+   ]
+  },
+  {
+   "title": "DCEL 에 원호를 넣으면 바뀌는 다섯 자리",
+   "body": [
+    "#38 의 DCEL 시험 스크립트는 직선 변만 계산하고 원호는 형식에만 두어 이 카드로 넘겼다 [C8]. ADR-0020 은 변 기하를 갈아 끼울 수 있게 두고 직선·원호부터 지원한다고 적는다 [C10]. 이번에 그 스크립트를 dcel-arc.mjs 로 옮겨 원호를 더했다. 위상(half-edge, twin, next, face)은 그대로 두고, 기하가 닿는 다섯 자리만 고쳤다.",
+    {"list": [
+      "**① 원호의 원본 표기.** 원호는 중심·반지름과 호 위의 한 점(mid)으로 적었다. mid 가 어느 쪽 호인지 정하므로 방향이 필요 없다. CAD 의 bulge 는 사잇각의 1/4 의 탄젠트이고 음수면 시계 방향이라 [C15], 변을 반대로 읽으면 부호가 바뀐다. 벽에 방향이 없다는 결정 [C16] 과 맞지 않아 쓰지 않았다.",
+      "**② 호 위의 꼭짓점에서 나누기.** 다른 벽의 끝이 호 위에 놓이면(반지름 차 < 허용 오차, 각도가 호 안) 호를 그 각도에서 두 조각으로 나눈다. 변형 E2 의 칸막이 Wp 가 Wo·Wi 를 이렇게 나눈다(그림 2 b).",
+      "**③ 꼭짓점 둘레 정렬.** 들어온 half-edge 의 다음을 고르려면 나가는 half-edge 를 각도 순으로 세운다. 원호는 현의 방향이 아니라 시작점의 접선 방향으로 세워야 한다. 접선이 같으면 왼쪽으로 더 휘는 쪽을 반시계 쪽으로 둔다. E1 에서 현과 접선이 다른 half-edge 는 {{chordTan}}개였다(검사 K9).",
+      "**④ 넓이.** 순환의 넓이는 직선 half-edge 마다 cross(a, b)/2, 원호 half-edge 마다 ½[cross(c, b−a) + r²φ] 를 더한다(φ 는 부호 있는 중심각). 다각형으로 근사하지 않으므로 정확하다.",
+      "**⑤ 안목(벽 두께 오프셋).** half-edge 를 왼쪽으로 두께 반만큼 옮긴다. 직선은 평행 이동, 원호는 같은 중심에 반지름 r ∓ t/2 다. 이웃과는 선–선, 선–원, 원–원 교점 가운데 꼭짓점에 가장 가까운 점에서 자른다."
+    ]},
+    "이 다섯 자리를 고친 스크립트로 E1 을 계산하면 벽 넷이 변 넷, half-edge 여덟이 되고, 반시계 순환 하나가 유계 face F1 이 되어 기준점이 든 S1 이 붙는다(그림 2 a). 우리 말로 바꾸면, 원호는 위상을 하나도 바꾸지 않았고 기하 질문 다섯 개만 새로 던졌다. 이것은 ADR-0020 이 기대한 '구조는 그대로, 변 기하만 갈아 끼움'이 이 장면에서는 성립한다는 뜻이다.",
+    "인접은 변마다 두 half-edge 가 가리키는 face 쌍이다. E1 에서는 S1–외부 하나이고, 서쪽 끝벽의 문 D1 이 있어 통행 가능이다. 칸막이 Wp(s = 12)를 더한 변형 E2 에서는 S1a–S1b(문 D2, 통행), S1a–외부(문 D1, 통행), S1b–외부(창 Wi1, 보임) 세 쌍이 나온다(표 1). 문 여는 쪽은 정의서 v0.3 의 피난 깊이 규칙으로 계산했다. 외부가 0, 문 하나를 건널 때마다 1 을 더해 깊이가 줄어드는 쪽으로 민다 [C6]. E2 의 D2 는 깊이 2 인 S1b 에서 깊이 1 인 S1a 쪽으로 열린다.",
+    {"figure": "F2"},
+    {"gen": "adj"}
+   ]
+  },
+  {
+   "title": "면적: 호 공식이 기하 정답과 맞는다",
+   "body": [
+    "확인 방법 1 은 평면의 곡선 실 하나와 그 면적을 기하 정답과 맞추는 것이다. 정답은 DCEL 과 따로 계산했다. 축 면적은 중심각 80°, 바깥 반지름 23, 안쪽 반지름 19 인 **원호 띠**, 곧 두 동심 원호와 두 반지름 사이 영역의 넓이 ½Δθ(R² − r²) 다. 안목 면적은 벽 면 사이의 원호 띠(19.1 ~ 22.9)에서, 끝벽 옆면과 방사선 사이의 가는 띠 둘을 적분으로 뺀 값이다. 끝벽 옆면은 방사선에 평행하지만 방사선이 아니어서, 이 띠는 부채꼴이 아니다.",
+    "DCEL 결과는 두 정답과 같다. S1 축 면적 {{axis1}}㎡ 대 {{truthAxis}}㎡, 안목 면적 {{net1}}㎡ 대 {{truthNet}}㎡ 다(그림 3 a·b, 표 2) [C22, C23]. 변형 E2 의 두 실도 같다. 서쪽 실 S1a 의 축 면적이 정확히 {{s1a}}㎡ 인 것은, 원호 띠의 넓이가 경로 길이 12 × 띠 폭 4 와 같기 때문이다(경로가 띠의 가운데 원호다). 두 실의 합은 E1 의 S1 과 같다.",
+    "원호를 다각형으로 바꾸면 값이 분할 수에 따라 달라진다. 호마다 현 하나(n = 1)면 {{n1}}㎡ 로 {{n1e}}% 작고, 현 넷이면 {{n4}}㎡ 로 {{n4e}}%, 열여섯이면 {{n16e}}% 작다(그림 3 c, 표 3) [C25]. 그런데 실 정의서는 윤곽을 '닫힌 수평 다각형'으로만 받고 면적은 축·안목 둘 다 낸다고만 적는다 [C7]. 정확한 호 공식을 쓸지, 근사를 쓴다면 허용 오차를 무엇으로 정할지가 비어 있다. 이것이 빈칸 G31 이다. 우리 분류에서는 기본값 무리이고 모양은 바꾸지 않는다.",
+    {"figure": "F3"},
+    {"gen": "area"},
+    {"gen": "approx"}
+   ]
+  },
+  {
+   "title": "완성 평면과 단면 X–X",
+   "body": [
+    "완성 평면에서 실 윤곽은 곡선 벽을 따라간다. 안목 영역의 네 변 가운데 둘이 원호(반지름 19.1, 22.9)이고 둘이 끝벽 옆면 직선이다(그림 4). 같은 재료군 벽 넷은 ADR-0017 대로 접합에서 한 윤곽으로 합쳤다 [C11]. 다만 실 정의서의 윤곽 칸은 다각형만 받으므로 [C7], 이 윤곽은 face 경계를 파생값으로 그대로 쓴 임시 값이다. #39 는 판의 윤곽 변에 원호를 허용해 G25 의 판 쪽을 닫았고 실 쪽은 이 카드로 넘겼다 [C30]. 그래서 G25 는 다시 만난 빈칸이다.",
+    {"figure": "F4"},
+    "단면은 θ = 90° 의 방사선에서 잘라 서쪽을 봤다(그림 5). 벽 위끝은 지붕판 아랫면(ADR-0018) [C12], 판 끝은 외벽 구조체 바깥 면(ADR-0021) [C13] 으로 정의서 칸만으로 정해졌다. 평평한 창은 벽 축보다 시위 {{sag}}mm 만큼 안쪽에 선다. 곡선 평면에서 단면은 하나 더 묻는다. 서쪽을 보면 바깥 곡선 벽의 안쪽 면이 시야를 다 막아, 끝벽과 문은 보이지 않는다. 직선 평면에서는 절단선과 보는 쪽만 정하면 너머가 정해졌지만, 곡선 평면에서는 너머 요소를 가리는 계산이 있어야 한다. 단면 뷰 매개변수 G13 을 다시 만났다.",
+    {"figure": "F5"}
+   ]
+  },
+  {
+   "title": "곡선 벽 위 평평한 창과 곡선–직선 접합",
+   "body": [
+    "개구부의 위치 s 는 v0.3 에서 곡선 벽이면 변을 따라 잰 호 길이다 [C6]. 변은 벽 축이므로 s 는 축 호 길이로 읽힌다. 그러나 폭은 호인지 현인지 적혀 있지 않고, 개구부 기하는 '벽에 직교인 방향으로 돌출한 상자'라서 곡선 벽에서는 잼 방향이 둘로 읽힌다. 방사 잼(잼마다 그 자리 법선)으로 읽으면 폭 2.4 는 안쪽 면 {{radialIn}}, 바깥 면 {{radialOut}} 이 된다. 평행 잼(창 가운데 법선 방향의 상자)으로 읽으면 잼이 방사선에서 {{tilt}}° 기울고, 폭은 현 {{chord}} 이다(그림 6 a·b, 표 8) [C26]. 이것이 빈칸 G29 다.",
+    "창 정의서에는 판이 평평한지 휘는지 적는 칸이 없다 [C19, C5]. 이번에는 축 위 두 잼 점을 잇는 현에 평평한 판을 세웠다. 판은 축보다 {{sag}}mm 안에 서고, 틀 깊이 0.07 이 벽 두께 0.2 안에 든다(검사 K7). 이 벽에서 평평한 판이 두께 안에 드는 최대 폭은 판을 축에 걸칠 때 {{wMaxC}}m, 가장 유리하게 놓을 때 {{wMaxB}}m 다 [C26]. 그보다 넓은 창은 여러 판으로 나누거나 판을 휘어야 한다. 이것이 빈칸 G30 이다.",
+    "실제 건물은 두 길을 다 쓴다. 바스의 로열 크레센트(1767–1775, 존 우드 2세)는 서른 채가 오목한 반타원으로 늘어선 테라스다 [C17]. 목록 설명은 개구부를 장식 없는 직사각형, 창을 주로 6/6 오르내리기창이라고 적는다 [C18]. 창이 평면에서 평평한 판인지는 설명에 없고, 우리는 평평하다고 추정한다 [C19]. 반대로 애플 파크의 고리 건물은 3,000장이 넘는 냉간 굽힘 곡면 유리(최대 14.3 × 3m)로 둘러쌌다 [C20]. 우리 말로 바꾸면, 큰 반지름에 작은 창이면 평평한 판, 판 하나가 곡률을 무시할 수 없을 만큼 크면 곡면 판이다. G30 의 선택지가 이 둘이다.",
+    "접합은 작은 어긋남을 낳는다. ADR-0017 은 같은 재료군이면 끝나는 벽을 상대 기준선 너머 반두께까지 늘려 합친다고 정한다 [C11]. 직선 벽끼리는 늘린 끝이 상대 면과 정확히 맞는다. 곡선 벽에 맞대면, 방사 방향 끝벽이라도 끝 모서리 두 점이 바깥 면보다 {{j0}}mm 튀어나온다. 허용 오차 1mm 안이라 이번 그림에는 보이지 않는다. 끝벽이 30° 기울면 한쪽은 {{j30}}mm 튀어나오고 다른 쪽은 {{j30u}}mm 모자란다(그림 7) [C27]. '반두께'가 아니라 '상대 면 곡선까지' 자르는 규칙이 필요하다. 이것이 빈칸 G32 다. T3 의 사선 접합에서 다시 만날 가능성이 크다.",
+    {"figure": "F6"},
+    {"figure": "F7"},
+    {"gen": "window"}
+   ]
+  },
+  {
+   "title": "어디서 처음 칸이 모자라나: 빈칸 장부",
+   "body": [
+    "질문 1 의 답은 '곡선 벽이 아니라 곡선 벽에 붙는 것'이다. 곡선 벽 넷의 원본 줄은 모두 옮겨졌다(표 6). 처음 모자란 칸은 창을 놓을 때 나왔다. 개구부 폭과 잼(G29), 창의 판 모양(G30)이다. 둘 다 그림의 모양을 바꾼다. 그 다음이 원호 표기다. 이 장면의 곡선 벽은 모두 경로 위에 있어 원호가 파생됐지만, 경로에 기대지 않는 곡선 벽(세 점으로 그린 호)은 v0.3 에 적을 칸이 없다(G28). IFC 는 원호를 시작점·호 위의 점·끝점 세 점으로 적는 꼴을 이미 갖고 있다 [C14]. 이 꼴은 방향이 없어 ADR-0020 과 맞는다.",
+    "새 빈칸은 {{newN}}개({{newIds}}), 다시 만난 빈칸은 {{againN}}개({{againIds}})다(그림 8, 표 4). 번호는 #34 장부의 마지막 G27 다음부터 매겼다 [C3]. 다시 만난 넷 가운데 G1·G13 은 뷰(12-12 조립 회의), G21 은 경로 좌표 규약(작업 가설 H-39-2), G25 는 실 윤곽이다. G21 은 이 장면에서 특히 무겁다. 꼭짓점 넷과 기준점이 모두 경로 좌표라, d 의 부호가 바뀌면 바깥 벽과 안쪽 벽이 자리를 바꾼다.",
+    "표시 칸은 gap {{gapCells}} · temp {{tempCells}} · hyp {{hypCells}} 이다(#34 는 gap {{prevGap}}). 요소가 적은 장면인데도 hyp 칸이 많은 것은 꼭짓점이 모두 경로 좌표 작업 가설에 기대기 때문이다(표 5). runbook 의 기하 정답 검사는 곡선에서도 그대로 쓸 수 있었다 [C2]. 정답을 경계와 따로 해석 공식으로 낼 수 있었기 때문이다.",
+    {"figure": "F8"},
+    {"gen": "gaps"},
+    {"gen": "dsl"},
+    {"gen": "metrics"},
+    {"gen": "checks"}
+   ]
+  },
+  {
+   "title": "개선점, 다음 카드 후보, runbook 에 고칠 점",
+   "body": [
+    "개선점은 둘이다. 첫째, 곡선 벽 위 개구부와 창의 칸(G29·G30)은 '채움을 따른다'로 묶는 것이 자연스럽다. 평평한 창이면 평행 잼 상자에 폭 = 현, 곡면 창이면 방사 잼에 폭 = 축 호 길이다. 둘째, 원호의 원본 표기(G28)는 DCEL 자료 형식(#38 표 1 의 'arc{bulge}')부터 세 점 호로 고치는 것이 좋다. 둘 다 결정 요청 초안(decisions.md D-022·D-023)으로 남겼다. 책임자의 말대로 부족한 자리에서 레퍼런스를 더 찾아 보탰다 [C21].",
+    {"list": [
+      "**다음 카드 후보 1. [research] 정의서 v0.4: 원호 변·곡선 개구부·곡선 실 윤곽 (닫을 빈칸 G25, G28, G29, G30, G31).** 질문: 벽 geom 에 세 점 호를 원본으로 받고, 개구부 폭·잼과 창 판 모양을 채움에 묶고, 실 윤곽을 face 경계(파생, 변 기하 line|arc)로 돌리면 이 시험의 plan.json 의 표시 칸이 몇 개로 주나. 가져올 것: 정의서 네 개(벽·개구부·창·실) 개정 초안, 이 plan.json 을 v0.4 로 다시 쓴 지표 비교, 면적 근사 규칙 초안. 선행: #40, D-016·D-022·D-023 결정.",
+      "**다음 카드 후보 2. [research] 생성 시험 T3: 두 격자가 만나는 평면 (닫을 빈칸 G32, 다시 시험 G13).** #33 카드 초안 2 에 '사선·곡선–직선 접합의 끝을 상대 면 곡선까지 자르는 규칙'과 dcel-arc.mjs 의 교점(X) 계산을 더한다. 선행: #40, 12-12 조립 회의(뷰)."
+    ]},
+    "runbook 초안에 고칠 점은 다섯이다.",
+    {"list": [
+      "3절 plan.json 형식에 `vertices`(꼭짓점 원본: 축 교점 | 경로 좌표 | 점)를 최상위 칸으로 더한다. v0.3 부터 벽은 꼭짓점 둘을 가리키므로 꼭짓점이 따로 있어야 한다.",
+      "3절에 `variants`(같은 원본에 요소 몇 개를 더한 대조용 변형)를 허용한다. 실 하나짜리 장면은 인접을 시험하지 못해, 칸막이 하나를 더한 E2 로 인접을 봤다.",
+      "2절 폴더에 계산 모듈(이번에는 dcel-arc.mjs, calc.mjs)과 글 파일(article.json, 숫자는 {{이름}} 자리표시로 figures.mjs 가 채움)을 허용한다. '손 좌표 없음'처럼 '손 숫자 없음'도 점검 항목에 넣는다.",
+      "4절 번호 찾기: 마지막 G 번호는 plan.json 의 gaps 에서만 센다. 이번에 저장소 전체를 grep 하면 #33 본문의 예시 번호 'G34-1' 이 섞여 G34 가 최대처럼 보였다. 결정 요청 D 번호는 더 어렵다. #39·#42 의 decisions.md 에는 'D-###' 로 남아 있고 번호(D-020, D-021)는 이슈 코멘트에만 있다. 번호는 이슈 코멘트까지 찾아야 한다.",
+      "5절 검사: 곡선이 있으면 기하 정답을 해석 공식으로 내고, 다각형 근사 분할 수 비교표를 붙인다(이번 표 3). 지표의 표시 칸 세는 범위(elements, orders, vertices, views, variants)를 적는다."
+    ]}
+   ]
+  }
+ ],
+ "conclusion": [
+  "**DCEL 은 원호 변에서도 실·면적·인접·안목을 계산한다.** 위상은 그대로이고 기하 다섯 자리(표기, 호 나누기, 접선 정렬, 호 넓이, 오프셋 교점)만 바꾸면 된다. S1 의 축·안목 면적이 기하 정답과 같았다. 그래서 우리에게는 ADR-0020 의 '변 기하 갈아 끼움'이 원호까지는 검증되었고, NURBS 는 교점과 허용 오차만 남는다.",
+  "**칸이 처음 모자란 곳은 곡선 벽이 아니라 곡선 벽에 붙는 개구부와 창이다(G29·G30).** v0.3 의 경로 위 벽 규칙 덕분에 곡선 벽은 그대로 옮겨졌다. 그래서 다음 정의서 개정은 벽보다 개구부·창·실 윤곽에 무게를 둬야 한다.",
+  "**원호의 원본 표기는 방향 없는 세 점 호가 맞다(G28, D-022).** bulge 는 읽는 방향에 따라 부호가 바뀌어 '벽에 방향 없음'과 어긋나고, IFC 의 세 점 원호와도 다르다. 면적은 정확한 호 공식으로 내고 근사는 내보낼 때만 쓰는 규칙(G31)이 필요하다.",
+  "남은 일: 교점(X)이 있는 곡선 평면, 곡선 벽에 맞댄 사선 벽, 여러 층의 곡선 실, 원호 변의 IFC 2차 공간 경계 내보내기, D-016·D-022·D-023 결정 뒤 정의서 v0.4."
+ ],
+ "method": "plan.json 에 정의서 v0.3(#39 브랜치)의 칸만으로 장면을 적었다. 꼭짓점은 경로 좌표, 벽은 두 꼭짓점, 개구부는 숙주·잰 꼭짓점·s, 실은 기준점이다. dcel-arc.mjs 는 #38 의 dcel.mjs(브랜치 origin/claude/research-38-dcel-topology, 커밋 05dce11)를 옮겨 원호 변(표기, 호 나누기, 접선 정렬, 호 넓이, 오프셋 교점)을 더한 것이다. calc.mjs 가 경로 좌표를 풀고 DCEL 을 계산하며, 기하 정답(원호 띠와 방사선 평행 띠의 해석 적분)을 DCEL 과 따로 계산한다. figures.mjs 가 검사·지표를 plan.json 에 채우고 도판·표를 만들어 article.json(글, 숫자는 자리표시)과 합쳐 data.json 을 쓴다. 실제 건물 사례와 표준은 웹에서 찾아 원문을 열었다(Historic England 목록, IFC 4.3 IfcIndexedPolyCurve). 빈칸 번호는 main 과 #38·#39·#41·#42 브랜치의 plan.json 장부에서 마지막(G27)을 찾아 이었다.",
+ "sources": [
+  {"id": "S1", "title": "#33 생성 시험 유형표: runbook-draft.md, card-drafts.md (main)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-10-generation-test-typology", "kind": "해설"},
+  {"id": "S2", "title": "#34 T1 곡선 경로 시험 plan.json (main)", "url": "https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-10-curved-path-cantilever/plan.json", "kind": "도면"},
+  {"id": "S3", "title": "#38 DCEL 위상 모델: dcel.mjs, decisions.md (브랜치 claude/research-38-dcel-topology, 05dce11)", "url": "https://github.com/lvnovrthts/archlang/tree/claude/research-38-dcel-topology/research/reports/2026-12-11-dcel-topology", "kind": "해설"},
+  {"id": "S4", "title": "#39 정의서 v0.3: EL-IfcWall, EL-IfcOpeningElement, EL-IfcSlab, EL-IfcDoor, plan-curved-v03.json (브랜치 claude/research-39-definitions-v03, 75b28b4)", "url": "https://github.com/lvnovrthts/archlang/tree/claude/research-39-definitions-v03/research/elements", "kind": "해설"},
+  {"id": "S5", "title": "EL-IfcSpace-space.md, EL-IfcWindow-window.md (main)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/elements", "kind": "해설"},
+  {"id": "S6", "title": "ADR-0017 접합 정리와 재료군 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0017-junction-cleanup-and-material-group.md", "kind": "해설"},
+  {"id": "S7", "title": "ADR-0018 수직 부재의 위끝 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0018-top-of-vertical-member.md", "kind": "해설"},
+  {"id": "S8", "title": "ADR-0021 판 가장자리의 원본 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0021-slab-edge-source.md", "kind": "해설"},
+  {"id": "S9", "title": "ADR-0020 DCEL 위상과 실 경계 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0020-dcel-topology-and-space-boundaries.md", "kind": "해설"},
+  {"id": "S10", "title": "회의록 2026-12-10 저녁 회의", "url": "https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-10-evening.md", "kind": "해설"},
+  {"id": "S11", "title": "IFC 4.3.2 (IFC4X3_ADD2) IfcIndexedPolyCurve, buildingSMART", "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcIndexedPolyCurve.htm", "kind": "표준"},
+  {"id": "S12", "title": "Lee Mac, Bulge Conversion Functions", "url": "https://lee-mac.com/bulgeconversion.html", "kind": "해설"},
+  {"id": "S13", "title": "Historic England, List Entry 1394736: Nos.1-30 (Consec) Royal Crescent, Bath", "url": "https://historicengland.org.uk/listing/the-list/list-entry/1394736", "kind": "원전"},
+  {"id": "S14", "title": "CBE Facade Map: Apple Park", "url": "https://facademap.cbe.berkeley.edu/building/apple-park/", "kind": "해설"},
+  {"id": "S15", "title": "이 보고서의 계산: plan.json(checks), dcel-arc.mjs, calc.mjs, figures.mjs", "url": "https://github.com/lvnovrthts/archlang/tree/claude/research-40-curved-wall-room/research/reports/2026-12-11-curved-wall-room", "kind": "도면"}
+ ],
+ "claims": [
+  {"id": "C1", "claim": "#33 카드 초안 1 의 T2 장면은 경로 P1 을 ±2m 띄운 곡선 벽 둘, 끝벽 둘, 곡선 벽의 창 하나, 끝벽의 문 하나, 실 하나이고 새 변수는 곡선 벽 하나다.", "source": "S1", "locator": "card-drafts.md 카드 1 질문 1·배경", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C2", "claim": "runbook 초안은 빈칸을 전역 일련번호로 매기고 다시 만난 빈칸은 같은 번호에 again 을 달며, 검사는 경계와 따로 계산한 기하 정답과 맞추라고 쓴다.", "source": "S1", "locator": "runbook-draft.md 4절·5절 5", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C3", "claim": "#34 의 경로 P1 은 중심 [0,0], 130° 에서 50° 까지의 원호이고 r 은 매스 두 반지름 16·26 의 가운데(21)이며, 장부의 마지막 빈칸은 G27 이다.", "source": "S2", "locator": "orders.P1.curve·traces, gaps", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C4", "claim": "정의서 v0.3 에서 벽의 ends 는 방향 없는 두 꼭짓점이고, 꼭짓점은 축 교점 이름, 경로 좌표 {path, s, d}, 점 가운데 하나다.", "source": "S4", "locator": "EL-IfcWall-wall v0.3 §4 ends", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C5", "claim": "정의서 v0.3 에서 벽의 geom 은 파생값으로, 두 끝이 같은 경로·같은 d 이면 그 경로를 d 만큼 띄운 곡선(원호 경로면 arc)이고 그 밖은 line 이다. 창 정의서에는 판 모양 칸이 없다.", "source": "S4", "locator": "EL-IfcWall-wall v0.3 §4 geom, 변경표 '경로 위 벽'", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C6", "claim": "정의서 v0.3 에서 개구부 s 는 s_from 꼭짓점에서 재고 곡선 벽은 변을 따라 잰 호 길이이며, 문 여는 쪽 기본값은 피난 깊이가 줄어드는 쪽이다.", "source": "S4", "locator": "EL-IfcOpeningElement v0.3 §4 s·s_from, EL-IfcDoor v0.3 §4 swing", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C7", "claim": "실 정의서의 outline 은 각 변이 경계 요소 기준선 위에 놓인 닫힌 수평 다각형(필수)이고, area 는 축 면적과 안목 면적 둘 다다.", "source": "S5", "locator": "EL-IfcSpace-space §4 outline·area", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C8", "claim": "#38 의 dcel.mjs 는 변 기하 line 만 계산하고 arc·nurbs 는 형식에만 두어 기하 커널 몫으로 남겼다(#40).", "source": "S3", "locator": "dcel.mjs 머리 주석, planarize()", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C9", "claim": "#38 결정 요청 D-016 은 실 ID 를 face 에 붙이는 원본으로 기준점(실 안의 점 하나)을 추천한다.", "source": "S3", "locator": "decisions.md D-016 추천", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C10", "claim": "ADR-0020 초안은 DCEL 변의 기하를 갈아 끼울 수 있게 두고 직선·원호부터 지원하며, 실 경계는 저장하지 않고 half-edge 로 계산한다고 정한다.", "source": "S9", "locator": "결정 2·4", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C11", "claim": "ADR-0017 초안은 경로 끝을 축 교점으로 두고, 같은 재료군이면 상대 기준선 너머 반두께까지 연장해 합친다고 정한다.", "source": "S6", "locator": "결정 3", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C12", "claim": "ADR-0018 초안은 수직 부재의 위끝을 바로 위 수평 부재의 아랫면 + top_offset 으로 정한다.", "source": "S7", "locator": "결정 1", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C13", "claim": "ADR-0021 초안은 외벽이 있으면 판 가장자리의 기본 원본을 외벽 구조체 바깥 면으로 정한다.", "source": "S8", "locator": "결정 2", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C14", "claim": "IFC 4.3 IfcIndexedPolyCurve 는 직선과 원호 세그먼트만 가진 유계 곡선이고, 원호 세그먼트(IfcArcIndex)는 시작점, 호 위의 점, 끝점 세 인덱스로 적으며 세 점이 한 직선 위면 폴리라인으로 다룬다.", "source": "S11", "locator": "8.9.3.35.1 Semantic definition", "quote": "a bounded curve with only linear and circular arc segments", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C15", "claim": "CAD 폴리라인의 bulge 는 두 꼭짓점 사이 원호 사잇각의 1/4 의 탄젠트이고, 음수면 첫 꼭짓점에서 다음 꼭짓점으로 시계 방향이다.", "source": "S12", "locator": "Bulge Conversion 본문", "quote": "a negative bulge indicates that the arc follows a clockwise direction", "grade": "2차자료", "verifier": ""},
+  {"id": "C16", "claim": "12-10 회의는 변 기하를 직선·원호부터 NURBS 까지 갈아 끼울 수 있게 하고, DSL 에서 벽 방향에는 뜻이 없다고 정했다.", "source": "S10", "locator": "논의와 결정 3", "quote": "", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C17", "claim": "바스의 로열 크레센트는 1767–1775년 존 우드 2세가 지은 서른 채의 오목한 반타원 크레센트다.", "source": "S13", "locator": "List entry 1394736, Details", "quote": "Thirty houses, concave semi-elliptical crescent.", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C18", "claim": "로열 크레센트 목록 설명은 문·창 개구부를 장식 없는 직사각형으로, 창을 주로 6/6 오르내리기창으로 적는다.", "source": "S13", "locator": "List entry 1394736, Details", "quote": "mainly six/six-pane sash windows", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C19", "claim": "로열 크레센트의 오르내리기창은 평면에서 평평한 판(곡선 벽면의 현)으로 끼워졌을 것이다. 목록 설명에는 판의 평면 모양이 적혀 있지 않다.", "source": "S13", "locator": "List entry 1394736 (해당 서술 없음)", "quote": "", "grade": "추정", "verifier": ""},
+  {"id": "C20", "claim": "애플 파크의 1.6km 고리 건물은 3,000장이 넘는 냉간 굽힘 곡면 유리 패널(최대 14.3 × 3m)로 둘러싸였고 Foster + Partners 설계로 2017년에 완공됐다.", "source": "S14", "locator": "Apple Park 항목", "quote": "over 3,000 cold-bent curved glass panels", "grade": "2차자료", "verifier": ""},
+  {"id": "C21", "claim": "12-10 회의에서 책임자는 유형표를 커밋하며 하다가 부족한 부분이 생기면 레퍼런스를 더 찾아보며 디벨롭하자고 했다.", "source": "S10", "locator": "논의와 결정 5", "quote": "하다가 부족한 부분이 생기면 레퍼런스 같이 더 찾아보면서 디벨롭해보자.", "grade": "원문확인", "verifier": "research #40"},
+  {"id": "C22", "claim": "dcel-arc.mjs 로 계산한 S1 축 면적은 {{axis1}}㎡ 이고, 원호 띠 공식으로 따로 계산한 정답 {{truthAxis}}㎡ 와 같다.", "source": "S15", "locator": "plan.json checks K2", "quote": "", "grade": "원문확인", "verifier": "research #40 (스크립트 실행)"},
+  {"id": "C23", "claim": "half-edge 를 반두께 옮겨 선–원 교점에서 자른 S1 안목 면적은 {{net1}}㎡ 이고, 원호 띠에서 끝벽 띠 둘을 뺀 정답 {{truthNet}}㎡ 와 같다.", "source": "S15", "locator": "plan.json checks K3", "quote": "", "grade": "원문확인", "verifier": "research #40 (스크립트 실행)"},
+  {"id": "C24", "claim": "칸막이 변형 E2 에서 DCEL 은 인접 세 쌍(S1a–S1b 통행 D2, S1a–외부 통행 D1, S1b–외부 보임 Wi1)을 내고, 두 실의 축·안목 면적이 정답과 같다.", "source": "S15", "locator": "plan.json checks K5·K6, 표 1", "quote": "", "grade": "원문확인", "verifier": "research #40 (스크립트 실행)"},
+  {"id": "C25", "claim": "S1 의 원호를 n 등분 현으로 근사하면 축 면적이 n = 1 에서 {{n1e}}%, n = 4 에서 {{n4e}}%, n = 16 에서 {{n16e}}% 작아진다.", "source": "S15", "locator": "표 3", "quote": "", "grade": "원문확인", "verifier": "research #40 (스크립트 실행)"},
+  {"id": "C26", "claim": "반지름 23·두께 0.2 의 곡선 벽에서 폭 2.4 창은 방사 잼이면 안쪽·바깥 면 폭이 {{radialIn}}·{{radialOut}}, 평행 잼이면 잼이 {{tilt}}° 기울고, 평평한 판(틀 0.07)이 두께 안에 드는 최대 폭은 {{wMaxC}}~{{wMaxB}}m 다.", "source": "S15", "locator": "표 8, checks K7", "quote": "", "grade": "원문확인", "verifier": "research #40 (스크립트 실행)"},
+  {"id": "C27", "claim": "끝벽을 곡선 벽 축 너머 반두께까지 늘려 직선으로 자르면 끝 모서리가 바깥 면에서 방사 끝벽은 {{j0}}mm, 30° 기운 끝벽은 {{j30}}mm 튀어나온다.", "source": "S15", "locator": "그림 7 (figures.mjs jointOvershoot)", "quote": "", "grade": "원문확인", "verifier": "research #40 (스크립트 실행)"},
+  {"id": "C28", "claim": "상용 BIM 도구는 곡선 벽에 창을 넣을 때 평평한 창(현)과 숙주를 따라 휘는 창을 선택지로 두는 경우가 많다.", "source": "S15", "locator": "기억(이번에 확인하지 않음)", "quote": "", "grade": "추정", "verifier": ""},
+  {"id": "C29", "claim": "곡선 평면 분할 라이브러리는 꼭짓점 둘레 순서를 현이 아니라 접선(같으면 곡률)으로 정한다.", "source": "S15", "locator": "기억(이번에 원문 확인하지 않음)", "quote": "", "grade": "추정", "verifier": ""},
+  {"id": "C30", "claim": "#39 는 G25 를 '일부 닫힘'으로 적었다. 판은 outline.edges 의 geom arc 로 원호를 받지만, 실 윤곽은 남아 #40 으로 넘겼다.", "source": "S4", "locator": "plan-curved-v03.json gaps G25", "quote": "", "grade": "원문확인", "verifier": "research #40"}
+ ],
+ "limitations": [
+  "IFC 4.3 의 IfcArcIndex 페이지와 IfcWall 페이지(곡선 벽 Axis 표현)는 접속 승인 시간 초과로 열지 못했다. IfcArcIndex 의 세 점 정의는 IfcIndexedPolyCurve 페이지의 서술로 확인했다(C14). 곡선 벽의 IFC Axis 표현은 확인하지 못했다.",
+  "dcel-arc.mjs 는 꼭짓점이 호 위에 놓인 T 접합까지만 다룬다. 두 변이 안쪽끼리 교차하는 X 접합(호–선, 호–호 교점)은 계산하지 않는다. 원호가 같은 꼭짓점에서 접선을 공유하는 경우의 곡률 정렬은 구현했지만 이 장면에서는 쓰이지 않아 시험되지 않았다(C29 추정).",
+  "안목 계산은 바깥 경계만 다루고, 기둥·구멍·매달린 변이 있는 곡선 face 는 시험하지 않았다. IFC 2차 공간 경계 행(원호 변의 경계 기하)은 만들지 않았다.",
+  "곡선 벽 사례는 둘(로열 크레센트, 애플 파크)이고 도면을 보지 않았다. 로열 크레센트 창의 평면 모양은 추정이다(C19).",
+  "단면의 너머 가시성(곡선 벽이 가리는 범위)은 손으로 판단했다. 계산하지 않았다.",
+  "번호: 빈칸은 G28~G32, 결정 요청은 D-022·D-023 으로 매겼다(이슈 코멘트에서 #39 가 D-020, #42 가 D-021 을 썼다). #39·#42 의 나머지 결정 요청 4건은 아직 번호가 없어, 회의에서 겹치면 다시 매긴다."
+ ],
+ "next": [
+  "정의서 v0.4: 원호 변·곡선 개구부·곡선 실 윤곽(G25, G28~G31), D-016·D-022·D-023 결정 뒤.",
+  "생성 시험 T3: 두 격자와 사선 접합, 곡선–직선 접합의 끝 규칙(G32), dcel-arc.mjs 에 교점(X) 계산 더하기.",
+  "원호 변의 IFC 2차 공간 경계 내보내기(IfcIndexedPolyCurve 세 점 원호)와 IfcWall 곡선 Axis 원문 확인.",
+  "곡선 평면의 단면·입면 너머 가시성(G13)과 펼친 입면(전개도)."
+ ]
+}
