@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대지 처리: 필지·shp 가공·데이텀과 GL 기준</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>대지 처리: 필지·shp 가공·데이텀과 GL 기준</h1>
+<p class="meta">2026-12-11 · research · 이슈 #43 · R-2026-12-11-site-datum</p>
+<div class="abstract"><b>초록</b>12-10 회의에서 책임자는 지반선(G15)을 두고, 필지를 불러오는 파이프라인도, shp 를 가공해 대지를 만드는 방법도, 대지의 데이텀을 다루는 방법도 아직 없다고 했고, GL 은 주출입 기준으로 잡겠다고 했다. 이 보고서는 공공데이터포털의 연속지적도·도로명주소 전자지도·수치지형도 안내, 건축법과 시행령의 대지·도로·건축선·높이 산정 조문(국가법령정보센터), ESRI shapefile 기술 문서와 GDAL 문서, IFC 4.3 의 IfcSite·IfcBuilding·IfcMapConversion 원문을 읽었다. 결론은 셋이다. 첫째, 필지에서 대지까지는 일곱 단계이고, 그 가운데 우리가 새로 만들 것은 도로 변 찾기와 건축선 계산 두 단계뿐이며 나머지는 읽기와 좌표 변환이다. 둘째, 높이에는 서로 다른 네 종류의 기준(해발 데이텀, 설계 ±0, 법령 지표면, 도면의 GL)이 있고, 법령 지표면은 목적에 따라 셋으로 갈린다. 셋째, 가상 경사 대지에서 기준을 바꾸면 같은 건물의 높이가 1.44m 달라진다. 그래서 GL 은 주출입 기준을 기본값으로 하는 설계 입력으로, 법령 지표면은 계산해 읽어내는 파생값으로 나눠 두기를 추천한다(결정 요청 D-024).</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 34</span><span class="badge g-2차자료">2차자료 5</span><span class="badge g-추정">추정 9</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>실제 필지를 불러오려면 무엇이 필요한가(공개 지적도·연속지적도, shp 형식, 좌표계, 도로·건축선 자료).</li><li>shp 를 가공해 대지(윤곽, 접한 도로, 건축선)를 만드는 최소 파이프라인은 무엇인가.</li><li>대지 데이텀(고저, 기준 높이)은 어떻게 정하고 다루나. 지반선 GL 은 무엇을 기준으로 잡나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 언어에 아직 땅이 없다</a><a href="#s2">2. 필지를 불러오려면 무엇이 필요한가</a><a href="#s3">3. shp 에서 대지까지 최소 파이프라인</a><a href="#s4">4. 높이의 기준은 넷이고, 법령 지표면은 다시 셋이다</a><a href="#s5">5. 기준을 바꾸면 같은 건물이 1.44m 달라진다</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 언어에 아직 땅이 없다</h2>
+<p>지금 형식 언어에는 땅을 적을 칸이 없다. #29 의 두 실 단면은 지반선을 그릴 대상이 없어 비워 두었고(G15), #31 은 지반을 레벨의 한 종류(GL, 높이는 입력)로 두는 작업 가설 H-31-7 을 넣었다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. #36 은 대지를 원자 후보로 올렸지만, IFC 의 IfcSite 에는 윤곽(FootPrint)은 있어도 건축선 같은 규제선을 적는 칸은 없다고 정리했다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. 대지 원자를 넣을지는 12-12 조립 회의(D-015)의 안건이다.</p>
+<p>12-10 회의에서 책임자는 이 공백을 세 가지로 짚었다. 필지를 불러오는 파이프라인, shp 를 가공해 대지를 만드는 방법, 대지의 데이텀을 다루는 방법이 없다는 것이다. 그리고 GL 의 기준은 자신이라면 주출입 기준으로 잡겠다고 했다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. 이 보고서는 앞의 둘을 2·3절에서, 데이텀과 GL 을 4·5절에서 다룬다.</p>
+<aside class="note">용어. <strong>필지</strong>: 지적 공부에 하나의 지번으로 등록된 토지 단위. <strong>대지</strong>: 건축법에서 공간정보관리법에 따라 필지로 나눈 토지 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>. <strong>건축선</strong>: 도로와 접한 부분에 건축물을 지을 수 있는 선 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. <strong>데이텀</strong>: 높이를 재는 0 의 자리. <strong>GL</strong>(지반선): 도면에서 지반 높이를 나타내는 기준선. 이 보고서에서는 설계자가 정하는 지반 기준 높이를 뜻한다.</aside>
+</section>
+<section id="s2"><h2>2. 필지를 불러오려면 무엇이 필요한가</h2>
+<p>필지 경계의 공개 자료는 <strong>연속지적도</strong>, 곧 지적도와 임야도의 경계점을 이어 전국을 한 장처럼 만든 도면이다. 공공데이터포털은 이를 국토교통부의 전국 SHP 파일(일간 갱신)로 내고, 같은 자료를 JSON·XML API 로도 낸다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a></sup>. 국가공간정보포털과 브이월드에서도 받을 수 있다고 알고 있지만 이번에 그 안내는 열지 못했다 <sup class="refs"><a class="ref" href="#C44">C44</a></sup>. 그러나 안내문 스스로 이것을 &#39;참고용 도면정보&#39;라고 부르고 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>, 연구 문헌은 강제 접합, 좌표점, 축척에 따른 이격 때문에 측량에 쓸 수 없게 되어 있다고 쓴다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 측지계·축척·불부합 오류를 필연적으로 지닌다는 평가도 있다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. 우리 말로 바꾸면, 연속지적도로 만든 대지 윤곽은 계획의 출발점이지 법정 경계가 아니다.</p>
+<p>이용 조건도 파이프라인 모양을 정한다. 공공데이터포털의 전국 연속지적 파일은 공공누리 제4유형(출처표시, 상업적 이용금지, 변경금지)이다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 변경금지 자료를 가공해 저장소에 넣거나 배포하는 것은 피하는 편이 안전하다(우리 해석). 그래서 가져오기는 사용자 쪽에서 돌리고, 저장소에는 이 보고서처럼 지어낸 대지만 둔다.</p>
+<p>SHP 는 파일 하나가 아니라 묶음이다. 형상(.shp), 색인(.shx), 속성 표(.dbf) 셋이 기본이고 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>, 좌표계는 .prj, 글자 인코딩은 .cpg 에 따로 들어 있다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 기술 문서는 다각형의 바깥 링을 시계 방향으로, 구멍을 반시계 방향으로 적는다고 정한다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>. 지번·필지고유번호(PNU)는 .dbf 속성에 있을 것으로 보지만 원문으로 확인하지 못했다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>.</p>
+<p>좌표계는 파일마다 .prj 로 확인해야 한다. 현재 법정 평면 좌표계의 하나인 EPSG:5186 은 GRS80 타원체의 횡메르카토르 투영이고 원점은 북위 38도·동경 127도이며, 2010년부터 옛 Bessel 계열(EPSG:5174 등)을 대체했다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 연속지적도 파일이 어느 좌표계로 오는지는 안내 페이지에 적혀 있지 않았다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 도로명주소 전자지도는 ITRF2000·GRS80·UTM 계열이라고 적혀 있어 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>, 자료원마다 좌표계가 다를 수 있다. 그래서 둘째 단계에서 모두 한 평면 좌표계(m)로 맞춘다.</p>
+<p>도로와 건축선은 자료의 성격이 다르다. 도로는 도로명주소 전자지도의 실폭도로·도로구간 층(신청 후 내려받기)과 국토계획 주제도의 교통시설 층(SHP, 월간)이 있다 <sup class="refs"><a class="ref" href="#C12">C12</a>, <a class="ref" href="#C15">C15</a></sup>. 건축선은 내려받을 자료가 아니라 법으로 계산하는 선이다. 원칙은 대지와 도로의 경계선이고, 도로가 소요 너비에 못 미치면 중심선에서 소요 너비의 1/2 만큼 물러난 선이다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 여기에 지자체가 따로 지정한 건축선(도시지역에서 4m 이하)과 도로 모퉁이의 가각 건축선이 더해진다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>. 지정 건축선은 토지이음에서 열람한다고 알고 있지만 이번에 확인하지 못했다 <sup class="refs"><a class="ref" href="#C48">C48</a></sup>.</p>
+<p>높이 자료는 국토지리정보원의 연속수치지형도(1:5,000·1:25,000, NGI·SHP)와 DEM(IMG)이 있다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C14">C14</a></sup>. 등고선과 표고점 층이 들어 있다고 보지만 층 목록은 원문으로 보지 못했다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 높이의 원점은 공간정보관리법이 정한 수준원점이다 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>.</p>
+<figure id="F1">
+<svg viewBox="0 0 640 731" role="img" aria-label="그림 1. 필지에서 대지 객체까지의 일곱 단계(표 1 의 줄과 같은 번호). 왼쪽 상자가 단계, 오른쪽 글이 주된 자료원과 형식이다. ①~③ 은 지적 자료를 읽고 좌표를 맞추는 일, ④~⑤ 는 도로와 건축선이라는 규제선을 만드는 일, ⑥ 은 높이를 붙이는 일이다. ⑦ 의 대지 객체가 형식 언어의 원본이 되고, 그 앞의 단계는 가져오기 도구다. 근거 C1~C15." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.11,96.86 265.35,96.86 265.35,37.66 33.11,37.66" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: ① 필지 받기</title></polygon>
+    <polygon points="33.11,192.49 265.35,192.49 265.35,133.29 33.11,133.29" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: ② 좌표 맞추기</title></polygon>
+    <polygon points="33.11,288.12 265.35,288.12 265.35,228.92 33.11,228.92" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: ③ 필지 고르기·합치기</title></polygon>
+    <polygon points="33.11,383.75 265.35,383.75 265.35,324.55 33.11,324.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: ④ 접한 도로 변</title></polygon>
+    <polygon points="33.11,479.38 265.35,479.38 265.35,420.18 33.11,420.18" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: ⑤ 건축선</title></polygon>
+    <polygon points="33.11,575.02 265.35,575.02 265.35,515.82 33.11,515.82" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: ⑥ 고저·데이텀</title></polygon>
+    <polygon points="33.11,670.65 265.35,670.65 265.35,611.45 33.11,611.45" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: ⑦ 대지 객체</title></polygon>
+    <text x="149.23" y="67.26" text-anchor="middle" dominant-baseline="central" class="fig-label">① 필지 받기</text>
+    <text x="149.23" y="162.89" text-anchor="middle" dominant-baseline="central" class="fig-label">② 좌표 맞추기</text>
+    <text x="149.23" y="258.52" text-anchor="middle" dominant-baseline="central" class="fig-label">③ 필지 고르기·합치기</text>
+    <text x="149.23" y="354.15" text-anchor="middle" dominant-baseline="central" class="fig-label">④ 접한 도로 변</text>
+    <text x="149.23" y="449.78" text-anchor="middle" dominant-baseline="central" class="fig-label">⑤ 건축선</text>
+    <text x="149.23" y="545.42" text-anchor="middle" dominant-baseline="central" class="fig-label">⑥ 고저·데이텀</text>
+    <text x="149.23" y="641.05" text-anchor="middle" dominant-baseline="central" class="fig-label">⑦ 대지 객체</text>
+    <text x="283.57" y="67.26" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">연속지적도 SHP · API</text>
+    <g><polyline points="149.23,99.14 149.23,131.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="154.23,120.02 149.23,131.02 144.23,120.02" style="fill:var(--text-secondary)" /></g>
+    <text x="283.57" y="162.89" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">.prj → 한 평면 좌표계(m)</text>
+    <g><polyline points="149.23,194.77 149.23,226.65" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="154.23,215.65 149.23,226.65 144.23,215.65" style="fill:var(--text-secondary)" /></g>
+    <text x="283.57" y="258.52" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">PNU 로 고름, 링 방향 정리</text>
+    <g><polyline points="149.23,290.4 149.23,322.28" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="154.23,311.28 149.23,322.28 144.23,311.28" style="fill:var(--text-secondary)" /></g>
+    <text x="283.57" y="354.15" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">도로명주소 전자지도 실폭도로</text>
+    <g><polyline points="149.23,386.03 149.23,417.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="154.23,406.91 149.23,417.91 144.23,406.91" style="fill:var(--text-secondary)" /></g>
+    <text x="283.57" y="449.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">법 제46조로 계산 + 지정 건축선</text>
+    <g><polyline points="149.23,481.66 149.23,513.54" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="154.23,502.54 149.23,513.54 144.23,502.54" style="fill:var(--text-secondary)" /></g>
+    <text x="283.57" y="545.42" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">수치지형도·DEM, 해발(수준원점)</text>
+    <g><polyline points="149.23,577.29 149.23,609.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="154.23,598.17 149.23,609.17 144.23,598.17" style="fill:var(--text-secondary)" /></g>
+    <text x="283.57" y="641.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">윤곽·도로 변·건축선·데이텀·GL</text>
+    
+  </svg>
+<figcaption><b>F1</b> 그림 1. 필지에서 대지 객체까지의 일곱 단계(표 1 의 줄과 같은 번호). 왼쪽 상자가 단계, 오른쪽 글이 주된 자료원과 형식이다. ①~③ 은 지적 자료를 읽고 좌표를 맞추는 일, ④~⑤ 는 도로와 건축선이라는 규제선을 만드는 일, ⑥ 은 높이를 붙이는 일이다. ⑦ 의 대지 객체가 형식 언어의 원본이 되고, 그 앞의 단계는 가져오기 도구다. 근거 C1~C15.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 1. 필지 → 대지 파이프라인 단계표. 자료원과 형식은 공공데이터포털 안내 원문(C1~C3, C12~C15)에서, 도구 칸은 우리 제안이다. 외부 의존성은 추가하지 않고 제안만 한다(결정 요청 D-025)</caption><thead><tr><th>단계</th><th>자료원</th><th>형식</th><th>좌표계</th><th>필요한 도구(제안)</th><th>근거</th></tr></thead><tbody><tr><td>① 필지 받기</td><td>연속지적도(국토교통부·국가공간정보센터, 공공데이터포털 파일·API)</td><td>SHP 묶음(.shp·.shx·.dbf + .prj·.cpg), API 는 JSON·XML</td><td>.prj 로 확인. GRS80 계열(EPSG:5186 등) 또는 옛 Bessel 계열(EPSG:5174 등)일 수 있음(추정)</td><td>저장소 밖: QGIS 또는 GDAL ogr2ogr. 저장소 안이면 SHP 읽기 패키지(A등급 제안)</td><td>C1~C3, C6, C9, C11</td></tr><tr><td>② 좌표 맞추기</td><td>①④⑥ 의 결과</td><td>중간 형식 GeoJSON</td><td>한 평면 직각 좌표계(m) → 대지 원점의 국지 좌표. IFC 로 낼 때 IfcMapConversion + IfcProjectedCRS</td><td>ogr2ogr 재투영, 또는 좌표 변환 패키지(A등급 제안)</td><td>C8, C33, C34</td></tr><tr><td>③ 필지 고르기·합치기</td><td>연속지적도 속성(지번, PNU 추정)</td><td>.dbf 속성</td><td>②와 같음</td><td>링 방향 정리(SHP 바깥 링 = 시계 방향), 여러 필지 합치기. 우리 스크립트(의존성 없음)</td><td>C7, C10, C16</td></tr><tr><td>④ 접한 도로 변</td><td>도로명주소 전자지도 실폭도로·도로구간(행정안전부), 국토계획 주제도 교통시설</td><td>SHP(신청·승인 후), SHP</td><td>ITRF2000·GRS80·UTM 계열 → ②로 맞춤</td><td>필지 변과 도로 다각형의 맞닿음 판정(허용 오차). 우리 스크립트</td><td>C12, C15, C17</td></tr><tr><td>⑤ 건축선</td><td>건축법 제46조 계산 + 지정 건축선(지자체) + 가각(시행령 제31조 표)</td><td>계산값, 고시 도면</td><td>대지 국지 좌표</td><td>도로 너비·중심선에서 계산. 우리 스크립트</td><td>C18~C20, C48</td></tr><tr><td>⑥ 고저·데이텀</td><td>연속수치지형도(등고선·표고점 추정), DEM, 현황 측량</td><td>NGI·SHP, IMG</td><td>높이: 수준원점 기준 해발(m)</td><td>표고점 → 지형 면(TIN). 다음 카드</td><td>C13, C14, C36, C37</td></tr><tr><td>⑦ 대지 객체</td><td>①~⑥ 의 결과</td><td>우리 JSON(형식 언어의 원본)</td><td>국지 좌표 + 해발 데이텀</td><td>정의서 초안은 12-12(D-015) 뒤</td><td>C29~C31</td></tr></tbody></table></div>
+</section>
+<section id="s3"><h2>3. shp 에서 대지까지 최소 파이프라인</h2>
+<p>최소 파이프라인에서 우리가 새로 만들 것은 두 단계뿐이다. 필지 받기, 좌표 맞추기, 높이 받기는 이미 있는 GIS 도구가 하는 일이고, 도로와 맞닿은 변을 찾는 일(④)과 건축선을 계산하는 일(⑤)이 건축 쪽 규칙이다 (<a class="fref" href="#F1">F1</a>). 그림 3 은 이 순서를 가상 대지에 적용한 것이다 (<a class="fref" href="#F3">F3</a>).</p>
+<figure id="F2">
+<svg viewBox="0 0 640 765" role="img" aria-label="그림 2. 가상 대지 P-가상-1(지어낸 예, 실제 필지가 아니다). 남쪽에 너비 8m 도로, 북쪽에 너비 3m 골목이 접한다. 일점쇄선은 도로 중심선, 가는 선은 1m 간격 등고선(남에서 북으로 약 20% 오르막), 점은 필지 모서리의 지반 높이(가상 해발, m)다. 골목은 소요 너비 4m 에 못 미치므로 건축선이 중심선에서 2m, 곧 대지 경계에서 0.5m 안으로 물러난다(파란 선). 남쪽 도로는 4m 이상이라 경계선이 곧 건축선이다. 주출입은 남쪽 도로에서 건물 남면 가운데로 든다. 근거 C16, C17, C20." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="114.78,506.68 508.24,546.02" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="112.08,428.51 510.83,468.39" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="109.39,350.35 513.41,390.76" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="106.69,272.19 516,313.11" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="104,194.01 518.6,235.48" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="210.95,506.95 429.05,506.95 429.05,304.42 210.95,304.42" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 건물</title></polygon>
+    <polygon points="24,584.84 616,584.84 616,709.47 24,709.47" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="616,109.4 24,141.12 24,94.42 616,62.7" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="24,584.84 117.47,584.84 101.89,133.05 24,140.84" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="506.95,584.84 616,584.84 616,111.24 522.53,117.47" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="117.47,584.84 506.95,584.84 522.53,117.47 101.89,133.05" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="24,647.16 616,647.16" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="616,86.05 24,117.77" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="522.26,125.28 102.16,140.84" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <text x="320" y="405.68" text-anchor="middle" dominant-baseline="central" class="fig-label">건물</text>
+    <text x="533.17" y="546.02" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">33</text>
+    <text x="535.75" y="468.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">34</text>
+    <text x="538.34" y="390.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">35</text>
+    <text x="540.93" y="313.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">36</text>
+    <text x="543.53" y="235.48" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">37</text>
+    <text x="47.37" y="659.62" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">도로 8m</text>
+    <text x="47.37" y="73.85" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">골목 3m</text>
+    <text x="320" y="164.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">건축선(0.5m 후퇴)</text>
+    <g><polyline points="312.21,623.79 312.21,506.95" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="307.21,517.95 312.21,506.95 317.21,517.95" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="312.21" cy="506.95" r="4" style="fill:var(--text)" /><text x="320.21" y="498.95" class="fig-text-s" style="fill:var(--text)">주출입</text></g>
+    <g><circle cx="117.47" cy="584.84" r="4" style="fill:var(--text)" /><text x="125.47" y="576.84" class="fig-text-s" style="fill:var(--text)">32.00</text></g>
+    <g><circle cx="506.95" cy="584.84" r="4" style="fill:var(--text)" /><text x="514.95" y="576.84" class="fig-text-s" style="fill:var(--text)">32.50</text></g>
+    <g><circle cx="522.53" cy="117.47" r="4" style="fill:var(--text)" /><text x="530.53" y="109.47" class="fig-text-s" style="fill:var(--text)">38.52</text></g>
+    <g><circle cx="101.89" cy="133.05" r="4" style="fill:var(--text)" /><text x="109.89" y="125.05" class="fig-text-s" style="fill:var(--text)">37.78</text></g>
+    <text x="242.11" y="226.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가상 대지 P-가상-1</text>
+    <g class="fig-scale"><line x1="24" y1="757" x2="148.63" y2="757" /><text x="154.63" y="757" dominant-baseline="central">8m</text></g>
+  </svg>
+<figcaption><b>F2</b> 그림 2. 가상 대지 P-가상-1(지어낸 예, 실제 필지가 아니다). 남쪽에 너비 8m 도로, 북쪽에 너비 3m 골목이 접한다. 일점쇄선은 도로 중심선, 가는 선은 1m 간격 등고선(남에서 북으로 약 20% 오르막), 점은 필지 모서리의 지반 높이(가상 해발, m)다. 골목은 소요 너비 4m 에 못 미치므로 건축선이 중심선에서 2m, 곧 대지 경계에서 0.5m 안으로 물러난다(파란 선). 남쪽 도로는 4m 이상이라 경계선이 곧 건축선이다. 주출입은 남쪽 도로에서 건물 남면 가운데로 든다. 근거 C16, C17, C20. (평면, 38×46m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>예시 대지는 지어낸 것이다. 남쪽에 너비 8m 도로, 북쪽에 너비 3m 골목이 접하고, 땅은 남에서 북으로 약 20% 오른다 (<a class="fref" href="#F2">F2</a>). 법은 대지가 도로에 2m 이상 접하도록 요구하므로 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>, 도로 변 찾기의 결과는 곧 접도 검사의 입력이 된다.</p>
+<p>건축선 계산은 도로 너비 하나로 갈린다. 남쪽 도로는 소요 너비 4m 이상이라 경계선이 건축선이다. 북쪽 골목은 3m 라서 건축선이 중심선에서 2m, 곧 대지 경계에서 0.5m 안으로 물러난다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 건축선과 도로 사이 땅은 대지면적에서 빠지므로 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>, 필지 767.0㎡ 가 대지면적 753.5㎡ 가 된다 (<a class="fref" href="#F3">F3</a>, <a class="fref" href="#C45">C45</a>).</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 226" role="img" aria-label="① 필지 고르기" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,170.21 38.37,170.21 33.97,42.76 12,44.96" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="148.24,170.21 179,170.21 179,36.61 152.63,38.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="38.37,170.21 148.24,170.21 152.63,38.37 33.97,42.76" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 필지</title></polygon>
+    <text x="93.3" y="105.39" text-anchor="middle" dominant-baseline="central" class="fig-label">필지</text>
+    
+  </svg><div class="panel-title">(a) ① 필지 고르기</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 226" role="img" aria-label="② 접한 도로 변" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,170.21 179,170.21 179,205.37 12,205.37" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="179,36.09 12,45.04 12,31.86 179,22.92" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,170.21 38.37,170.21 33.97,42.76 12,44.96" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="148.24,170.21 179,170.21 179,36.61 152.63,38.37" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="38.37,170.21 148.24,170.21 152.63,38.37 33.97,42.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="12,187.79 179,187.79" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="179,29.5 12,38.45" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="38.37,170.21 148.24,170.21" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="152.63,38.37 33.97,42.76" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="18.59" y="191.31" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">도로 8m</text>
+    <text x="18.59" y="26.06" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">골목 3m</text>
+    <text x="93.3" y="161.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">접한 변</text>
+    
+  </svg><div class="panel-title">(b) ② 접한 도로 변</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 226" role="img" aria-label="③ 건축선과 대지면적" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,170.21 179,170.21 179,205.37 12,205.37" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="179,36.09 12,45.04 12,31.86 179,22.92" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="38.37,170.21 148.24,170.21 152.56,40.57 34.05,44.96" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="38.37,170.21 148.24,170.21 152.63,38.37 33.97,42.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="12,187.79 179,187.79" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="179,29.5 12,38.45" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="38.37,170.21 148.24,170.21" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="152.56,40.57 34.05,44.96" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="93.3" y="104.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">대지면적 753.5</text>
+    
+  </svg><div class="panel-title">(c) ③ 건축선과 대지면적</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 226" role="img" aria-label="④ 고저와 데이텀" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="37.61,148.16 148.6,159.26" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="36.85,126.11 149.33,137.36" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="36.09,104.06 150.06,115.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="35.33,82.01 150.79,93.56" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="34.57,59.96 151.52,71.66" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="12,170.21 179,170.21 179,205.37 12,205.37" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="179,36.09 12,45.04 12,31.86 179,22.92" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="38.37,170.21 148.24,170.21 152.63,38.37 33.97,42.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="12,187.79 179,187.79" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="179,29.5 12,38.45" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="38.37,170.21 148.24,170.21" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="152.56,40.57 34.05,44.96" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="155.63" y="159.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">33</text>
+    <text x="156.36" y="137.36" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">34</text>
+    <text x="157.09" y="115.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">35</text>
+    <text x="157.82" y="93.56" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">36</text>
+    <text x="158.56" y="71.66" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">37</text>
+    <g><circle cx="38.37" cy="170.21" r="4" style="fill:var(--text)" /><text x="46.37" y="162.21" class="fig-text-s" style="fill:var(--text)">원점 32.00</text></g>
+    <g><circle cx="93.3" cy="148.24" r="4" style="fill:var(--text)" /><text x="101.3" y="140.24" class="fig-text-s" style="fill:var(--text)">GL 33.25</text></g>
+    <g class="fig-scale"><line x1="12" y1="218" x2="47.16" y2="218" /><text x="53.16" y="218" dominant-baseline="central">8m</text></g>
+  </svg><div class="panel-title">(d) ④ 고저와 데이텀</div></div></div>
+<figcaption><b>F3</b> 그림 3. 그림 1 의 단계를 가상 대지에 차례로 적용한 것(같은 축척). (a) 연속지적도의 여러 필지 가운데 대상 필지를 고른다. 이웃 필지는 가는 선. (b) 도로 다각형과 맞닿은 필지 변을 찾는다(파란 선). (c) 골목 쪽 건축선을 계산하고, 건축선과 도로 사이를 뺀 대지면적을 구한다(필지 767.0㎡ → 753.5㎡, 파란 영역). (d) 지형(등고선)과 원점 높이, 주출입 GL 을 붙인다. 근거 C9, C16~C18, C20. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>링 방향과 좌표는 첫 단계에서 정리해 둔다. SHP 는 바깥 링을 시계 방향으로 적지만 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>, 쓰는 쪽(우리 스크립트)은 반시계 방향을 가정했다. 방향을 한 번 뒤집어 두면 바깥 법선(도로 쪽)과 안쪽(대지 쪽)이 변마다 정해지고, 건축선 후퇴는 그 법선을 따라 잰 거리로 적힌다. 우리 말로 바꾸면, 건축선은 원본이 아니라 &#39;도로 변 + 도로 너비 + 소요 너비&#39;에서 다시 계산되는 파생 선이다. 지정 건축선만 입력으로 남는다.</p>
+<p>외부 의존성은 지금 필요 없다. 가져오기(①②)를 저장소 밖의 QGIS·ogr2ogr 로 GeoJSON 까지 하면, 저장소 안의 스크립트는 JSON 만 읽으면 된다. GDAL 은 .prj 를 EPSG 와 맞추고 .cpg 로 인코딩을 읽는다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 저장소 안에서 SHP 를 직접 읽고 좌표를 바꾸려면 SHP 읽기와 좌표 변환 패키지가 필요한데 <sup class="refs"><a class="ref" href="#C47">C47</a></sup>, 이것은 A등급 결정이라 결정 요청 D-025 로 제안만 한다.</p>
+</section>
+<section id="s4"><h2>4. 높이의 기준은 넷이고, 법령 지표면은 다시 셋이다</h2>
+<p>높이 기준은 하나가 아니다. 서로 다른 일을 하는 넷이 있다. 첫째, <strong>해발 데이텀</strong>, 곧 측량 높이의 0 이다. 우리나라 측량의 원점은 수준원점이고 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>, 그 높이가 인천만 평균해수면이라는 것은 이번에 원문으로 보지 못했다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. IFC 는 이것을 IfcSite 의 RefElevation(&#39;해수면 기준 데이텀 높이&#39;)으로 적고 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>, 정밀한 위치는 IfcMapConversion 의 동·북 좌표와 연직 데이텀 기준 높이(OrthogonalHeight)로 적는다 <sup class="refs"><a class="ref" href="#C29">C29</a>, <a class="ref" href="#C33">C33</a></sup>.</p>
+<p>둘째, <strong>설계 ±0</strong> 이다. IFC 문서는 건물 내부의 높이 0.00 을 보통 1층 바닥 마감에 둔다고 쓰고, 이 0.00 의 해발 높이를 적던 IfcBuilding.ElevationOfRefHeight 와 둘레 최저 지반을 적던 ElevationOfTerrain 은 4.3 판에서 쓰지 않게 되었다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 위치 정보는 대지의 지오레퍼런싱으로 옮겨 간 것이다(우리 해석).</p>
+<p>셋째, <strong>법령 지표면</strong>이다. 건축물의 높이는 지표면에서 상단까지 재고 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>, 지표면에 고저차가 있으면 건물 둘레가 닿는 각 지표면 높이를 수평거리로 가중평균한 수평면을 지표면으로 본다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 고저차가 3m 를 넘으면 3m 이내 부분마다 지표면을 따로 정한다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 같은 대지에 건물이 여럿이면 건물마다 따로 정한다는 법제처 해석이 있다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 층수 산정과 지하층 판정도 이 지표면을 쓴다 <sup class="refs"><a class="ref" href="#C27">C27</a>, <a class="ref" href="#C28">C28</a></sup>.</p>
+<p>법령 지표면은 목적에 따라 셋으로 갈린다. 가로구역 최고 높이(법 제60조)는 전면도로 중심선에서 재고, 대지가 도로보다 높으면 고저차의 1/2 만큼 올라온 자리에 도로면이 있다고 본다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>. 도로 노면에 고저차가 있으면 접하는 범위의 가중평균을 쓴다 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>. 일조 높이(법 제61조)는 대지와 인접 대지 지표면의 평균 수평면을 쓴다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. 우리 말로 바꾸면, 법령 지표면은 하나의 수가 아니라 &#39;무엇을 검사하느냐&#39;에 딸린 계산이다.</p>
+<p>넷째, 도면의 <strong>GL</strong> 이다. 실무 도면은 지반 높이를 GL 로, 1층 바닥을 FL 로 따로 적고, 경사 대지에서는 주출입 쪽 지반에 1층 바닥을 맞추는 일이 흔하다고 알고 있다(추정) <sup class="refs"><a class="ref" href="#C41">C41</a>, <a class="ref" href="#C42">C42</a></sup>. 책임자의 &#39;주출입 기준&#39;은 이 관행과 같은 방향이다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. 성토·절토 뒤의 지표면을 자연 지반으로 볼지 계획 지반으로 볼지는 해석례가 엇갈린다고 알고 있어 추정으로 둔다 <sup class="refs"><a class="ref" href="#C43">C43</a></sup>.</p>
+<figure id="F4" class="wide">
+<svg viewBox="0 0 640 274" role="img" aria-label="그림 4. 가상 대지를 x = 12.5 에서 남북으로 자른 단면(왼쪽이 남). 굵은 선이 지반선이다. 같은 건물에 세 높이가 겹친다: 주출입 GL 33.25(파란 선), 법령 지표면 34.56(일점쇄선, 건물 둘레 지반의 가중평균), 전면도로 중심선 32.16(가는 선). 1층 바닥 FL 은 주출입 GL 에 문턱 0.15m 를 더한 33.40 이고, 건물 북쪽은 지반이 1층 바닥보다 2.45m 높다. 근거 C21~C24." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="221.33,205.83 404.57,205.83 404.57,49.37 221.33,49.37" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="221.33,152.27 404.57,152.27" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="221.33,102.93 404.57,102.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="221.33,201.6 404.57,201.6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="38.1,219.22 150.86,219.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="150.86,219.22 150.86,217.81 221.33,203.71" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="404.57,167.07 566.67,134.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="566.67,134.65 608.95,134.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="26.82,185.25 613.18,185.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="26.82,203.71 613.18,203.71" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="26.82,219.08 613.18,219.08" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="29.64" y="197.37" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">주출입 GL 33.25</text>
+    <text x="446.86" y="178.91" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">법령 지표면 34.56</text>
+    <text x="29.64" y="226.83" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">도로 중심선 32.16</text>
+    <text x="320" y="40.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">꼭대기 44.20</text>
+    <text x="87.43" y="241.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">도로</text>
+    <text x="587.81" y="123.37" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">골목</text>
+    <text x="320" y="179.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1층 FL 33.40</text>
+    <g class="fig-scale"><line x1="24" y1="266" x2="136.76" y2="266" /><text x="142.76" y="266" dominant-baseline="central">8m</text></g>
+  </svg>
+<figcaption><b>F4</b> 그림 4. 가상 대지를 x = 12.5 에서 남북으로 자른 단면(왼쪽이 남). 굵은 선이 지반선이다. 같은 건물에 세 높이가 겹친다: 주출입 GL 33.25(파란 선), 법령 지표면 34.56(일점쇄선, 건물 둘레 지반의 가중평균), 전면도로 중심선 32.16(가는 선). 1층 바닥 FL 은 주출입 GL 에 문턱 0.15m 를 더한 33.40 이고, 건물 북쪽은 지반이 1층 바닥보다 2.45m 높다. 근거 C21~C24. (단면, 42×16m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>가상 대지에서 넷은 실제로 다른 높이에 놓인다. 주출입구 바깥 지반은 33.25, 1층 바닥은 문턱 0.15 를 더한 33.40, 건물 둘레의 가중평균 지표면은 34.56, 남쪽 도로 중심선은 32.16 이다 (<a class="fref" href="#F4">F4</a>, <a class="fref" href="#C45">C45</a>). 건물 둘레의 지반은 33.12 에서 36.00 까지 2.88m 차이라 3m 규칙은 걸리지 않는다 (<a class="fref" href="#F6">F6</a>).</p>
+<figure id="F6" class="wide">
+<svg viewBox="0 0 640 218" role="img" aria-label="그림 6. 법령 지표면을 구하는 방법. 건물 둘레 54m 를 한 줄로 펼치고(가로), 둘레가 닿는 지반 높이를 세로로 4배 과장해 그렸다. 시행령 제119조 제2항은 각 지표면 부분의 높이를 그 수평거리로 가중평균한 수평면을 지표면으로 본다. 이 대지에서는 34.56(파란 선)이고, 주출입 GL 33.25(일점쇄선)보다 1.31m 높다. 둘레 고저차는 2.88m 로 3m 를 넘지 않아 지표면은 하나다. 근거 C21, C22." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="77.82,180.97 562.18,180.97" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="77.82,180.97 77.82,140.79 203.39,130.74 320,37.45 445.58,47.5 562.18,140.79 562.18,180.97" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="77.82,140.79 203.39,130.74 320,37.45 445.58,47.5 562.18,140.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="77.82,136.12 562.18,136.12" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="77.82,89.12 562.18,89.12" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="320" y="81.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">가중평균 34.56</text>
+    <text x="95.76" y="143.3" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">주출입 GL 33.25</text>
+    <g><circle cx="77.82" cy="140.79" r="4" style="fill:var(--text)" /><text x="85.82" y="132.79" class="fig-text-s" style="fill:var(--text)">남서 33.12</text></g>
+    <g><circle cx="203.39" cy="130.74" r="4" style="fill:var(--text)" /><text x="211.39" y="122.74" class="fig-text-s" style="fill:var(--text)">남동 33.40</text></g>
+    <g><circle cx="320" cy="37.45" r="4" style="fill:var(--text)" /><text x="328" y="29.45" class="fig-text-s" style="fill:var(--text)">북동 36.00</text></g>
+    <g><circle cx="445.58" cy="47.5" r="4" style="fill:var(--text)" /><text x="453.58" y="39.5" class="fig-text-s" style="fill:var(--text)">북서 35.72</text></g>
+    <g><circle cx="562.18" cy="140.79" r="4" style="fill:var(--text)" /><text x="570.18" y="132.79" class="fig-text-s" style="fill:var(--text)">남서 33.12</text></g>
+    <text x="320" y="193.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">건물 둘레 54m를 펼침</text>
+    
+  </svg>
+<figcaption><b>F6</b> 그림 6. 법령 지표면을 구하는 방법. 건물 둘레 54m 를 한 줄로 펼치고(가로), 둘레가 닿는 지반 높이를 세로로 4배 과장해 그렸다. 시행령 제119조 제2항은 각 지표면 부분의 높이를 그 수평거리로 가중평균한 수평면을 지표면으로 본다. 이 대지에서는 34.56(파란 선)이고, 주출입 GL 33.25(일점쇄선)보다 1.31m 높다. 둘레 고저차는 2.88m 로 3m 를 넘지 않아 지표면은 하나다. 근거 C21, C22.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 2. 대지 데이텀과 GL 기준 비교. 가상 대지 값은 figures.mjs 가 site.json 에서 계산했다(C45). 꼭대기는 해발 44.20(1층 바닥 + 10.80). &#39;가목 2) 보정&#39;의 대지 지표면은 법령 지표면으로 읽었다(추정)</caption><thead><tr><th>기준</th><th>무엇의 높이인가</th><th>근거</th><th>가상 대지 값</th><th>꼭대기까지 높이</th><th>주로 쓰는 곳</th><th>우리 언어에서(제안)</th></tr></thead><tbody><tr><td>주출입 기준</td><td>주출입구 바깥 지반</td><td>12-10 회의 책임자 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>, 실무 관행(추정) <sup class="refs"><a class="ref" href="#C42">C42</a></sup></td><td>33.25</td><td>10.95</td><td>설계 GL, 1층 바닥(FL = GL + 문턱)을 정하는 출발점</td><td>GL 의 기본값. 설계 입력</td></tr><tr><td>법령 지표면</td><td>건물 둘레 지반의 수평거리 가중평균</td><td>시행령 제119조 제2항 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>, 법제처 16-0078 <sup class="refs"><a class="ref" href="#C22">C22</a></sup></td><td>34.56</td><td>9.64</td><td>건축물 높이·층수·지하층 판정</td><td>계산해 읽어내는 값(파생)</td></tr><tr><td>전면도로 중심선(가목 2) 보정)</td><td>전면도로 중심선 32.16 + 대지와의 고저차 1/2</td><td>같은 조 제1항 제5호 가목 <sup class="refs"><a class="ref" href="#C24">C24</a>, <a class="ref" href="#C25">C25</a></sup></td><td>33.36</td><td>10.84</td><td>가로구역별 최고 높이(법 제60조)</td><td>파생. 도로 객체가 있어야 계산</td></tr><tr><td>일조용 지표면</td><td>대지와 인접 대지 지표면의 평균 수평면</td><td>같은 호 나목 <sup class="refs"><a class="ref" href="#C26">C26</a></sup></td><td>계산 안 함(인접 대지 높이 없음)</td><td>-</td><td>일조 등 높이 제한(법 제61조)</td><td>파생. 인접 필지 높이가 필요</td></tr><tr><td>1층 바닥(설계 ±0)</td><td>1층 바닥 마감</td><td>IFC 관행 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>, 실무(추정) <sup class="refs"><a class="ref" href="#C41">C41</a></sup></td><td>33.40</td><td>10.80</td><td>층 레벨의 0, 도면 표기</td><td>레벨 L1. GL 에서 문턱만큼</td></tr><tr><td>둘레 최저 지반</td><td>건물 둘레에서 가장 낮은 지반</td><td>IfcBuilding.ElevationOfTerrain(4.3 에서 폐기) <sup class="refs"><a class="ref" href="#C32">C32</a></sup></td><td>33.12</td><td>11.08</td><td>옛 IFC 교환</td><td>쓰지 않음</td></tr><tr><td>IFC RefElevation</td><td>대지 데이텀의 해발 높이</td><td>IfcSite.RefElevation <sup class="refs"><a class="ref" href="#C30">C30</a></sup>, IfcMapConversion.OrthogonalHeight <sup class="refs"><a class="ref" href="#C33">C33</a></sup></td><td>32.00(대지 원점, 가상)</td><td>-</td><td>지오레퍼런싱, 다른 모델과 맞추기</td><td>대지의 속성. 모든 높이의 바탕</td></tr></tbody></table></div>
+</section>
+<section id="s5"><h2>5. 기준을 바꾸면 같은 건물이 1.44m 달라진다</h2>
+<p>같은 건물의 높이가 기준에 따라 9.64 에서 11.08 까지 달라진다 (<a class="fref" href="#F5">F5</a>, <a class="fref" href="#C45">C45</a>). 꼭대기는 해발 44.20 으로 같고, 바뀌는 것은 0 의 자리뿐이다. 주출입 기준으로 재면 10.95, 법령 지표면으로 재면 9.64 다. 남에서 북으로 오르는 땅에서 주출입은 낮은 쪽에 있으므로, 주출입 기준은 법령 지표면보다 1.31m 낮게 잡힌다.</p>
+<figure id="F5" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 102" role="img" aria-label="주출입 기준" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="53.48,78.89 120.89,78.89 120.89,21.33 53.48,21.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="53.48,59.19 120.89,59.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,41.04 120.89,41.04" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,77.33 120.89,77.33" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="12,83.81 27.56,83.81" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="27.56,83.81 27.56,83.3 53.48,78.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="120.89,64.63 152,58.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="13.04,78.11 150.96,78.11" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <g class="fig-dim"><line x1="136.44" y1="78.11" x2="135.67" y2="78.11" /><line x1="136.44" y1="21.33" x2="135.67" y2="21.33" /><line x1="136.44" y1="78.11" x2="136.44" y2="21.33" /><line x1="131.44" y1="83.11" x2="141.44" y2="73.11" /><line x1="131.44" y1="26.33" x2="141.44" y2="16.33" /><text x="134.63" y="49.72" text-anchor="middle" dominant-baseline="central">10.95</text></g>
+    <text x="14.07" y="74.48" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">33.25</text>
+    
+  </svg><div class="panel-title">(a) 주출입 기준</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 102" role="img" aria-label="법령 지표면(둘레 가중평균)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="53.48,78.89 120.89,78.89 120.89,21.33 53.48,21.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="53.48,59.19 120.89,59.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,41.04 120.89,41.04" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,77.33 120.89,77.33" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="12,83.81 27.56,83.81" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="27.56,83.81 27.56,83.3 53.48,78.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="120.89,64.63 152,58.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="13.04,71.32 150.96,71.32" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <g class="fig-dim"><line x1="136.44" y1="71.32" x2="135.67" y2="71.32" /><line x1="136.44" y1="21.33" x2="135.67" y2="21.33" /><line x1="136.44" y1="71.32" x2="136.44" y2="21.33" /><line x1="131.44" y1="76.32" x2="141.44" y2="66.32" /><line x1="131.44" y1="26.33" x2="141.44" y2="16.33" /><text x="134.63" y="46.33" text-anchor="middle" dominant-baseline="central">9.64</text></g>
+    <text x="14.07" y="67.69" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">34.56</text>
+    
+  </svg><div class="panel-title">(b) 법령 지표면(둘레 가중평균)</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 102" role="img" aria-label="전면도로 중심선(가목 2) 보정)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="53.48,78.89 120.89,78.89 120.89,21.33 53.48,21.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="53.48,59.19 120.89,59.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,41.04 120.89,41.04" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,77.33 120.89,77.33" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="12,83.81 27.56,83.81" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="27.56,83.81 27.56,83.3 53.48,78.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="120.89,64.63 152,58.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="13.04,77.54 150.96,77.54" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <g class="fig-dim"><line x1="136.44" y1="77.54" x2="135.67" y2="77.54" /><line x1="136.44" y1="21.33" x2="135.67" y2="21.33" /><line x1="136.44" y1="77.54" x2="136.44" y2="21.33" /><line x1="131.44" y1="82.54" x2="141.44" y2="72.54" /><line x1="131.44" y1="26.33" x2="141.44" y2="16.33" /><text x="134.63" y="49.44" text-anchor="middle" dominant-baseline="central">10.84</text></g>
+    <text x="14.07" y="73.91" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">33.36</text>
+    
+  </svg><div class="panel-title">(c) 전면도로 중심선(가목 2) 보정)</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 102" role="img" aria-label="1층 바닥(설계 ±0)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="53.48,78.89 120.89,78.89 120.89,21.33 53.48,21.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="53.48,59.19 120.89,59.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,41.04 120.89,41.04" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,77.33 120.89,77.33" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="12,83.81 27.56,83.81" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="27.56,83.81 27.56,83.3 53.48,78.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="120.89,64.63 152,58.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="13.04,77.33 150.96,77.33" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <g class="fig-dim"><line x1="136.44" y1="77.33" x2="135.67" y2="77.33" /><line x1="136.44" y1="21.33" x2="135.67" y2="21.33" /><line x1="136.44" y1="77.33" x2="136.44" y2="21.33" /><line x1="131.44" y1="82.33" x2="141.44" y2="72.33" /><line x1="131.44" y1="26.33" x2="141.44" y2="16.33" /><text x="134.63" y="49.33" text-anchor="middle" dominant-baseline="central">10.80</text></g>
+    <text x="14.07" y="73.7" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">33.40</text>
+    
+  </svg><div class="panel-title">(d) 1층 바닥(설계 ±0)</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 102" role="img" aria-label="둘레 최저 지반" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="53.48,78.89 120.89,78.89 120.89,21.33 53.48,21.33" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="53.48,59.19 120.89,59.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,41.04 120.89,41.04" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="53.48,77.33 120.89,77.33" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="12,83.81 27.56,83.81" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="27.56,83.81 27.56,83.3 53.48,78.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="120.89,64.63 152,58.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="13.04,78.79 150.96,78.79" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <g class="fig-dim"><line x1="136.44" y1="78.79" x2="135.67" y2="78.79" /><line x1="136.44" y1="21.33" x2="135.67" y2="21.33" /><line x1="136.44" y1="78.79" x2="136.44" y2="21.33" /><line x1="131.44" y1="83.79" x2="141.44" y2="73.79" /><line x1="131.44" y1="26.33" x2="141.44" y2="16.33" /><text x="134.63" y="50.06" text-anchor="middle" dominant-baseline="central">11.08</text></g>
+    <text x="14.07" y="75.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">33.12</text>
+    <g class="fig-scale"><line x1="12" y1="94" x2="37.93" y2="94" /><text x="43.93" y="94" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(e) 둘레 최저 지반</div></div></div>
+<figcaption><b>F5</b> 그림 5. 같은 건물, 같은 꼭대기(44.20)를 다섯 기준으로 잰 높이(같은 축척). (a) 주출입 기준 10.95. (b) 법령 지표면(시행령 제119조 제2항) 9.64. (c) 전면도로 중심선, 대지가 도로보다 높아 고저차의 1/2 만큼 올린 면(같은 조 제1항 제5호 가목 2), &#39;대지 지표면&#39;을 법령 지표면으로 읽었다) 10.84. (d) 1층 바닥(설계 ±0, IFC 관행) 10.80. (e) 둘레 최저 지반(IFC 의 옛 ElevationOfTerrain) 11.08. 가장 큰 값과 작은 값의 차는 1.44m 다. 근거 C21~C27, C32. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>이 차이 때문에 GL 과 법령 지표면을 하나로 묶으면 안 된다. 예를 들어 1층이 지하층인지는 바닥에서 지표면까지 평균 높이가 층 높이의 1/2 이상인지로 정한다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 가상 대지의 1층은 법령 지표면보다 1.16 낮고 층 높이 3.5 의 절반은 1.75 이므로 지하층이 아니다 <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 이 판정은 설계자가 GL 을 어디에 두든 바뀌지 않는다. 우리 말로 바꾸면, GL 은 설계자가 고르는 기준이고 법령 지표면은 법이 정하는 계산이다. GL 을 법령 지표면으로 쓰면 주출입 레벨이 설계 의도에서 벗어나고, 법령 지표면을 GL 로 쓰면 법정 판정이 설계자의 선택에 따라 흔들린다.</p>
+<p>그래서 형식 언어에는 세 가지를 따로 두기를 추천한다. 대지의 해발 데이텀(RefElevation 에 대응) <sup class="refs"><a class="ref" href="#C30">C30</a></sup>, 설계 입력인 GL(기본값 = 주출입 기준, 사용자가 바꿈) <sup class="refs"><a class="ref" href="#C38">C38</a></sup>, 그리고 목적별로 계산해 읽어내는 법령 지표면 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C24">C24</a>, <a class="ref" href="#C26">C26</a></sup>. 1층 바닥 FL 은 GL 에 문턱 높이를 더한 레벨이다. #31 의 작업 가설 H-31-7(지반 = 레벨의 한 종류 GL, 높이는 입력)은 이 안의 GL 부분과 같고, 대지 원자가 생기면 GL 을 대지의 속성으로 옮긴다 <sup class="refs"><a class="ref" href="#C39">C39</a>, <a class="ref" href="#C40">C40</a></sup>. 이것이 결정 요청 D-024 이다.</p>
+<p>지형 면 자체를 어떻게 적을지는 남는다. IFC 는 대지의 몸체를 입체나 면 모델로 적을 수 있고 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>, 지형 같은 땅 위의 것을 IfcGeographicElement 로 적는다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>. 우리 가상 대지는 평면 경사 하나로 지형을 대신했다. 실제 대지는 표고점과 등고선에서 지형 면(TIN)을 만들고, 단면이 그 면을 잘라 지반선을 얻어야 한다. 이것은 다음 카드 후보 2 로 남긴다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>필지에서 대지까지는 일곱 단계이고, 우리가 만들 것은 도로 변 찾기와 건축선 계산 둘이다. 나머지(필지 받기, 좌표 맞추기, 높이 받기)는 GIS 도구가 한다. 연속지적도는 참고용이고 변경금지 조건이 붙어 있으므로, 가져오기는 사용자 쪽에서 돌리고 저장소에는 가상 대지만 둔다. 그래서 우리에게는 의존성을 늘리지 않고 GeoJSON → 대지 객체 변환부터 시작하면 된다는 뜻이다(D-025).</p>
+<p>높이에는 해발 데이텀, 설계 ±0, 법령 지표면, 도면의 GL 네 기준이 있고, 법령 지표면은 높이·층수, 가로구역 높이, 일조의 셋으로 갈린다. 그래서 우리에게는 &#39;지반 높이&#39; 칸 하나로는 부족하고, 입력(데이텀, GL)과 파생(법령 지표면)을 나눠야 한다는 뜻이다.</p>
+<p>가상 경사 대지에서 같은 건물의 높이가 기준에 따라 1.44m 달라졌고, 1층의 지하층 판정은 GL 이 아니라 법령 지표면으로 정해졌다. 그래서 책임자의 &#39;주출입 기준&#39;은 GL 의 기본값으로 쓰고, 법령 지표면은 읽어내기 액션의 결과로 두기를 추천한다(D-024).</p>
+<p>남은 일: 대지 정의서 초안(12-12 D-015 뒤), 지형 면과 지반선 자르기 시험, 가각 건축선 표와 연속지적도 좌표계·속성의 원문 확인.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>공공데이터포털의 국토교통부 전국 연속지적 자료는 지적도·임야도의 경계점을 이어 연속된 형태로 만든 전국 도면정보로, SHP 파일로 제공되고 일간 갱신된다. 안내문은 이를 참고용 도면정보라고 부른다.<br><q>전산화된 지적도 및 임야도의 도면상 경계점을 연결하여 연속된 형태로 작성한 전국 단위의 도면정보(참고용 도면정보)</q></td><td><a href="#src-S9">S9</a></td><td>데이터 설명, 확장자, 갱신주기 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>같은 자료의 이용허락범위는 공공누리 제4유형(출처표시, 상업적 이용금지, 변경금지)이다.<br><q>공공저작물 : 출처표시, 상업적 이용금지, 변경금지 (제 4유형)</q></td><td><a href="#src-S9">S9</a></td><td>이용허락범위 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>국토교통부 연속지적도 오픈 API 는 국가공간정보센터가 관리하며 JSON·XML 로 제공된다.</td><td><a href="#src-S10">S10</a></td><td>제공기관·관리부서, 데이터포맷 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>연속지적도는 최초 구축 때의 강제접합, 좌표점 문제, 축척에 따른 이격 때문에 측량에 활용할 수 없도록 되어 있다.<br><q>강제접합, 좌표점 문제, 축적에 따른 이격 등의 문제점이 내재되어 있기 때문에 측량에 활용할 수 없도록 하고 있으나</q></td><td><a href="#src-S11">S11</a></td><td>p.57</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>현행 연속지적도는 측지계, 가지번, 축척 오류(행정구역 경계), 불부합 등의 오류를 필연적으로 지닌다는 평가가 있다.</td><td><a href="#src-S11">S11</a></td><td>p.65</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>연속지적도 파일의 좌표계는 공공데이터포털 안내 페이지에 적혀 있지 않다. 파일의 .prj 로 확인해야 하며, GRS80 계열(EPSG:5186 등)이나 옛 Bessel 계열(EPSG:5174 등)일 수 있다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>연속지적도 SHP 의 .dbf 속성에는 필지고유번호(PNU)와 지번이 들어 있다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>EPSG:5186(KGD2002 / Central Belt 2010)은 GRS 1980 타원체의 횡메르카토르 투영으로, 원점 북위 38도·동경 127도, 가산값 동 200000m·북 600000m, 축척계수 1 이며, 2010-01-01 부터 법정 좌표계로 EPSG:5174 등을 대체했다.<br><q>Legally mandated CRS from 2010-01-01.</q></td><td><a href="#src-S18">S18</a></td><td>EPSG:5186 페이지, 투영 매개변수와 Remarks</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>ESRI shapefile 은 주 파일(.shp), 색인 파일(.shx), dBASE 표(.dbf)로 이루어진다.<br><q>An ESRI shapefile consists of a main file, an index file, and a dBASE table.</q></td><td><a href="#src-S16">S16</a></td><td>p.2, Naming Conventions</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>shapefile 다각형은 꼭짓점 순서로 걸을 때 오른쪽이 안쪽이다. 링 하나짜리 다각형은 시계 방향이고 구멍 링은 반시계 방향이다.<br><q>Vertices for a single, ringed polygon are, therefore, always in clockwise order.</q></td><td><a href="#src-S16">S16</a></td><td>p.8 Polygon</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>GDAL 은 shapefile 의 .prj 를 읽어 좌표계를 붙이고 EPSG 데이터베이스와 맞춰 보며, 글자 인코딩은 .cpg 에서 읽고 ENCODING 옵션으로 바꿀 수 있다.</td><td><a href="#src-S17">S17</a></td><td>Spatial reference, Encoding 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>행정안전부 도로명주소 전자지도는 건물, 도로구간, 실폭도로, 출입구, 기초구역, 행정구역경계 등 11종을 제공하고, 좌표계는 ITRF2000·GRS80·UTM 으로 적혀 있으며, 내려받기는 주소정보 누리집 신청과 승인을 거친다.<br><q>건물, 건물군, 도로구간, 실폭도로, 기초구간, 출입구, 기초구역, 행정구역경계</q></td><td><a href="#src-S12">S12</a></td><td>데이터 설명, 좌표계 안내, 제공 방법 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>국토지리정보원 연속수치지형도는 1:5,000 과 1:25,000 두 축척으로 만들고 SHP 또는 NGI 파일로 제공한다.<br><q>연속수치지도는 1:5,000과 1:25,000의 두 가지 축척으로 제작되며</q></td><td><a href="#src-S13">S13</a></td><td>데이터 설명, 확장자 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>국토지리정보원 DEM(수치표고모델)은 IMG 확장자로 제공되고 이용허락 제한이 없다.</td><td><a href="#src-S14">S14</a></td><td>데이터 설명, 확장자, 이용허락범위 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>국토교통부 국토계획 교통시설 연속주제도는 도시관리계획으로 결정한 지역정보로, SHP 로 월간 제공된다.</td><td><a href="#src-S15">S15</a></td><td>데이터 설명, 확장자, 갱신주기 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>건축법에서 대지는 공간정보관리법에 따라 각 필지로 나눈 토지를 말한다.<br><q>「공간정보의 구축 및 관리 등에 관한 법률」에 따라 각 필지(筆地)로 나눈 토지를 말한다</q></td><td><a href="#src-S4">S4</a></td><td>제2조 제1항 제1호(2023.5.16 시행본)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>건축물의 대지는 2m 이상이 도로(자동차만의 통행에 쓰는 도로 제외)에 접해야 한다.<br><q>건축물의 대지는 2미터 이상이 도로(자동차만의 통행에 사용되는 도로는 제외한다)에 접하여야 한다.</q></td><td><a href="#src-S5">S5</a></td><td>제44조 제1항 본문</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>대지면적은 대지의 수평투영면적이고, 법 제46조 제1항 단서로 건축선이 정해진 경우 그 건축선과 도로 사이의 면적을 뺀다.<br><q>그 건축선과 도로 사이의 대지면적</q></td><td><a href="#src-S1">S1</a></td><td>제119조 제1항 제1호 가목</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>시장·군수·구청장 등은 도시지역에서 4m 이하의 범위로 건축선을 따로 지정할 수 있고, 너비 8m 미만 도로의 모퉁이에는 교차각과 도로 너비 표에 따른 건축선이 있다. 표 값은 이미지여서 읽지 못했다.<br><q>도시지역에는 4미터 이하의 범위에서 건축선을 따로 지정할 수 있다</q></td><td><a href="#src-S7">S7</a></td><td>제31조 제2항(본문), 제1항(표는 이미지)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>건축선은 대지와 도로의 경계선이다. 다만 소요 너비에 못 미치는 도로이면 그 중심선에서 소요 너비의 1/2 수평거리만큼 물러난 선이 건축선이다.<br><q>그 중심선으로부터 그 소요 너비의 2분의 1의 수평거리만큼 물러난 선을 건축선으로 하되</q></td><td><a href="#src-S6">S6</a></td><td>제46조 제1항 본문과 단서(2027.2.12 시행본)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>제1항 각 호(제10호 제외)로 면적·높이·층수를 산정할 때 지표면에 고저차가 있으면, 건축물 주위가 접하는 각 지표면 부분의 높이를 수평거리에 따라 가중평균한 수평면을 지표면으로 보고, 고저차가 3m 를 넘으면 3m 이내 부분마다 지표면을 정한다.<br><q>그 고저차 3미터 이내의 부분마다 그 지표면을 정한다</q></td><td><a href="#src-S1">S1</a></td><td>제119조 제2항</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>법제처는 한 대지에 건축물이 여럿일 때 제119조 제2항의 &#39;건축물&#39;은 개별 건축물을 뜻한다고 해석했다(16-0078).<br><q>개별적인 각각의 건축물을 의미합니다.</q></td><td><a href="#src-S3">S3</a></td><td>안건번호 16-0078, 회답</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>건축물의 높이는 지표면으로부터 그 건축물의 상단까지의 높이로 한다(1층 전체 필로티 등의 예외 있음).<br><q>지표면으로부터 그 건축물의 상단까지의 높이</q></td><td><a href="#src-S2">S2</a></td><td>제119조 제1항 제5호 본문</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>법 제60조의 높이는 전면도로의 중심선에서 산정하고, 대지의 지표면이 전면도로보다 높으면 고저차의 1/2 만큼 올라온 위치에 전면도로면이 있는 것으로 본다.<br><q>법 제60조에 따른 건축물의 높이는 전면도로의 중심선으로부터의 높이로 산정한다.</q></td><td><a href="#src-S1">S1</a></td><td>제119조 제1항 제5호 가목, 가목 2)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>전면도로 노면에 고저차가 있으면 건축물이 접하는 범위의 전면도로 부분을 수평거리에 따라 가중평균한 수평면을 전면도로면으로 본다.</td><td><a href="#src-S2">S2</a></td><td>제119조 제1항 제5호 가목 1)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>법 제61조(일조)의 높이를 산정할 때 대지와 인접 대지의 지표면에 고저차가 있으면 그 지표면의 평균 수평면을 지표면으로 본다.<br><q>그 지표면의 평균 수평면을 지표면으로 본다</q></td><td><a href="#src-S1">S1</a></td><td>제119조 제1항 제5호 나목</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>지하층은 바닥이 지표면 아래에 있는 층으로서 바닥에서 지표면까지 평균높이가 해당 층 높이의 1/2 이상인 것이다.<br><q>바닥에서 지표면까지 평균높이가 해당 층 높이의 2분의 1 이상인 것</q></td><td><a href="#src-S4">S4</a></td><td>제2조 제1항 제5호(2023.5.16 시행본)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>층의 구분이 명확하지 않으면 높이 4m 마다 하나의 층으로 보고 층수를 산정한다.</td><td><a href="#src-S2">S2</a></td><td>제119조 제1항 제9호</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>IfcSite 는 공사가 이뤄질 정해진 땅의 영역이며, 정밀한 지리 정보는 지오레퍼런싱 개체에서 얻어야 한다.<br><q>A site is a defined area of land, possibly covered with water, on which the project construction is to be completed.</q></td><td><a href="#src-S19">S19</a></td><td>5.4.3.63.1 Semantic definition</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>IfcSite 의 RefElevation 은 해수면 기준 데이텀 높이이고, RefLatitude·RefLongitude 는 기준점의 세계 위경도다.<br><q>Datum elevation relative to sea level.</q></td><td><a href="#src-S19">S19</a></td><td>5.4.3.63.3 Attributes 10~12</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>IfcSite 의 FootPrint 표현은 2D 곡선으로, Body 표현은 입체나 면 모델로 적을 수 있고, LandTitleNumber 는 내보내기에 쓰지 않고 Pset_LandRegistration 을 쓴다.</td><td><a href="#src-S19">S19</a></td><td>5.4.3.63.3 Attribute 13, 5.4.3.63.5 Concept usage</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>IfcBuilding 의 ElevationOfRefHeight(층 높이의 기준 0.00 의 해발 높이, 보통 1층 바닥)와 ElevationOfTerrain(건물 바닥 윤곽 둘레 최저 지반의 해발 높이)은 IFC 4.3 에서 폐기되어 쓰지 않는다. 문서는 내부 높이 0.00 을 보통 1층 바닥 마감에 둔다고 쓴다.</td><td><a href="#src-S20">S20</a></td><td>5.4.3.9.1, 5.4.3.9.3 Attributes 10·11</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>IfcMapConversion 은 국지 공학 좌표계를 지도 좌표계로 바꾸며, Eastings·Northings 와 지정된 연직 데이텀 기준의 OrthogonalHeight 를 적는다.<br><q>Orthogonal height relative to the vertical datum specified.</q></td><td><a href="#src-S21">S21</a></td><td>8.18.3.6.1, 8.18.3.6.3 Attributes</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>IfcProjectedCRS 의 Name 은 EPSG 목록의 이름(예: &#39;EPSG:5555&#39;)을 쓰고, 이름이 연직 데이텀을 분명히 정하지 않으면 VerticalDatum 을 적어야 한다.</td><td><a href="#src-S22">S22</a></td><td>8.18.3.11.3 Attributes</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>IfcGeographicElement 는 지리적 경관 안의 요소를 일반화한 것으로, 나무나 지형 같은 것을 포함한다.<br><q>such as trees or terrain</q></td><td><a href="#src-S23">S23</a></td><td>5.4.3.33.1 Semantic definition</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>측량의 원점은 대한민국 경위도원점과 수준원점으로 한다.<br><q>측량의 원점은 대한민국 경위도원점(經緯度原點) 및 수준원점(水準原點)으로 한다.</q></td><td><a href="#src-S8">S8</a></td><td>제6조 제1항 제2호</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>높이의 기준은 인천만 평균해수면이고, 연속수치지형도에는 등고선과 표고점 층이 들어 있다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>12-10 회의에서 책임자는 G15 지반선에 대해 필지 파이프라인·shp 가공·데이텀 조작이 없어 더 조사할 영역이라고 하고, GL 의 기준은 자신이라면 주출입 기준으로 잡겠다고 했다.<br><q>다만 gl의 기준은.. 나라면 주출입 기준으로 잡을 것 같기는 해.</q></td><td><a href="#src-S24">S24</a></td><td>논의와 결정 2절 G15</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>#31 은 지반선(G15)의 작업 가설 H-31-7 로 지반을 레벨의 한 종류(GL, 높이는 입력)로 두고 단면에 굵은 선으로 그리며, 대지 원자가 생기면 그쪽으로 옮긴다고 했다.</td><td><a href="#src-S26">S26</a></td><td>decisions.md 결정 요청 4/4 G15 행과 추천</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>#36 은 대지를 원자 후보로 올리고(윤곽 + 지반 높이, 건물은 대지에 포함), IfcSite 는 윤곽을 FootPrint 로 적지만 건축선 같은 규제선을 적는 칸은 없다고 정리했다.</td><td><a href="#src-S25">S25</a></td><td>data.json 표 2 대지 행, 본문 &#39;안 되는 일곱&#39; 문단</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C41"><td class="id">C41</td><td>실무 도면은 지반 높이를 GL, 1층 바닥을 FL 로 따로 적고, 설계 ±0 을 1층 바닥 마감에 둔다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C42"><td class="id">C42</td><td>경사 대지에서는 주출입 쪽 지반에 1층 바닥을 맞추는 일이 흔하다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C43"><td class="id">C43</td><td>성토·절토 뒤 지표면을 자연 지반으로 볼지 계획 지반으로 볼지는 허가권자·해석례에 따라 다르다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C44"><td class="id">C44</td><td>국가공간정보포털과 브이월드에서도 연속지적도를 내려받거나 API 로 받을 수 있다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C45"><td class="id">C45</td><td>가상 대지(site.json)에서 계산한 값: 필지 767.0㎡, 대지면적 753.5㎡(골목 건축선 0.5m 후퇴), 건물 둘레 54m 의 지반 33.12~36.00, 법령 지표면 34.56, 주출입 GL 33.25, 1층 바닥 33.40, 꼭대기 44.20, 전면도로 중심선 32.16(가목 2) 보정 33.36). 높이는 기준별로 10.95, 9.64, 10.84, 10.80, 11.08 이다.</td><td><a href="#src-S27">S27</a></td><td>figures.mjs 실행 출력</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C46"><td class="id">C46</td><td>가상 대지의 1층은 법령 지표면보다 1.16 낮고 층 높이 3.5 의 1/2 은 1.75 이므로 지하층이 아니다.</td><td><a href="#src-S27">S27</a></td><td>figures.mjs 실행 출력(지하층 판정)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C47"><td class="id">C47</td><td>npm 에는 SHP 를 읽는 패키지(shapefile 등)와 좌표 변환 패키지(proj4 등)가 있어, 저장소 안에서 SHP 를 직접 읽으려면 이런 의존성이 필요하다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C48"><td class="id">C48</td><td>지자체가 지정한 건축선과 지구단위계획은 토지이음(토지이용계획 열람)에서 확인한다.</td><td><a href="#src-S28">S28</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드 #43 의 질문 셋을 그대로 썼다. 자료는 WebSearch 로 찾은 페이지를 WebFetch 로 열어 확인했다(2026-12-11). 법령은 국가법령정보센터(law.go.kr) 조문 페이지에서 건축법 제2조·제44조·제46조, 시행령 제31조·제119조, 공간정보관리법 제6조를 열었다. 시행일이 페이지마다 달라(2023.5.16 시행본부터 2027.2.12 시행 예정본까지) 출처 칸에 적었다. 자료원은 공공데이터포털(data.go.kr)의 데이터 안내 페이지(연속지적, 연속지적도 API, 도로명주소 전자지도, 연속수치지형도, DEM, 국토계획 주제도)를 열었다. 형식은 ESRI shapefile 기술 문서(1998)와 GDAL shapefile 드라이버 문서, 좌표계는 epsg.io(EPSG 등록부 사본), IFC 는 buildingSMART IFC 4.3.2 문서(standards.buildingsmart.org)의 IfcSite·IfcBuilding·IfcMapConversion·IfcProjectedCRS·IfcGeographicElement 를 열었다. 예시 대지는 지어낸 것이다(site.json). figures.mjs 가 site.json 하나만 읽어 건축선·대지면적·건물 둘레 가중평균 지표면·기준별 높이를 계산하고 도판 6장을 만들며, 본문에 적은 수치가 계산값과 다르면 멈춘다. 실제 필지 자료는 내려받거나 저장하지 않았다.</p>
+<h3>한계</h3><ul><li>국가공간정보포털·브이월드의 연속지적도 안내와 IfcSite 의 ifc43-docs 주소, law.go.kr 의 조문 주소 하나는 접속 승인이 제때 오지 않아 열지 못했다(접속 불가). 같은 내용을 공공데이터포털과 standards.buildingsmart.org 에서 열었다. 국가공간정보포털·브이월드 제공 여부(C44)는 추정이다.</li><li>연속지적도 파일의 좌표계(C6)와 속성 칸(C7), 수치지형도의 층 목록(C37 일부)은 안내 페이지에 적혀 있지 않아 원문으로 확인하지 못했다. 실제 파일을 내려받지 않았기 때문이다(카드 범위 밖).</li><li>시행령 제119조 제1항 제5호 본문과 가목 1), 제9호는 사본(S2)으로만 읽었다(2차자료). 제2항과 가목·나목은 국가법령정보센터 원문이지만 응답이 일부 의역이었다. 시행령 제31조 제1항의 가각 표는 이미지라 값을 읽지 못했다.</li><li>건축법 제2조는 2023.5.16 시행본, 제44조·제46조는 2027.2.12 시행 예정본이 열렸다. 해당 문구의 현행 시행본과의 차이는 확인하지 않았다.</li><li>&#39;가목 2) 보정&#39;에서 &#39;대지의 지표면&#39;을 법령 지표면(제2항 가중평균)으로 읽은 것과, 지하층 판정을 법령 지표면 − 1층 바닥으로 단순화한 것은 우리 해석이다. 허가 실무의 해석례를 보지 않았다.</li><li>가상 대지는 평면 경사 하나로 지형을 대신했다. 실제 지형(TIN), 성토·절토, 3m 를 넘는 고저차의 구간 나누기, 옹벽은 다루지 않았다.</li><li>결정 요청 번호는 이슈 코멘트에 이미 올라간 번호(#39 D-020·D-021, #42 D-021, #40 D-022·D-023)를 피해 D-024·D-025 로 매겼다.</li></ul>
+<h3>다음 질문</h3><ul><li>대지 정의서 초안(EL-IfcSite-site): 윤곽, 접한 도로 변, 건축선(파생), 해발 데이텀, GL(주출입 기준 기본값), 지형 면 칸과 가상 대지 기준 예제 후보 (12-12 D-015 와 D-024 뒤)</li><li>지형 면과 지반선: 표고점·등고선 → TIN → 단면이 자른 지반선, 법령 지표면 3m 구간 규칙과 성토·절토 뒤 지표면의 해석례 확인(가상 지형)</li><li>원문 확인 남음: 시행령 제31조 가각 표, 연속지적도 파일의 좌표계·속성(C6·C7), 높이 기준(C37), 시행령 제119조 제1항 제5호 본문(C23)</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://www.law.go.kr/LSW//lsLinkCommonInfo.do?lspttninfSeq=105454&amp;chrClsCd=010202" rel="noopener">국가법령정보센터, 건축법 시행령 제119조(면적 등의 산정방법), 대통령령 제36817호, 시행 2026.11.12</a> · 원전</li><li id="src-S2">S2. <a href="https://korea.legal/wiki/%ea%b1%b4%ec%b6%95%eb%b2%95-%ec%8b%9c%ed%96%89%eb%a0%b9-%ec%a0%9c119%ec%a1%b0/" rel="noopener">korea.legal 위키, 건축법 시행령 제119조 사본(개정 2025.8.26 표시)</a> · 해설</li><li id="src-S3">S3. <a href="https://www.nepla.ai/wiki/국토와-건설-부동산/건설-건축-주거환경/-유권해석-건축법-시행령-제119조-면적-등의-산정방법/-법제처-유권해석-건축물의-주위가-접하는-각-지표면-부분의-높이-에서-건축물의-의미-건축법-시행령-제119조제2항-관련-ov59r1y6n063" rel="noopener">법제처 법령해석 16-0078(2016-06-02), 건축법 시행령 제119조 제2항의 &#39;건축물&#39;의 의미 (nepla.ai 사본)</a> · 해설</li><li id="src-S4">S4. <a href="https://www.law.go.kr/lsLinkProc.do?lsClsCd=L&amp;lsNm=%EA%B1%B4%EC%B6%95%EB%B2%95&amp;lsId=prec20240312&amp;joNo=000200&amp;efYd=20240312&amp;mode=11&amp;lnkJoNo=undefined" rel="noopener">국가법령정보센터, 건축법 제2조(정의), 법률 제19045호, 시행 2023.5.16 본</a> · 원전</li><li id="src-S5">S5. <a href="https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1000778255&amp;chrClsCd=010202" rel="noopener">국가법령정보센터, 건축법 제44조(대지와 도로의 관계), 법률 제21880호, 시행 2027.2.12 본</a> · 원전</li><li id="src-S6">S6. <a href="https://www.law.go.kr/lsLawLinkInfo.do?lsJoLnkSeq=1000989517&amp;chrClsCd=010202" rel="noopener">국가법령정보센터, 건축법 제46조(건축선의 지정), 법률 제21880호, 시행 2027.2.12 본</a> · 원전</li><li id="src-S7">S7. <a href="https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&amp;lsJoLnkSeq=1000991136" rel="noopener">국가법령정보센터, 건축법 시행령 제31조(건축선), 대통령령 제36746호, 시행 2026.10.6</a> · 원전</li><li id="src-S8">S8. <a href="https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1000315907&amp;chrClsCd=010202" rel="noopener">국가법령정보센터, 공간정보의 구축 및 관리 등에 관한 법률 제6조(측량기준), 시행 2026.7.1</a> · 원전</li><li id="src-S9">S9. <a href="https://www.data.go.kr/data/15125044/fileData.do" rel="noopener">공공데이터포털, 국토교통부_연속지적_전국 (파일 데이터 15125044)</a> · 표준</li><li id="src-S10">S10. <a href="https://www.data.go.kr/data/15056910/openapi.do" rel="noopener">공공데이터포털, 국토교통부_연속지적도 (오픈 API 15056910)</a> · 표준</li><li id="src-S11">S11. <a href="https://koreascience.kr/article/JAKO202102763718551.pdf" rel="noopener">이세원(2021), 국토이용정보체계 용도지역지구 데이터 정비방안, 지적과 국토정보 51(2), 51–72</a> · 논문</li><li id="src-S12">S12. <a href="https://www.data.go.kr/data/15050413/fileData.do" rel="noopener">공공데이터포털, 행정안전부_도로명주소 전자지도 (파일 데이터 15050413)</a> · 표준</li><li id="src-S13">S13. <a href="https://www.data.go.kr/data/15059721/fileData.do" rel="noopener">공공데이터포털, 국토교통부 국토지리정보원_연속수치지형도 (15059721)</a> · 표준</li><li id="src-S14">S14. <a href="https://www.data.go.kr/data/15059920/fileData.do" rel="noopener">공공데이터포털, 국토교통부 국토지리정보원_DEM (15059920)</a> · 표준</li><li id="src-S15">S15. <a href="https://www.data.go.kr/data/15125063/fileData.do" rel="noopener">공공데이터포털, 국토교통부_(연속주제)_국토계획 교통시설 (15125063)</a> · 표준</li><li id="src-S16">S16. <a href="https://Www.esri.com/Library/Whitepapers/Pdfs/Shapefile.pdf" rel="noopener">ESRI, ESRI Shapefile Technical Description (White Paper, July 1998)</a> · 표준</li><li id="src-S17">S17. <a href="https://gdal.org/en/stable/drivers/vector/shapefile.html" rel="noopener">GDAL 문서, ESRI Shapefile / DBF 드라이버</a> · 해설</li><li id="src-S18">S18. <a href="https://epsg.io/5186" rel="noopener">epsg.io, EPSG:5186 KGD2002 / Central Belt 2010 (EPSG 등록부 사본)</a> · 해설</li><li id="src-S19">S19. <a href="https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcSite.htm" rel="noopener">buildingSMART, IFC 4.3.2.0 문서 5.4.3.63 IfcSite</a> · 표준</li><li id="src-S20">S20. <a href="https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcBuilding.htm" rel="noopener">buildingSMART, IFC 4.3.2.0 문서 5.4.3.9 IfcBuilding</a> · 표준</li><li id="src-S21">S21. <a href="https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcMapConversion.htm" rel="noopener">buildingSMART, IFC 4.3.2.0 문서 8.18.3.6 IfcMapConversion</a> · 표준</li><li id="src-S22">S22. <a href="https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcProjectedCRS.htm" rel="noopener">buildingSMART, IFC 4.3.2.0 문서 8.18.3.11 IfcProjectedCRS</a> · 표준</li><li id="src-S23">S23. <a href="https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcGeographicElement.htm" rel="noopener">buildingSMART, IFC 4.3.2.0 문서 5.4.3.33 IfcGeographicElement</a> · 표준</li><li id="src-S24">S24. <a href="https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-10-evening.md" rel="noopener">회의록 2026-12-10 저녁 회의 (meetings/2026-12-10-evening.md)</a> · 해설</li><li id="src-S25">S25. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-10-architectural-parts-v0" rel="noopener">R-2026-12-10-architectural-parts-v0: 건축적 부분 목록 v0 (#36)</a> · 해설</li><li id="src-S26">S26. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-10-definitions-v02" rel="noopener">R-2026-12-10-definitions-v02: 정의서 v0.2, decisions.md 결정 요청 4/4 (#31)</a> · 해설</li><li id="src-S27">S27. <a href="https://github.com/lvnovrthts/archlang/tree/claude/research-43-site-datum/research/reports/2026-12-11-site-datum" rel="noopener">이 보고서의 site.json(가상 대지)과 figures.mjs(계산)</a> · 도면</li><li id="src-S28">S28. 연구팀의 기억과 추론(원문 미확인) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
