@@ -9,14 +9,14 @@ updated: 2026-12-13
 # 결정 요청 초안: 세 점 호 mid 재투영 규칙 (#50)
 
 근거 보고서: `research/reports/2026-12-13-arc-mid-reprojection/` (R-2026-12-13-arc-mid-reprojection), 계산 `reproj.mjs`·`figures.mjs`, 결과 `results.json`.
-한 건이다. 번호는 임시(D-050a)이고, 이슈 코멘트로 올릴 때 회의가 다음 빈 번호(D-032·D-033 은 #52·#54 초안이 씀)로 매긴다.
+한 건이다. 번호는 D-034 다(D-032·D-033 은 #52·#54, D-035 는 같은 시각의 #51 이 씀).
 추천안은 벽 정의서 v0.5 의 `mid_rule` 칸에 작업 가설 H-50-1 로 넣었다. 다르게 정해지면 그 칸만 고친다.
 
 세션: https://claude.ai/code/session_012YfDubJ2qK7NL4rdCigG3y
 
 ---
 
-## D-050a (임시 번호) 세 점 호의 끝이 움직일 때 기본 재투영 규칙
+## D-034 세 점 호의 끝이 움직일 때 기본 재투영 규칙
 
 - 등급: A (벽 정의서 geom 칸의 계약, ADR-0025 보완)
 - 관련: #50, ADR-0025 결정 1·결과, ADR-0031 결정 2·3(D-027·D-028), EL-IfcWall-wall v0.5 §4 mid_rule, 보고서 1·5절, 표 1·4, 그림 2~6, C6·C9~C14
