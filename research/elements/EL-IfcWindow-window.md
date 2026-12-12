@@ -1,9 +1,9 @@
 ---
 id: EL-IfcWindow-window
-version: 0.2.0
+version: 0.4.0
 status: draft
 owner: research
-updated: 2026-12-10
+updated: 2026-12-12
 category: physical
 ---
 
@@ -14,6 +14,15 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcWindow-window.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.4 변경 (#46, 2026-12-12)
+근거 보고서: `research/reports/2026-12-12-definitions-v04/` (R-2026-12-12-definitions-v04). 12-11 회의 결정(ADR-0024~0029 초안, 머지 전)을 반영했다. "작업 가설 H-46-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다. 근거의 Cn 은 그 보고서의 주장 번호다.
+
+| 칸 | v0.2 | v0.4 | 근거 |
+|---|---|---|---|
+| pane (새 칸) | 없음 | **flat / curved**, 기본 flat. 곡선 벽 위에서 flat = 현 위 평평한 판(평행 잼, 숙주 개구부 폭 = 현), curved = 숙주를 따라 굽은 판(방사 잼, 폭 = 축 호 길이). flat 판이 벽 두께를 넘으면 경고. 직선 벽에서는 둘이 같다 | #40 G30 닫힘, ADR-0025 결정 2, R-2026-12-12-definitions-v04 C5 |
+| frame_position | 가운데(추정) | 같음. 곡선 벽 위 flat 판이면 현 가운데를 벽 축에(작업 가설 H-46-5) | #40 G30, C5·C31 |
+| width·height (상속) | 숙주 개구부에서 상속 | 같음. 숙주 개구부 width 의 뜻(현 / 축 호 길이)을 pane 이 정한다 | ADR-0025 결정 2, C5 |
 
 ## v0.2 변경 (#31, 2026-12-10)
 근거 보고서: `research/reports/2026-12-10-definitions-v02/` (R-2026-12-10-definitions-v02). "작업 가설 H-31-n" 은 회의가 아직 정하지 않아 결정 요청(그 보고서 `decisions.md`)의 추천안을 넣은 값이다. 다르게 정해지면 그 칸만 고친다.
@@ -62,6 +71,7 @@ category: physical
 | facing (여는 쪽 = 국소 +Y) | 열거 | 벽의 왼쪽 면 / 오른쪽 면 (= 어느 실 쪽으로 여나) | 안쪽 실 (추정) |
 | frame_depth (틀 깊이) | m | 0.05~0.2 (추정) | 0.07 (추정) |
 | frame_position (벽 두께 방향 위치) | 열거 또는 m | 바깥 면 / 가운데 / 안쪽 면, 또는 벽 축에서 거리 | 가운데 (추정) |
+| pane (판 모양) | 열거 | flat(현 위 평평한 판, 평행 잼) / curved(숙주 곡선을 따름, 방사 잼). 곡선 벽 위에서만 뜻이 다르다. flat 판(틀 깊이 포함)이 벽 두께를 넘으면 경고. 곡선 벽 위 flat 판의 위치는 현 가운데를 벽 축에(작업 가설 H-46-5) | flat (v0.4, ADR-0025 결정 2) |
 | sill, s | m | 숙주 개구부에서 상속 | 상속 |
 | glass_lines (평면 유리선 수) | 정수 | 1~2 | 1 (v0.2, G8, 작업 가설 H-31-4) |
 | sill_board (창대, 도면용) | m | {outside 바깥 내밂, inside 안 내밂, overhang 양옆, thickness 두께}. IFC 창 틀 속성에 짝이 없는 도면용 칸(추정, R-2026-12-10-definitions-v02 C36) | {0.08, 0.05, 0.05, 0.03} (v0.2, G8, 작업 가설 H-31-4. #17·#29 값) |
@@ -106,6 +116,8 @@ category: physical
 - (초안, 승인 전) 벽(두께 0.2) 개구부 s=1.0, width=1.2, height=1.2, sill=0.9 에 SINGLE_PANEL 고정창, 틀 가운데. 평면은 F3 (b), 입면은 F4 (b)와 같아야 한다.
 
 ## 9. 열린 질문
+- (v0.4) 창 모양에 따라 벽면이나 인방을 처리하는 방식이 바뀔 수 있다(책임자 메모, ADR-0025 결정 3). 입면·창 리서치에서 다시 본다.
+- (v0.4) IFC 로 낼 때 curved 판을 어떻게 적나. IfcWindow 에 판 곡률을 적는 직접 속성은 없다고 기억한다(추정, R-2026-12-12-definitions-v04 C30).
 - 크기의 원본은 개구부인가 창인가(결정 요청 1). 창 크기를 바꾸면 개구부가 따라가야 하나.
 - 개구부 없는 창(독립 창, 커튼월 패널)을 허용하나(결정 요청 2, C19).
 - 패널 작동(OperationType) 값 목록: IfcWindowPanelOperationEnum 을 이번에 열지 않았다(추정).

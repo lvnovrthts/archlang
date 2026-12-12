@@ -1,9 +1,9 @@
 ---
 id: EL-IfcColumn-column
-version: 0.3.0
+version: 0.4.0
 status: draft
 owner: research
-updated: 2026-12-11
+updated: 2026-12-12
 category: physical
 ---
 
@@ -14,6 +14,15 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcColumn-column.md`
 근거 보고서: `research/reports/2026-12-08-axis-grid-level-column/` (R-2026-12-08-axis-grid-level-column, 이슈 #14)
+
+## v0.4 변경 (#46, 2026-12-12)
+근거 보고서: `research/reports/2026-12-12-definitions-v04/` (R-2026-12-12-definitions-v04). 12-11 회의 결정(ADR-0024~0029 초안, 머지 전)을 반영했다. "작업 가설 H-46-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다. 근거의 Cn 은 그 보고서의 주장 번호다.
+
+| 칸 | v0.3 | v0.4 | 근거 |
+|---|---|---|---|
+| top_ref | 보 → 슬래브 → top_level | 같음 + 지판·주두는 슬래브의 부분. **관통 예외**: 수직 steel × 수평 steel(보·데크)이면 기둥이 top_level(또는 정한 이음 높이)까지 가고 수평 부재가 기둥 면에서 끝난다. 그 밖은 수평 부재가 이긴다(판정 자리는 작업 가설 H-46-4) | ADR-0027 결정 1·2·4, R-2026-12-12-definitions-v04 C6·C27, 결정 요청 1 |
+| pass_through (새 칸) | 없음 | 관통 덮어쓰기(참 / 거짓 / 없음). 없으면 재료군 쌍 규칙 | 작업 가설 H-46-4, 결정 요청 1 |
+| priority | 80, 평면 접합과 위아래 모두에 읽힐 수 있음 | 평면 접합 전용. 위끝 관통 판정에 쓰지 않는다. 숫자를 그대로 쓰면 RC 기둥(80)이 슬래브(60)를 관통하는 모순(검사 P1) | C26·C27, 결정 요청 1 |
 
 ## v0.3 변경 (#39, 2026-12-11)
 근거 보고서: `research/reports/2026-12-11-definitions-v03/` (R-2026-12-11-definitions-v03). 12-10 회의 결정(ADR-0020·0021·0023 초안, 머지 전)을 반영했다. "작업 가설 H-39-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다.
@@ -78,10 +87,11 @@ category: physical
 | base_level (아래 레벨) | 요소 ID | 레벨 하나 | 소속 층이 참조하는 레벨 |
 | base_offset | m | -1.0~1.0 (추정) | 0 |
 | top_level (위 레벨) | 요소 ID | base_level 보다 높은 레벨 하나(두 층 이상 위 허용) | 바로 위 레벨 |
-| top_ref (위끝 기준) | 요소 ID, 파생 | top_level 아래에서 기둥 단면을 덮는 보 → 그 레벨 슬래브 → top_level 순으로 찾는다 | 파생 (v0.2, ADR-0018 결정 1·2) |
+| top_ref (위끝 기준) | 요소 ID, 파생 | top_level 아래에서 기둥 단면을 덮는 보 → 그 레벨 슬래브(지판·주두 포함) → top_level 순으로 찾는다. 관통이면(아래 pass_through) 수평 부재를 건너 top_level 까지. 위끝은 모델 분할 규약이며 시공 이음이 아니다(ADR-0027 결정 3) | 파생 (v0.2, ADR-0018 결정 1·2. 관통 예외 v0.4, ADR-0027 결정 2) |
 | top_offset | m | -1.0~1.0 (추정) | 0 (v0.2, top_ref 아랫면에서 잰다. G12, ADR-0018) |
+| pass_through (관통) | 불리언 / 없음 | 위 수평 부재를 관통해 top_level(또는 이음 높이)까지 가는가. 없으면 재료군 쌍 규칙: 기둥 steel × 수평 부재 steel(보·데크 슬래브)이면 관통, 그 밖은 관통 없음 | 없음 = 규칙 (v0.4, ADR-0027 결정 2, 작업 가설 H-46-4) |
 | material_group (재료군) | 열거 | 벽과 같음(concrete / masonry / steel / wood / other) | concrete (v0.2, G4, ADR-0017 결정 1. 기본값은 작업 가설 H-31-1) |
-| priority (접합 우선순위 기본값) | 정수 | 0~100, 맞댐 관계가 덮어씀(벽 정의서와 같음) | 80 (기둥 > 벽, ADR-0017 결정 2. 숫자는 작업 가설 H-31-1) |
+| priority (접합 우선순위 기본값) | 정수 | 0~100, 맞댐 관계가 덮어씀(벽 정의서와 같음). 평면 접합 전용(v0.4): 위끝 관통은 pass_through 와 재료군 쌍 규칙이 정한다(작업 가설 H-46-4) | 80 (기둥 > 벽, ADR-0017 결정 2. 숫자는 작업 가설 H-31-1) |
 | kind (종류) | 열거 | IfcColumnTypeEnum 부분집합: COLUMN / PILASTER | COLUMN |
 | load_bearing | 불리언 | Pset_ColumnCommon.LoadBearing(C17) | true (추정) |
 | height (높이) | m, 파생 | 위 끝 − 아래 끝. 직접 쓰지 않는다. IFC 로 낼 때 Qto Length(C22) | - |
@@ -136,6 +146,8 @@ category: physical
 - (초안, 승인 전) 격자 G1(EL-X-grid 8절)의 열두 교점에 0.6×0.6m 기둥, base_level = L1, top_level = L2(EL-X-level 8절). 평면 절단 결과가 F1 (b)와 같아야 하고, G1 의 축 3을 2m 옮기면 축 3 위 기둥 셋의 x 좌표만 2m 바뀌어야 하며, L2 를 +4.50 으로 바꾸면 기둥 높이가 4.50 − (위 슬래브 처리)로 바뀌어야 한다. 기준 예제는 `spec/golden/`(A등급)에 사람이 승인해 넣는다.
 
 ## 9. 열린 질문
+- (v0.4) 위끝 관통 판정의 자리(결정 요청 1): priority 숫자 대 재료군 쌍 규칙 대 별도 칸. 관통한 기둥 자리의 위 슬래브 구멍을 어떻게 적나.
+- (v0.4) 철골 기둥의 이음 높이(보 위 약 1.5m 관행, #41)를 칸으로 둘지. 시공 단위는 지금 언어 밖(D-019 A)이라 두지 않는다.
 - 격자 밖 기둥(자유 기둥)과 기둥 위치의 원본: 교점 참조만 허용하나, 좌표도 허용하나, 축을 지우면 기둥은 어떻게 되나(결정 요청 2).
 - (v0.3 에서 칸 생김: at {path, s, d}) 단독 축 위의 기둥 열(격자 없이 축 하나): 위치를 (축, s)로 쓰나. 경로 눈금(step~6 의 반올림, #34 G23)과 기둥이 눈금 번호를 가리킬지 s 값을 가질지는 남는다.
 - (v0.2 에서 닫힘: ADR-0018) 위 끝의 기본값: 위 레벨까지 올리고 겹침을 맞댐 규칙이 정리하나, 위 슬래브 아랫면에서 멈추나. → 바로 위 수평 부재 아랫면.

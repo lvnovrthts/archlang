@@ -1,0 +1,148 @@
+{
+ "id": "R-2026-12-12-dcel-local-edits",
+ "title": "DCEL 공간 연산: 쪼개기·합치기·벽 옮기기를 국소 편집으로, ID 계보",
+ "date": "2026-12-12",
+ "dept": "research",
+ "issue": 47,
+ "summary": [
+  "공간 연산(벽·가상 경계 세우기·지우기, 벽 옮기기)을 DCEL 의 국소 편집 다섯 가지(변 나누기, 변 넣기, 변 지우기, 꼭짓점 지우기, 꼭짓점 옮기기)로 적고, 연산마다 원본에서 전체를 다시 계산한 결과와 맞췄다(edits.mjs). 대조한 {{nOps}}개 상태 가운데 {{nSame}}개가 face·면적·인접·ID 모두 같다. 다른 하나는 기준점이 넘어가는 예로, 그 다름이 곧 알림이다(그림 5).",
+  "쪼개기 한 번은 half-edge 10~14개만 고친다. 실 12개 격자(전체 68)에서도 14개다. 벽 옮기기는 위상이 그대로면 꼭짓점 좌표만 바꾼다. CGAL 은 이 갱신을 observer 알림(after_split_face 등)으로 내고, 이 알림이 ID 계보를 붙일 자리다.",
+  "긴장: ADR-0012 의 '모양이 바뀐 공간은 항상 새 ID' 를 축 윤곽의 좌표로 읽으면 벽을 1m 옮기기만 해도 두 실의 ID 가 바뀐다. face 수가 바뀔 때만(쪼개기·합치기) 새 ID 로 읽으면 기준점 규칙(D-016)·ADR-0024 결정 3 과 맞는다. 가상 경계를 긋고 지우면 모양은 그대로여도 S0 → S1·S2 → S3 이 된다(그림 4).",
+  "안쪽 점 규칙 제안: 무게중심이 face 안이고 축에서 0.5m 이상 떨어져 있으면 무게중심을 쓰고, 아니면 벽에서 가장 먼 자리 가운데 무게중심에 가장 가까운 점을 쓴다. ㄱ자 복도의 무게중심은 face 밖이다. T2 80° 띠의 무게중심은 안쪽 벽 축에서 0.39m 뿐이고, 180° 띠에서는 밖에 떨어진다(그림 6·7). 결정 요청 3건(D-026 이 가장 중요).",
+  "주장 24개: 원문확인 22 / 2차자료 0 / 추정 2. CGAL observer·Arrangement_2·face_extension 예제, JTS(NTS) InteriorPointArea, polylabel README 를 열었다. de Berg 2장은 열지 못했다."
+ ],
+ "abstract": "12-11 회의는 실 ID 를 기준점으로 DCEL face 에 붙이고(D-016), 바깥 경계가 바뀔 때만 새 ID 를 주기로 했다(D-017, ADR-0024 초안). #38 은 다섯 상태를 매번 처음부터 다시 계산했다. 이 보고서는 공간 연산을 DCEL 의 국소 편집으로 적을 수 있는지, 그 결과가 전체 재계산과 같은지, 그리고 연산마다 ID 와 부모가 어떻게 나오는지를 시험했다. #38 의 dcel.mjs 로 첫 상태를 만든 뒤, 연산 다섯 가지를 half-edge 몇 개만 고치는 편집으로 돌렸다. 다섯 가지는 변 나누기, 변 넣기(안테나 또는 face 쪼개기), 변 지우기(face 합치기 또는 안테나 지우기), 꼭짓점 지우기, 위상을 검사하는 꼭짓점 옮기기다. 같은 연산을 DSL 원본에도 적용해 전체를 다시 계산하고 face, 면적, 인접, 실 ID 를 맞췄다. #38 E3 계열(매달린 벽 → 가상 경계로 쪼개기 → 벽 옮기기 → 합치기 → 벽 지우기), 실 12개 격자, ㄱ자 복도를 만드는 쪼개기, 기준점이 넘어가는 벽 옮기기를 시험했다. {{nOps}}개 상태 가운데 {{nSame}}개가 네 항목 모두 같았다. 같지 않은 하나는 기준점이 다른 face 로 넘어간 경우이고, 그 다름을 알림으로 쓰면 된다. 쪼개기는 half-edge 10~14개만 고치고 평면 크기와 상관없다. CGAL 은 같은 국소 갱신을 observer 알림으로 내는데, 쪼갠 뒤 원래 face 를 하나 남기고 새 face 하나를 만든다. 그래서 ID 를 둘 다 새로 줄지는 우리 규칙이 정해야 한다. ID 규칙을 축 윤곽의 좌표로 읽으면(ADR-0012 글자 그대로) 벽 옮기기만으로 ID 가 바뀌고, face 수의 변화로 읽으면 기준점 규칙과 맞는다. 무게중심이 face 밖에 떨어지는 실에는 '벽에서 가장 먼 자리 가운데 무게중심에 가장 가까운 점'을 제안한다. 쟁점 셋을 결정 요청으로 올렸다.",
+ "questions": [
+  "공간 연산(쪼개기·합치기·벽 옮기기·가상 경계 긋기/지우기)을 DCEL 의 국소 편집(half-edge 몇 개만 고침)으로 적을 수 있나. 결과가 전체 재계산과 같은가.",
+  "연산마다 실 ID 와 계보(부모)가 12-11 결정(D-016 기준점, D-017 바깥 경계가 바뀔 때만 새 ID)대로 나오나. 기준점이 다른 face 로 넘어가는 경우는 어떻게 알리나."
+ ],
+ "sections": [
+  {
+   "title": "무엇을 시험했나: 국소 편집과 전체 재계산",
+   "body": [
+    "#38 은 원본(꼭짓점, 벽·가상 경계, 개구부, 실 ID 와 기준점)에서 DCEL 을 처음부터 만들어 face·인접을 계산했다. 상태가 바뀔 때마다 전체를 다시 돌렸고, 국소 편집은 한계로 남겼다 [C3]. 실 경계를 원본에 적지 않고 계산한다는 ADR-0020 의 결정은 그대로다 [C2].",
+    "**국소 편집**, 곧 연산이 닿는 half-edge 와 face 몇 개만 고치는 DCEL 갱신은 CGAL 같은 기하 라이브러리의 기본 방식이다. CGAL 의 평면 분할(arrangement)은 두 끝이 기존 꼭짓점인 곡선을 넣으면 새 half-edge 쌍 하나를 만든다 [C12]. 변을 지워 두 face 가 합쳐지면 합쳐진 face 를 돌려준다 [C13]. 변을 한 점에서 둘로 나누는 split_edge 와 그 역인 merge_edge 도 있다 [C15]. 이 갱신마다 observer 에게 알림이 간다(face 쪼개기·합치기, 변 나누기·합치기, 변 만들기·지우기, 꼭짓점 고치기, 구멍 쪼개기·옮기기) [C9].",
+    "이 보고서의 시험 스크립트 edits.mjs 는 #38 의 dcel.mjs 로 첫 상태만 만들고, 그 뒤로는 다섯 가지 국소 편집만 쓴다. 연산마다 같은 변경을 DSL 원본에도 적용하고, 원본에서 전체를 다시 계산해 네 가지를 맞춘다. face(바깥 경계 다각형, 한 직선 위 꼭짓점은 지움), 축 면적, 인접(실 쌍, 경유 요소, 통행 가능), 실 ID 다. 이 대조가 이슈의 확인 방법 1 이다.",
+    "국소 편집 다섯 가지와 그것이 고치는 것은 표 1 과 같다. 우리 말로 바꾸면 공간 연산은 모두 이 다섯의 조합이다. 벽을 세우는 것은 변 나누기와 변 넣기이고, 벽을 지우는 것은 변 지우기와 꼭짓점 지우기다. 벽 옮기기는 위상이 그대로일 때만 꼭짓점 옮기기 하나로 끝난다.",
+    {"table": {"caption": "표 1. 연산표: 공간 연산을 이루는 국소 편집 다섯 가지(제안, 스키마 아님). 고치는 half-edge 의 수는 꼭짓점 차수와 쪼개지는 face 의 순환 길이에만 기대고 평면 전체 크기와는 상관없다. ID 와 기준점 열은 제안 규칙(위상 읽기, 4절)이다. CGAL 열은 같은 일을 하는 함수와 알림(C9~C15)",
+     "head": ["국소 편집", "공간 연산에서", "바뀌는 half-edge", "바뀌는 face", "새 ID · 부모 (제안)", "기준점 처리", "CGAL 대응 · 알림"],
+     "rows": [
+      ["변 나누기 (꼭짓점 v 를 변 위에)", "벽이 다른 벽 몸에 T 로 닿을 때 먼저", "새 2, 고침 2 + 앞뒤 next/prev 2", "없음(경계에 꼭짓점 하나 늘 뿐, 다각형 같음)", "없음", "없음", "split_edge · before/after_split_edge"],
+      ["변 넣기: 안테나 (한 끝이 새 꼭짓점)", "매달린 벽 세우기", "새 2, 고침 2", "없음(같은 face 의 순환이 길어짐)", "ID 유지(D-017 A: 안쪽만 바뀜)", "기준점이 새 변 위에 놓이지 않는지만 검사", "insert_from_vertex · after_create_edge"],
+      ["변 넣기: 같은 순환의 두 꼭짓점 잇기", "벽·가상 경계로 쪼개기", "새 2, 고침 4, face 칸 = 한쪽 순환 길이", "f → f, f′ (쪼개기). 구멍은 점 하나로 어느 쪽인지 판정", "둘 다 새 ID, 부모 = f 의 ID (ADR-0012)", "새 face 마다 안쪽 점 규칙으로 새 기준점, 옛 기준점은 지움", "insert_at_vertices · after_split_face(f1 기존, f2 새)"],
+      ["변 지우기: 두 half-edge 의 face 가 다름", "벽·가상 경계 지워 합치기", "지움 2, 고침 4, face 칸 = 사라지는 face 의 순환", "f1 + f2 → f (합치기)", "새 ID, 부모 = 두 ID", "합친 face 에 새 기준점 하나, 옛 둘은 지움", "remove_edge(합친 face 를 돌려줌) · after_merge_face"],
+      ["변 지우기: 같은 face (안테나)", "매달린 벽 지우기", "지움 2, 고침 2", "없음", "ID 유지", "없음", "remove_edge · after_remove_edge"],
+      ["꼭짓점 지우기 (차수 2, 같은 요소)", "벽을 지운 뒤 남은 T 자리", "지움 2, 고침 2 + 앞뒤 2", "없음", "없음", "없음", "merge_edge · after_merge_edge"],
+      ["꼭짓점 옮기기 (둘레 순서·교차 검사)", "벽 옮기기", "0 (좌표만)", "닿은 face 의 모양만 바뀜", "ID 유지(제안). 기하 읽기면 새 ID", "자기 face 안에 남는지 검사, 밖이면 알림", "modify_vertex 는 같은 자리만 허용(C14) → CGAL 에서는 지우고 다시 넣기"]
+     ]}}
+   ]
+  },
+  {
+   "title": "E3 계열: 국소 편집의 결과는 전체 재계산과 같다",
+   "body": [
+    "#38 의 세 자리 예제를 한 평면 위의 연산 다섯으로 이었다(그림 1). 외벽만 있는 10 × 6m 의 실 S0 에 매달린 벽 W5 를 세우고, 가상 경계 VB1 로 거실과 주방을 나누고, 칸막이를 1m 옮기고, VB1 을 지워 합치고, W5 를 지운다. 매 상태에서 국소 편집이 낸 face·면적·인접·ID 가 원본에서 전체를 다시 계산한 결과와 모두 같다(표 2) [C20].",
+    {"figure": "F1"}, {"figure": "F2"},
+    "연산마다 고친 half-edge 는 적다. 매달린 벽을 세우면 변 나누기와 안테나로 8개, 가상 경계로 쪼개면 연결 10개와 face 칸 2개를 고친다. 벽 옮기기는 연결을 하나도 고치지 않고 꼭짓점 셋의 좌표만 바꾼다(그림 2 d) [C20]. 이 숫자가 평면 크기와 상관없다는 것은 실 12개 격자에서 확인했다. 한 실을 가상 경계로 쪼갤 때 전체 68개 가운데 14개만 고치고, 나머지 열한 실은 손대지 않는다(그림 3) [C21].",
+    {"figure": "F3"},
+    "벽 옮기기가 국소 편집 하나로 끝나는 조건은 위상이 그대로인 것이다. 옮긴 꼭짓점과 이웃 꼭짓점 둘레의 변 순서가 같고, 옮긴 변이 다른 변과 새로 교차하지 않아야 한다. 시험에서는 이 둘을 검사했다. CGAL 은 꼭짓점의 점을 바꾸는 modify_vertex 를 기하적으로 같은 점으로만 허용한다 [C14]. 우리 말로 바꾸면 CGAL 에서 벽 옮기기는 지우고 다시 넣는 일(합치기 + 쪼개기)이다. 그대로 따르면 ID 가 두 번 바뀐다. 그래서 우리 엔진은 '위상이 그대로인 꼭짓점 옮기기'를 따로 둬야 한다(추정, 엔진 단계에서 확인).",
+    {"gen": "cmp"}
+   ]
+  },
+  {
+   "title": "ID 계보: 같은 연산, 세 가지 읽기",
+   "body": [
+    "ADR-0012 결정 3 은 모양이 바뀐 공간이 항상 새 ID 를 받고 옛 ID 는 부모로만 남는다고 쓴다 [C1]. ADR-0024 초안은 기준점이 든 face 에 ID 를 붙이고, 쪼개는 액션이 새 기준점 둘을 주며, 벽을 옮겨 기준점이 넘어가면 오류로 알린다고 쓴다 [C4]. 같은 초안은 바깥 경계(outer CCB)가 바뀔 때만 새 ID 를 준다고 쓴다 [C5]. 책임자는 기준점을 무게중심으로 하자고 했다 [C6, C7].",
+    "세 문장은 쪼개기·합치기에서는 같은 답을 낸다. 둘 다 face 의 바깥 경계가 바뀌고, ADR-0012 와 ADR-0024 결정 3 이 모두 새 ID 를 요구한다. 갈리는 곳은 벽 옮기기다. 칸막이를 옮기면 두 실의 축 윤곽 좌표가 바뀐다. '바깥 경계가 바뀐다'를 좌표로 읽으면 두 실 모두 새 ID 다. 위상(face 가 생기거나 사라짐)으로 읽으면 ID 는 그대로다. ADR-0024 결정 3 이 '기준점이 넘어가면 오류'라고 쓴 것은, 넘어가지 않는 벽 옮기기에서는 ID 가 유지된다는 뜻으로 읽힌다 [C4]. #38 의 D-017 도 '모양이 바뀐'의 뜻이 정해지지 않았다고 짚었다 [C8].",
+    "그림 4 와 표 3 은 그림 1·2 의 다섯 연산에 세 가지 읽기를 적용한 계보다. **위상 읽기**(제안)는 face 수가 바뀌는 쪼개기·합치기에서만 새 ID 를 준다. **기하 읽기**는 축 윤곽 좌표가 바뀐 face 에 모두 새 ID 를 준다. **기준점만 읽기**는 액션이 기준점을 고치지 않고 기준점이 든 face 에 ID 를 붙인다(D-016 만) [C20].",
+    {"figure": "F4"},
+    {"gen": "read"},
+    "세 읽기의 차이는 분명하다. 기하 읽기에서는 칸막이를 1m 옮기기만 해도 거실과 주방이 S3·S4 가 된다. 기준점만 읽기에서는 쪼갠 뒤 한쪽이 옛 S0 를 그대로 쓰고 다른 쪽은 이름이 없으며, 합치면 기준점 둘이 한 face 에 들어 충돌한다. 기준점만 읽기는 ADR-0012 와 정면으로 어긋난다. 위상 읽기만 세 문서와 모두 맞는다. 단, ADR-0012 의 '모양'을 'face 의 생성과 소멸'로 좁혀 적어야 한다. 이 긴장을 결정 요청 D-026 으로 올렸다.",
+    "CGAL 의 관례는 우리와 다르다. 쪼갠 뒤 원래 face 는 그대로 남고, 그 일부가 새 face 가 된다 [C10]. 공식 예제도 새 face 에만 새 번호를 주고 원래 face 의 번호는 둔다 [C11]. 우리 말로 바꾸면 CGAL 식은 '한쪽은 옛 ID 를 지킨다'이고 ADR-0012 는 '둘 다 새 ID'다. 우리 규칙은 observer 의 after_split_face 에서 f1·f2 둘 다에 새 ID 를 주고 부모를 적으면 된다.",
+    {"note": "가상 경계를 긋고 지우면 모양은 처음과 같아도 ID 는 S0 가 아니라 S3 이다(그림 2 f). ADR-0012 는 옛 ID 를 다시 쓰지 않는다고 정했다 [C1]. 이것을 '되돌리기(undo)'와 구분해야 한다. 되돌리기는 연산 기록을 지우는 것이라 S0 가 돌아오고, '지우기'는 새 연산이라 S3 이 된다(제안, D-026 에 함께 적음)."}
+   ]
+  },
+  {
+   "title": "기준점이 다른 face 로 넘어갈 때",
+   "body": [
+    "국소 편집과 전체 재계산은 기준점이 넘어갈 때만 갈린다. 쪼갠 거실·주방의 칸막이를 x 6 에서 2 로 옮기면 위상은 그대로다. 그래서 국소 편집은 왼쪽 face 를 계속 S1 로 본다. 그러나 S1 의 기준점 (3, 3)은 오른쪽 face 로 넘어간다. 원본에서 전체를 다시 계산하면 오른쪽 face 에 기준점이 둘이라 충돌이고 왼쪽 face 는 이름이 없다(그림 5 b) [C20].",
+    {"figure": "F5"},
+    "알리는 법은 간단하다. 꼭짓점을 옮긴 뒤 닿은 face 마다 자기 기준점이 아직 자기 안에 있는지 본다. 검사는 옮긴 꼭짓점에 닿은 face 만 하면 된다. 밖이면 '기준점 이탈(S1)'을 알리고, 국소 편집이 따라간 face 의 안쪽 점으로 기준점을 다시 놓는 고침을 제안한다. 다시 놓으면 전체 재계산이 국소 편집과 다시 같아진다(그림 5 c). 이 고침은 기준점 좌표 하나만 바꾸므로 되돌릴 수 있다.",
+    "상용 BIM 저작 도구도 방 기준점이 닫힌 영역 밖에 있거나 한 영역에 둘이면 경고를 낸다 [C24]. 우리 규칙에서는 경고를 낼 시점이 정해져 있다. 국소 편집과 원본 재계산의 ID 가 갈리는 순간이다. 남는 쟁점은 알림 뒤 자동으로 고칠지, 사람이 고칠지, 연산을 거부할지다(결정 요청 D-028)."
+   ]
+  },
+  {
+   "title": "무게중심이 face 밖에 떨어지는 실: 안쪽 점 규칙",
+   "body": [
+    "ADR-0024 초안은 기준점의 기본값을 face 의 무게중심으로 두고, 무게중심이 face 밖에 떨어지는 오목한 실은 face 안쪽 점으로 대신하며 그 규칙을 이 카드에 맡겼다 [C4]. 기준점은 쪼개기·합치기가 새 ID 를 줄 때 한 번 정해지고 원본에 남는다. 그래서 규칙은 결정적이어야 하고(같은 face 에 늘 같은 점), 벽을 조금 옮겨서는 넘어가지 않게 경계에서 떨어져 있어야 한다.",
+    "후보는 셋이다. 첫째, JTS 의 InteriorPointArea 는 다각형 높이의 가운데(꼭짓점 y 와 겹치지 않게)를 지나는 수평 주사선을 긋고, 다각형 안에 든 구간 가운데 가장 넓은 구간의 가운데점을 쓴다 [C16]. 둘째, polylabel 의 **가장 깊은 자리**(pole of inaccessibility), 곧 다각형 안에서 윤곽에서 가장 먼 점은 격자를 반복해 나누는 방법으로 정한 정밀도 안의 전역 최적을 찾는다 [C17]. 셋째, 삼각 분할의 가장 큰 삼각형 같은 방법은 꼭짓점 순서에 따라 답이 바뀌어 뺐다(추정).",
+    "제안 규칙은 이렇다. 무게중심 g 가 face 안이고 축 경계에서 여유 m 이상이면 g 를 쓴다. 아니면 가장 깊은 자리들 가운데 g 에 가장 가까운 점을 쓴다. 남은 동률은 x, 그다음 y 가 작은 쪽으로 깬다. 자연어로는 '실 안에서 벽에서 가장 먼 자리, 그런 자리가 여럿이면 무게중심에 가장 가까운 자리'다. 여유 m 은 '벽을 m 보다 적게 옮겨서는 기준점이 넘어가지 않는다'는 보장이다. 0.5m 를 제안한다(추정, 근거는 표 4 의 값들).",
+    "쪼개기가 ㄱ자 복도를 만드는 경우를 계산했다(그림 6). 복도의 무게중심 (3.5, 4.125)는 꺾인 벽 너머 방 안에 떨어진다. 제안 규칙은 꺾인 모서리 근처의 (1.175, 5.025)를 고른다. 축에서 여유는 0.975m 다. 주사선 점 (1, 3)도 이 경우에는 여유 1m 로 괜찮다 [C22].",
+    {"figure": "F6"},
+    "원호 띠에서는 무게중심의 약점이 더 분명하다. T2 의 80° 띠(r 19~23)는 #40 에서 축 면적이 원호 띠 공식과 같았다 [C19]. 이 띠의 무게중심은 face 안이지만 안쪽 벽 축에서 0.39m 뿐이다. 같은 띠를 180° 로 늘리면 무게중심이 원호 중심 쪽 띠 밖에 떨어진다. 두 경우 모두 제안 규칙은 띠 가운데 원(r 21) 위의 점을 고른다. 주사선 점은 좌우 대칭인 두 구간의 동률을 왼쪽으로 깨서 한쪽 다리로 치우친다(그림 7, 표 4) [C23]. 원호는 2° 마다 꺾은 폴리라인으로 근사했고, 80° 띠의 면적 차는 −0.02% 다.",
+    {"figure": "F7"},
+    {"gen": "inner"},
+    "우리 말로 바꾸면 무게중심은 볼록한 방에서는 좋은 기본값이지만 오목하거나 휜 실에서는 경계에 너무 가깝거나 밖에 떨어진다. 가장 깊은 자리는 원호 띠 같은 넓은 동률 구간이 생기므로 '무게중심에 가장 가까운'이라는 동률 깨기가 필요하다. 규칙 선택(m 의 값 포함)은 결정 요청 D-027 이다."
+   ]
+  }
+ ],
+ "conclusion": [
+  "첫째, 공간 연산은 DCEL 국소 편집 다섯 가지의 조합으로 적히고, 결과는 전체 재계산과 같다. E3 계열·격자·ㄱ자 쪼개기의 모든 상태에서 face·면적·인접·ID 가 같았다. 쪼개기 한 번은 평면 크기와 상관없이 half-edge 10~14개를 고친다. 그래서 우리에게는 엔진이 #38 식 전체 재계산을 검사 기준으로 남기고, 편집은 국소로 하는 구조가 가능하다. 둘이 갈리는 순간이 곧 오류 알림이다.",
+  "둘째, ID 규칙은 쪼개기·합치기에서는 세 문서(ADR-0012, D-016, D-017)가 같은 답을 내지만 벽 옮기기에서 갈린다. 축 윤곽 좌표로 읽으면 벽을 1m 옮기기만 해도 ID 가 바뀌고, face 의 생성·소멸로 읽으면 기준점 규칙과 맞는다. 그래서 우리에게는 ADR-0012 의 '모양이 바뀐'을 'face 가 생기거나 사라진'으로 고쳐 적는 결정(D-026)이 필요하다. 가상 경계를 긋고 지우면 같은 모양이 새 ID(S3)를 받는다는 점도 함께 정한다.",
+  "셋째, 기준점의 안쪽 점 규칙은 '무게중심, 여유가 모자라거나 밖이면 벽에서 가장 먼 자리 중 무게중심에 가장 가까운 점'으로 결정적으로 정할 수 있다. 기준점 이탈은 옮긴 꼭짓점에 닿은 face 만 검사하면 된다. 그래서 우리에게는 실 정의서의 기준점 칸(#46)에 이 규칙과 여유 m, 이탈 알림을 적을 자리가 생긴다(D-027, D-028).",
+  "남은 일: 위상이 바뀌는 벽 옮기기(꼭짓점이 다른 벽을 지나감 = 지우고 다시 넣기), 원호 변의 국소 편집과 교점(X 접합), 여러 레벨 실, 올리기(덮기·교차) 연산의 DCEL 표현, 그리고 de Berg 2장 원문 확인이다."
+ ],
+ "method": "edits.mjs(node ESM, 외부 의존성 없음)가 #38 의 research/reports/2026-12-11-dcel-topology/dcel.mjs 를 가져와(import) 첫 상태의 DCEL 을 만든다. 그 뒤로는 자체 국소 편집 다섯 가지(splitEdge, insertEdge, removeEdge, mergeVertex, moveVertices)로 half-edge 의 origin·twin·next·prev·face 만 고친다. 연산마다 같은 변경을 DSL 원본(models.json 형식)에 적용하고 build() 로 전체를 다시 계산해 face(samePolygon), 축 면적, 인접(실 쌍·경유 요소·통행), 실 ID 를 맞췄다. 고친 half-edge 는 연결을 고친 것, face 칸만 바꾼 것, 좌표만 바꾼 꼭짓점으로 나눠 셌다. 시나리오는 넷이다. E3 계열(#38 E3 를 연산 다섯으로 이음, W8 은 벽 옮기기가 교차를 만들어 뺐다), 4 × 3 격자 12실, ㄱ자 복도를 만드는 꺾인 벽, 기준점이 넘어가는 큰 벽 옮기기(알림만 / 알림 + 고침)다. ID 는 세 읽기(위상, 기하, 기준점만)로 따로 매겼다. 안쪽 점 규칙은 무게중심, 격자 h 로 찾은 가장 깊은 자리(동률은 무게중심에 가까운 쪽), JTS 식 주사선 점을 직사각형·ㄱ자·T2 80° 원호 띠·180° 원호 띠(2° 폴리라인)에 돌려 여유를 비교했다. gen.mjs 가 결과를 results.json 에 쓰고 표와 그림 여섯 장을 data.json 에 넣었다. 웹은 CGAL 5.5 Arr_observer 참조, CGAL 5.3 Arrangement_2 참조, CGAL 5.5 face_extension 예제, NetTopologySuite 의 InteriorPointArea 참조(JTS 이식), mapbox/polylabel README 를 WebFetch 로 열었다. 저장소 문서(ADR-0012·0020·0024, 12-11 회의록, #38·#40 자료)는 이번 실행에서 직접 읽었다.",
+ "sources": [
+  {"id": "S1", "title": "CGAL 5.5 참조, Arr_observer< Arrangement_ > 클래스 (Notifications on Local Changes in the Arrangement)", "url": "https://doc.cgal.org/5.5/Arrangement_on_surface_2/classCGAL_1_1Arr__observer.html", "kind": "원전"},
+  {"id": "S2", "title": "CGAL 5.3 참조, Arrangement_2 클래스 (Specialized Insertion Methods, Modifying Vertices and Edges)", "url": "https://doc.cgal.org/5.3/Arrangement_on_surface_2/classCGAL_1_1Arrangement__2.html", "kind": "원전"},
+  {"id": "S3", "title": "CGAL 5.5 예제, Arrangement_on_surface_2/face_extension.cpp", "url": "https://doc.cgal.org/5.5/Arrangement_on_surface_2/Arrangement_on_surface_2_2face_extension_8cpp-example.html", "kind": "원전"},
+  {"id": "S4", "title": "NetTopologySuite API, InteriorPointArea 클래스 (JTS 이식)", "url": "https://nettopologysuite.github.io/NetTopologySuite/api/NetTopologySuite.Algorithm.InteriorPointArea.html", "kind": "원전"},
+  {"id": "S5", "title": "mapbox/polylabel README (GitHub)", "url": "https://github.com/mapbox/polylabel", "kind": "원전"},
+  {"id": "S6", "title": "de Berg, Cheong, van Kreveld, Overmars, Computational Geometry: Algorithms and Applications 3판, 2장 (열지 못함)", "url": "", "kind": "원전"},
+  {"id": "S7", "title": "ADR-0012 창발은 액션의 결과로만 생긴다: 공간 연산, ID, 라벨 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0012-space-operations-and-ids.md", "kind": "해설"},
+  {"id": "S8", "title": "ADR-0024 실 ID 는 기준점으로 DCEL face 에 붙이고, 바깥 경계가 바뀔 때만 새 ID 를 준다 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0024-space-id-by-reference-point.md", "kind": "해설"},
+  {"id": "S9", "title": "회의록 2026-12-11 저녁 회의 (meetings/2026-12-11-evening.md)", "url": "https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-11-evening.md", "kind": "해설"},
+  {"id": "S10", "title": "#38 보고서 R-2026-12-11-dcel-topology (dcel.mjs, models.json, decisions.md, data.json)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-11-dcel-topology", "kind": "해설"},
+  {"id": "S11", "title": "#40 보고서 R-2026-12-11-curved-wall-room (plan.json, data.json)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-11-curved-wall-room", "kind": "해설"},
+  {"id": "S12", "title": "ADR-0020 엔진은 평면 위상에 DCEL 을 쓰고, 실 경계는 half-edge 로 계산한다 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0020-dcel-topology-and-space-boundaries.md", "kind": "해설"},
+  {"id": "S13", "title": "이 보고서의 시험 스크립트와 결과 (edits.mjs, results.json)", "url": "https://github.com/lvnovrthts/archlang/tree/claude/research-47-dcel-local-edits/research/reports/2026-12-12-dcel-local-edits", "kind": "해설"},
+  {"id": "S14", "title": "기억(작성자의 BIM 저작 도구 지식). 원문 확인 안 함", "url": "", "kind": "해설"}
+ ],
+ "claims": [
+  {"id": "C1", "claim": "ADR-0012 초안은 쪼개기(하나 → 여럿)와 합치기(여럿 → 하나)를 공간 연산으로 두고, 모양이 바뀐 공간은 항상 새 ID 를 받으며 옛 ID 는 다시 쓰지 않고 부모로만 남는다고 정한다.", "source": "S7", "locator": "결정 2·3", "quote": "모양이 바뀐 공간은 항상 새 ID 를 받는다", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C2", "claim": "ADR-0020 초안은 실 경계를 저장하지 않고 half-edge 로 계산하며, 벽이 공간을 쪼개면 face 가 나뉘는 것이 ADR-0012 의 쪼개기라고 쓴다.", "source": "S12", "locator": "결정 4·5", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C3", "claim": "#38 은 다섯 상태를 매번 원본에서 전체 계산했고, 쪼개기·합치기의 국소 편집은 다루지 않았다고 한계에 적었다.", "source": "S10", "locator": "data.json limitations 5번째, next 1번째", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C4", "claim": "ADR-0024 초안은 실마다 기준점 하나를 원본에 두고, 기본값은 face 의 무게중심이며, 무게중심이 face 밖이면 안쪽 점으로 대신하고(규칙은 #47), 쪼개는 액션이 새 기준점 둘을 주며, 벽을 옮겨 기준점이 다른 face 로 넘어가면 오류로 알린다고 쓴다.", "source": "S8", "locator": "결정 1·2·3", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C5", "claim": "ADR-0024 초안 결정 5 는 바깥 경계(outer CCB)가 바뀔 때만 새 ID 를 주고, 매달린 변·구멍(안쪽 순환)만 바뀌면 ID 를 유지한다고 정한다.", "source": "S8", "locator": "결정 5", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C6", "claim": "12-11 회의에서 책임자는 D-016 에 대해 기준점을 점 하나, 무게중심으로 하자고 하며 A안을 골랐다.", "source": "S9", "locator": "논의 1. #38 DCEL 위상 모델", "quote": "점 하나, 뭐 무게중심이 제일 편하겠지?", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C7", "claim": "12-11 회의는 D-017 도 A안(바깥 경계가 바뀔 때만 새 ID)으로 정하고, 두 결정을 ADR-0024 초안으로 묶었다.", "source": "S9", "locator": "논의 1, 결정 목록", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C8", "claim": "#38 의 결정 요청 D-017 은 매달린 벽·혼자 선 벽이 face 의 경계 순환을 바꿀 때 그것이 ADR-0012 의 '모양이 바뀐' 것인지 정해져 있지 않다고 짚었다.", "source": "S10", "locator": "decisions.md D-017 배경", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C9", "claim": "CGAL 의 Arr_observer 는 평면 분할의 국소 변경마다 알림을 받는 함수(face 쪼개기·합치기, 변 나누기·합치기, 변 만들기·지우기, 꼭짓점 고치기, 구멍 쪼개기·옮기기)를 before/after 쌍으로 둔다.", "source": "S1", "locator": "Notifications on Local Changes in the Arrangement 절", "quote": "", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C10", "claim": "CGAL 의 after_split_face(f1, f2, is_hole) 는 기존 face f1 이 쪼개져 그 일부가 새 face f2 가 된 직후에 불리며, is_hole 은 f2 가 f1 안의 구멍인지를 알린다.", "source": "S1", "locator": "after_split_face 설명", "quote": "the existing face f1 has been split, such that a portion of it now forms a new face f2", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C11", "claim": "CGAL 의 face_extension 예제는 face 에 번호를 붙이고, observer 의 after_split_face 에서 새 face 에만 다음 번호를 준다.", "source": "S3", "locator": "Face_index_observer::after_split_face", "quote": "new_face->set_data(++n_faces);", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C12", "claim": "CGAL 의 insert_at_vertices 는 두 끝이 기존 꼭짓점인 곡선을 넣어 새 half-edge 쌍을 만들며, 곡선의 안쪽이 기존 꼭짓점·변과 만나지 않아야 한다.", "source": "S2", "locator": "Specialized Insertion Methods, insert_at_vertices", "quote": "", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C13", "claim": "CGAL 의 remove_edge 는 변을 지워 두 face 가 합쳐지면 합쳐진 face 를, 아니면 변이 닿아 있던 face 를 돌려주며, 끝 꼭짓점을 지울지 고립 꼭짓점으로 남길지를 인자로 받는다.", "source": "S2", "locator": "Modifying Vertices and Edges, remove_edge", "quote": "If the operation causes two faces to merge, the merged face is returned", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C14", "claim": "CGAL 의 modify_vertex 는 꼭짓점의 점을 바꾸지만, 새 점이 지금 점과 기하적으로 같아야 한다는 전제 조건이 있다.", "source": "S2", "locator": "Modifying Vertices and Edges, modify_vertex 전제 조건", "quote": "p is geometrically equivalent to the point currently associated with v", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C15", "claim": "CGAL 의 split_edge 는 변 하나를 분할점에 새 꼭짓점을 만들며 둘로 나누고, merge_edge 는 두 변을 하나로 합치며 공통 꼭짓점을 지운다.", "source": "S2", "locator": "Modifying Vertices and Edges, split_edge·merge_edge", "quote": "", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C16", "claim": "JTS 계열의 InteriorPointArea 는 다각형 Y 범위 가운데 근처이면서 꼭짓점 Y 와 겹치지 않는 수평 주사선을 정하고, 다각형 안에 든 구간 가운데 가장 넓은 것의 가운데점을 안쪽 점으로 쓴다.", "source": "S4", "locator": "클래스 설명", "quote": "Choose the widest interior section and take its midpoint as the interior point", "grade": "원문확인", "verifier": "research #47 (WebFetch)"},
+  {"id": "C17", "claim": "polylabel 은 다각형 윤곽에서 가장 먼 안쪽 점(pole of inaccessibility)을 큰 정사각형 칸으로 덮고 유망한 칸을 넷으로 나누는 반복 격자 방법으로 찾으며, 주어진 정밀도 안의 전역 최적을 보장한다고 쓴다.", "source": "S5", "locator": "README 첫 절", "quote": "the most distant internal point from the polygon outline", "grade": "원문확인", "verifier": "research #47 (WebFetch, 저장본)"},
+  {"id": "C18", "claim": "de Berg 외 『Computational Geometry』 2장은 DCEL 을 정의하고, 두 분할을 겹치는(overlay) 알고리즘에서 변을 넣을 때 half-edge 와 face 기록을 국소로 고친다.", "source": "S6", "locator": "2장 2.2~2.3절(쪽 번호 확인 안 함)", "quote": "", "grade": "추정", "verifier": ""},
+  {"id": "C19", "claim": "#40 의 T2 실 S1 은 경로 P1(중심 원점, r 21, 50°~130°)을 ±2m 띄운 두께 0.2 의 곡선 벽 사이 원호 띠이고, DCEL 로 계산한 축 면적 117.2861㎡ 가 원호 띠 공식과 같았다.", "source": "S11", "locator": "plan.json elements Wo·Wi, data.json C22", "quote": "", "grade": "원문확인", "verifier": "research #47"},
+  {"id": "C20", "claim": "edits.mjs 로 E3 계열 다섯 연산과 기준점 시나리오를 돌리면, 기준점이 넘어간 상태 하나를 빼고 모든 상태에서 국소 편집의 face·면적·인접·ID 가 전체 재계산과 같고, ID 는 위상 읽기에서 S0 → S1·S2 → S3, 기하 읽기에서는 벽 옮기기에서도 바뀐다.", "source": "S13", "locator": "results.json chains.chainA·chainB·chainB2 의 cmp, readings, lineage", "quote": "", "grade": "원문확인", "verifier": "research #47 (스크립트 실행)"},
+  {"id": "C21", "claim": "4 × 3 격자 12실에서 한 실을 가상 경계로 쪼개는 국소 편집은 전체 half-edge 68개 가운데 14개를 고치고, 결과가 전체 재계산과 같다.", "source": "S13", "locator": "results.json chains.chainD.states[1]", "quote": "", "grade": "원문확인", "verifier": "research #47 (스크립트 실행)"},
+  {"id": "C22", "claim": "꺾인 벽이 만든 ㄱ자 복도(축 면적 24㎡)의 무게중심 (3.5, 4.125)는 face 밖이고, 제안 규칙의 안쪽 점은 (1.175, 5.025)(축 여유 0.975m), JTS 식 주사선 점은 (1, 3)(여유 1m)이다.", "source": "S13", "locator": "results.json inner[1], chains.chainC", "quote": "", "grade": "원문확인", "verifier": "research #47 (스크립트 실행)"},
+  {"id": "C23", "claim": "r 19~23 원호 띠의 무게중심은 80° 띠에서 (0, 19.39)로 face 안이나 안쪽 축에서 0.39m 이고, 180° 띠에서는 (0, 13.41)로 face 밖이며, 두 경우 제안 규칙(m 0.5)의 안쪽 점은 r ≈ 21 의 가운데 원 위에 놓인다.", "source": "S13", "locator": "results.json inner[2]·inner[3]", "quote": "", "grade": "원문확인", "verifier": "research #47 (스크립트 실행)"},
+  {"id": "C24", "claim": "상용 BIM 저작 도구는 방 기준점이 닫힌 영역 밖에 있거나 한 닫힌 영역에 방이 둘 이상이면 경고를 낸다.", "source": "S14", "locator": "기억. 도구 문서 확인 안 함", "quote": "", "grade": "추정", "verifier": ""}
+ ],
+ "limitations": [
+  "de Berg 2장은 열지 못했다(C18 추정). CGAL 문서는 버전이 다른 세 페이지(5.3, 5.5)를 열었고, insert_at_vertices 가 face 를 쪼갤 때 어느 half-edge 가 새 face 쪽인지는 열람 범위에서 확인하지 못했다. polylabel README 는 WebFetch 가 저장본이라고 표시했다.",
+  "국소 편집은 시험용 최소 구현이다. 위상이 바뀌는 꼭짓점 옮기기(검사만 하고 지우고 다시 넣기는 하지 않음), 구멍을 바깥 경계에 잇는 변 넣기, 바깥 face 를 쪼개는 변, 개구부가 걸친 변의 나누기 뒤 개구부 재배치는 다루지 않았다. 꼭짓점 둘레 순서를 찾을 때는 꼭짓점의 나가는 변을 목록에서 골랐다(엔진은 꼭짓점마다 나가는 변 하나를 두고 회전으로 찾는다).",
+  "#38 E3b 의 혼자 선 벽 W8 은 벽 옮기기가 W8 과 교차(X 접합, 범위 밖)를 만들어 뺐다. 원호 변의 국소 편집, 여러 레벨 실, 올리기(덮기·교차)는 다루지 않았다.",
+  "안쪽 점의 가장 깊은 자리는 격자(h 0.05 또는 0.1m)로 찾았고 최대 깊이에서 h 안의 점을 동률로 봤다. 정밀도를 바꾸면 점이 h 만큼 움직일 수 있다. 원호 띠는 2° 폴리라인 근사(80° 띠 면적 −0.02%)다. 여유 m = 0.5 는 근거 없는 제안값이다.",
+  "엔진 코드가 아니다. edits.mjs·gen.mjs 는 이 보고서의 표와 그림을 재현하는 시험 스크립트다."
+ ],
+ "next": [
+  "위상이 바뀌는 벽 옮기기: 칸막이 끝이 다른 벽의 T 를 지나거나 혼자 선 벽을 가로지를 때 '지우고 다시 넣기'로 쪼개기·합치기가 생기는 경우의 ID 계보와 알림(D-026 결정 뒤).",
+  "올리기(덮기·교차, ADR-0012 결정 2)를 DCEL 겹치기(overlay)로 적기: 두 분할을 겹칠 때 face 계보(부모 둘 이상)와 기준점."
+ ]
+}
