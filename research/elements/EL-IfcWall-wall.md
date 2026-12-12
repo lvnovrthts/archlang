@@ -1,9 +1,9 @@
 ---
 id: EL-IfcWall-wall
-version: 0.3.0
+version: 0.4.0
 status: draft
 owner: research
-updated: 2026-12-11
+updated: 2026-12-12
 category: physical
 ---
 
@@ -14,6 +14,15 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcWall-wall.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.4 변경 (#46, 2026-12-12)
+근거 보고서: `research/reports/2026-12-12-definitions-v04/` (R-2026-12-12-definitions-v04). 12-11 회의 결정(ADR-0024~0029 초안, 머지 전)을 반영했다. "작업 가설 H-46-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다. 근거의 Cn 은 그 보고서의 주장 번호다.
+
+| 칸 | v0.3 | v0.4 | 근거 |
+|---|---|---|---|
+| geom | line / arc (경로 위 벽만, 파생) | **line / arc{mid}** (세 점 호: 두 끝 꼭짓점 + 호 위 한 점). 경로 위 벽은 mid 파생, 경로 없는 곡선 벽만 mid 입력 | #40 G28 닫힘, ADR-0025 결정 1, R-2026-12-12-definitions-v04 C4·C23, 그림 5 |
+| top_ref | 보 → 슬래브 → 위 레벨 | 같음. 지판·주두는 슬래브의 부분이라 슬래브 아랫면 탐색에 든다. 벽은 관통하지 않는다(관통은 수직 steel × 수평 steel 만, 작업 가설 H-46-4) | ADR-0027 결정 1·2·4, C6·C27, 결정 요청 1 |
+| (시공 이음) | 없음 | 칸 없음. 위끝은 모델 분할 규약이지 시공 이음이 아니다(D-019 A) | ADR-0027 결정 3·5, C6 |
 
 ## v0.3 변경 (#39, 2026-12-11)
 근거 보고서: `research/reports/2026-12-11-definitions-v03/` (R-2026-12-11-definitions-v03). 12-10 회의 결정(ADR-0020·0021·0023 초안, 머지 전)을 반영했다. "작업 가설 H-39-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다.
@@ -68,10 +77,10 @@ category: physical
 | 이름 | 단위 | 범위 | 기본값 |
 |---|---|---|---|
 | ends (두 끝) | 꼭짓점 2개 | 방향 없는 두 꼭짓점(DCEL 의 변, ADR-0020 결정 3). 꼭짓점 = 축 교점 이름(예: 2A) / 경로 좌표 {path, s, d} / 점 [x, y]. 맞댐이 있으면 정리 전 값(ADR-0017 결정 3). 순서에 뜻이 없다 | 없음(필수) (v0.3, G5) |
-| geom (변 기하) | 열거, 파생 | line / arc. 두 끝이 같은 경로·같은 d 이면 그 경로를 d 만큼 띄운 곡선(원호 경로면 arc). 그 밖은 line | 파생 (v0.3, 작업 가설 H-39-2) |
+| geom (변 기하) | 열거 | line / arc{mid}. arc{mid} = 두 끝 꼭짓점 + 호 위 한 점(세 점 호, IFC IfcIndexedPolyCurve 의 IfcArcIndex 꼴, 방향 없음). 두 끝이 같은 경로·같은 d 이면 mid 는 파생(그 경로를 d 만큼 띄운 곡선 위, 경로 규약은 작업 가설 H-39-2). 경로 없는 곡선 벽만 mid 를 입력한다 | line. 경로 위 벽은 파생 (v0.4, ADR-0025 결정 1) |
 | thickness (두께) | m | 0.1~0.4 (추정, C39) | 0.2 (추정) |
 | height (높이) | m, 파생 | 2.4~6.0 (추정) | 직접 쓰지 않는다. 위끝 − 바닥. 위끝 = top_ref 의 아랫면 + top_offset (v0.2, G12, ADR-0018 결정 1, R-2026-12-10-definitions-v02 C5) |
-| top_ref (위끝 기준) | 요소 ID, 파생 | 바로 위에 얹히는 수평 부재: 경로를 덮는 보가 있으면 보, 없으면 위 레벨의 슬래브, 둘 다 없으면 위 레벨(높이 그대로) | 파생 (v0.2, ADR-0018 결정 1·2) |
+| top_ref (위끝 기준) | 요소 ID, 파생 | 바로 위에 얹히는 수평 부재: 경로를 덮는 보가 있으면 보, 없으면 위 레벨의 슬래브(지판·주두 포함, v0.4), 둘 다 없으면 위 레벨(높이 그대로). 위끝은 모델 분할 규약이며 시공 이음이 아니다(ADR-0027 결정 3) | 파생 (v0.2, ADR-0018 결정 1·2) |
 | top_offset (위끝 오프셋) | m | -1.0~1.0 (추정) | 0 (v0.2. 0이 아니면 허리벽·띠창 위 벽 등) |
 | material_group (재료군) | 열거 | concrete / masonry / steel / wood / gypsum / glass / other. IFC 로 낼 때 IfcMaterial.Category 꼴 이름(추정, R-2026-12-10-definitions-v02 C35) | concrete (v0.2, G4, ADR-0017 결정 1. 기본값 자체는 작업 가설 H-31-1) |
 | priority (접합 우선순위 기본값) | 정수 | 0~100. IFC IfcMaterialLayer.Priority 의 요소 하나짜리 꼴. 맞댐 관계의 priorities 가 접합마다 덮어쓴다(IfcRelConnectsPathElements Relating/RelatedPriorities, R-2026-12-10-definitions-v02 C24) | 50, 칸막이도 50 (작업 가설 H-31-1) |
@@ -131,6 +140,8 @@ category: physical
 - (초안, 승인 전) 길이 10m, 두께 0.2m, 높이 = 레벨 0.0 ~ 레벨 +3.0 의 직선 벽 하나와 그 중앙에서 T로 맞댄 칸막이벽. 평면 절단 결과가 F1 의 T 교차처럼 하나의 윤곽이 되어야 한다. 기준 예제는 `spec/golden/`(A등급)에 사람이 승인해 넣는다.
 
 ## 9. 열린 질문
+- (v0.4) 꼭짓점이 움직일 때 arc{mid} 의 mid 를 호 위로 다시 투영하는 규칙(중앙각 유지 대 반지름 유지). ADR-0025 결과, R-2026-12-12-definitions-v04 3절.
+- (v0.4 에서 닫힘: ADR-0025 결정 1) (#40 G28) 경로에 기대지 않는 곡선 벽을 적을 칸 → geom arc{mid}.
 - 벽 높이의 원본은 레벨인가 값인가(D-001 대기). 위끝이 위 슬래브 아랫면에 닿는가(ExtendToStructure, C7)를 매개변수로 둘 것인가.
 - justification 을 IFC 재료층 오프셋(C6)과 어떻게 대응시키나. 층 구성이 범위 밖인 지금은 "축-면 거리" 하나로 충분한가.
 - 곡선 벽과 두께가 변하는 벽은 이번 계약에 넣지 않았다. 넣을 때 경로 매개변수 s(거리)의 정의가 바뀌는가.
