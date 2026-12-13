@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대지: 경계는 필지의 합, 높이는 주출입에서 잡고, 바깥 실은 바닥이 소속을 정한다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>대지: 경계는 필지의 합, 높이는 주출입에서 잡고, 바깥 실은 바닥이 소속을 정한다</h1>
+<p class="meta">2026-12-14 · research · 이슈 #60 · R-2026-12-14-site</p>
+<div class="abstract"><b>초록</b>ADR-0030 은 대지를 공간 원자로 원자 목록 v2 에 넣었지만 정의서가 없었다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C2">C2</a></sup>. 이 보고서는 세 질문에 답한다. 대지의 원본 칸은 무엇인가, GL 레벨의 주출입·단차(ADR-0032)와 레벨 정의서를 어떻게 잇나, 실이 대지에 속할 때 소속 규칙은 무엇인가. IFC 는 대지를 공사가 이뤄질 땅으로 정의하고, 해발 데이텀과 위경도를 직접 칸으로, 정밀한 위치는 지도 변환으로 적는다. 건축법은 대지를 필지로 나눈 토지로 보고 몇 경우에 여러 필지를 한 대지로 합친다. 그래서 우리는 대지의 원본을 필지 목록과 도로·높이 입력으로 두고, 경계와 대지면적은 파생한다. 높이는 대지의 데이텀 하나가 건물 ±0 을 해발에 놓고, GL 레벨은 그 아래 단차만 들며, 데이텀의 기본값은 주출입 바깥 지반에서 나온다. 바깥 실은 바닥이 판이면 층에, 지반이면 대지에 속한다. 가상 경사 대지에서 이 규칙들은 열세 개 검사를 통과했고, 주출입을 옮기거나 데이텀을 덮어써도 레벨과 실 레코드는 바뀌지 않았다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 21</span><span class="badge g-2차자료">2차자료 17</span><span class="badge g-추정">추정 3</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>대지의 원본 칸은 무엇인가(경계 폴리곤, 좌표계·데이텀, GL, 필지 속성).</li><li>GL 의 entrance·step(D-031, ADR-0032)과 레벨 정의서를 어떻게 잇나.</li><li>실이 대지에 속할 때(바깥 실) 소속 규칙은 무엇인가.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 대지는 무엇을 적는 원자인가</a><a href="#s2">2. 원본 칸: 경계는 필지의 합이다</a><a href="#s3">3. 높이 사슬: 데이텀은 대지에, 단차는 GL 레벨에</a><a href="#s4">4. 바깥 실은 바닥이 소속을 정한다</a><a href="#s5">5. 남은 쟁점</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 대지는 무엇을 적는 원자인가</h2>
+<p>ADR-0030 은 대지를 실·구역과 함께 공간 원자로 두었고, IFC 가 독립 클래스로 두는 것만 원자로 더한다는 원칙을 따랐다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 새 원자 넷의 정의서는 M2(12-20) 전에 필요하다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 그 전까지 땅에 관한 칸은 레벨 정의서에 임시로 붙어 있었다: GL 레벨의 주출입·단차, 그리고 건물 ±0 의 해발 높이 site_datum 이다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>.</p>
+<p>IFC 에서 <strong>대지</strong>, 곧 IfcSite 는 공사가 이뤄질 정해진 땅의 영역이다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. IFC4 문서는 물로 덮였을 수도 있는 땅이라고 덧붙이고, 프로젝트가 여러 대지에 걸치면 대지 복합(COMPLEX), 대지 하나(ELEMENT), 대지 일부(PARTIAL)로 나눈다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 공간 트리에서 대지는 보통 맨 위에 있고 그 아래 건물이 하나 이상 온다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>.</p>
+<p>IFC 가 대지에 주는 칸은 위치와 높이가 중심이다. RefElevation 은 해수면 기준 데이텀 높이이고, RefLatitude·RefLongitude 는 기준점의 위경도다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 위경도와 고도가 있으면 그것이 대지 국지 원점(0,0,0)의 자리다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 정밀한 위치는 지도 변환(IfcMapConversion)의 동·북 좌표와 연직 데이텀 높이로 적고 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>, 좌표계 이름은 EPSG 목록의 이름을 쓴다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. 건물의 기준 높이는 대지와 같은 데이텀을 쓰고 층 높이는 건물 기준 높이에 상대적이다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 4.3 판은 건물 쪽의 해발 칸(ElevationOfRefHeight)을 쓰지 않게 했다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>.</p>
+<p>윤곽과 필지 정보는 칸이 약하다. 대지의 윤곽은 2D 곡선 표현(FootPrint)으로, 지형은 입체나 면 모델로 적을 수 있고, 지적 번호는 직접 칸 대신 속성 집합(Pset_LandRegistration)을 쓴다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 건축선 같은 규제선을 적는 칸은 없다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>. 건폐율·용적률 상한 같은 값은 속성 집합(Pset_SiteCommon)에 있다고 기억하지만 이번에 확인하지 못했다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 우리 말로 바꾸면, IFC 의 대지는 &#39;어디에 얼마나 높이 있는 땅인가&#39;를 잘 적고, &#39;어떤 법적 땅인가&#39;는 우리가 더해야 한다.</p>
+<p>그림 1 은 우리 대지 레코드가 무엇을 원본으로 받고 어떤 원자와 이어지는지다 (<a class="fref" href="#F1">F1</a>). 원본은 필지 목록, 도로 변, 표고점, 해발 데이텀, 지리 좌표, 용도지역이고, 경계·대지면적·법령 지표면은 파생이다. 이어지는 원자는 GL 레벨, 주출입 문, 바깥 실, L1 판(건물 바닥 윤곽), 대지 위 울타리다.</p>
+<figure id="F1">
+<svg viewBox="0 0 640 443" role="img" aria-label="그림 1. 대지의 원본 칸과 이어지는 원자. 왼쪽은 대지 레코드의 원본 칸이다: 필지 목록(윤곽 + 지번 속성), 접한 도로 변과 너비, 표고점, 해발 데이텀(건물 ±0 의 해발), 지리 좌표(좌표계 이름과 국지 원점의 동·북), 용도지역과 지정 건축선. 가운데 대지에서 경계(필지 합), 대지면적(건축선 후퇴 뒤), 법령 지표면은 파생한다. 오른쪽은 대지에 이어지는 원자다: GL 레벨(대지 원점 높이와 datum 기본값), 주출입 문(바깥 지반 점), 바깥 실(소속 = 대지), L1 판(건물 바닥 윤곽, 건축선 검사), 대지 위 울타리(난간의 자유 경로). IFC 로는 IfcSite 의 RefElevation 과 IfcMapConversion 으로 나간다(우리 해석, 작업 가설 H-60-1·H-60-2) [C7, C8, C11, C13~C15]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="31.89,110.83 197.65,110.83 197.65,67.41 31.89,67.41" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 필지 목록</title></polygon>
+    <polygon points="31.89,166.08 197.65,166.08 197.65,122.67 31.89,122.67" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 도로 변 · 너비</title></polygon>
+    <polygon points="31.89,221.33 197.65,221.33 197.65,177.92 31.89,177.92" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 표고점</title></polygon>
+    <polygon points="31.89,276.59 197.65,276.59 197.65,233.17 31.89,233.17" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: datum (해발)</title></polygon>
+    <polygon points="31.89,331.84 197.65,331.84 197.65,288.43 31.89,288.43" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: geo (CRS·원점)</title></polygon>
+    <polygon points="31.89,387.09 197.65,387.09 197.65,343.68 31.89,343.68" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 용도지역 · 지정선</title></polygon>
+    <polygon points="245.01,252.91 394.99,252.91 394.99,181.87 245.01,181.87" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 대지 (공간 원자)</title></polygon>
+    <polygon points="442.35,110.83 608.11,110.83 608.11,67.41 442.35,67.41" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: 레벨 GL</title></polygon>
+    <polygon points="442.35,166.08 608.11,166.08 608.11,122.67 442.35,122.67" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: 문 (주출입)</title></polygon>
+    <polygon points="442.35,221.33 608.11,221.33 608.11,177.92 442.35,177.92" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: 실 (바깥 실)</title></polygon>
+    <polygon points="442.35,276.59 608.11,276.59 608.11,233.17 442.35,233.17" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: 판 L1 (건물 윤곽)</title></polygon>
+    <polygon points="442.35,331.84 608.11,331.84 608.11,288.43 442.35,288.43" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: 난간 · 울타리</title></polygon>
+    <text x="320" y="217.39" text-anchor="middle" dominant-baseline="central" class="fig-label">대지 (공간 원자)</text>
+    <text x="114.77" y="89.12" text-anchor="middle" dominant-baseline="central" class="fig-label">필지 목록</text>
+    <text x="114.77" y="144.37" text-anchor="middle" dominant-baseline="central" class="fig-label">도로 변 · 너비</text>
+    <text x="114.77" y="199.63" text-anchor="middle" dominant-baseline="central" class="fig-label">표고점</text>
+    <text x="114.77" y="254.88" text-anchor="middle" dominant-baseline="central" class="fig-label">datum (해발)</text>
+    <text x="114.77" y="310.13" text-anchor="middle" dominant-baseline="central" class="fig-label">geo (CRS·원점)</text>
+    <text x="114.77" y="365.39" text-anchor="middle" dominant-baseline="central" class="fig-label">용도지역 · 지정선</text>
+    <text x="525.23" y="89.12" text-anchor="middle" dominant-baseline="central" class="fig-label">레벨 GL</text>
+    <text x="525.23" y="144.37" text-anchor="middle" dominant-baseline="central" class="fig-label">문 (주출입)</text>
+    <text x="525.23" y="199.63" text-anchor="middle" dominant-baseline="central" class="fig-label">실 (바깥 실)</text>
+    <text x="525.23" y="254.88" text-anchor="middle" dominant-baseline="central" class="fig-label">판 L1 (건물 윤곽)</text>
+    <text x="525.23" y="310.13" text-anchor="middle" dominant-baseline="central" class="fig-label">난간 · 울타리</text>
+    <text x="114.77" y="41.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">원본 칸</text>
+    <text x="525.23" y="41.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">이어지는 원자</text>
+    <g><polyline points="197.65,89.12 245.01,187.39" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="244.74,175.31 245.01,187.39 235.73,179.65" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="197.65,144.37 245.01,197.34" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="241.41,185.81 245.01,197.34 233.95,192.47" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="197.65,199.63 245.01,207.28" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="234.95,200.59 245.01,207.28 233.35,210.46" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="197.65,254.88 245.01,217.23" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="233.29,220.16 245.01,217.23 239.51,227.99" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="197.65,310.13 245.01,227.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="235.21,234.24 245.01,227.17 243.9,239.2" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="197.65,365.39 245.01,237.12" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="236.51,245.71 245.01,237.12 245.89,249.17" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="394.99,193.71 442.35,89.12" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="433.26,97.08 442.35,89.12 442.37,101.2" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="442.35,144.37 394.99,201.6" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="405.86,196.31 394.99,201.6 398.15,189.94" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="394.99,217.39 442.35,199.63" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="430.29,198.81 442.35,199.63 433.81,208.17" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="442.35,254.88 394.99,233.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="402.91,242.3 394.99,233.17 407.07,233.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="442.35,310.13 394.99,245.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="397.42,256.85 394.99,245.01 405.5,250.97" style="fill:var(--text-secondary)" /></g>
+    <text x="320" y="284.48" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">boundary = ∪ 필지</text>
+    <text x="320" y="308.16" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">대지면적 · 지표면 = 파생</text>
+    <text x="320" y="383.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">IFC: IfcSite</text>
+    <text x="320" y="404.85" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">RefElevation · MapConversion</text>
+    
+  </svg>
+<figcaption><b>F1</b> 그림 1. 대지의 원본 칸과 이어지는 원자. 왼쪽은 대지 레코드의 원본 칸이다: 필지 목록(윤곽 + 지번 속성), 접한 도로 변과 너비, 표고점, 해발 데이텀(건물 ±0 의 해발), 지리 좌표(좌표계 이름과 국지 원점의 동·북), 용도지역과 지정 건축선. 가운데 대지에서 경계(필지 합), 대지면적(건축선 후퇴 뒤), 법령 지표면은 파생한다. 오른쪽은 대지에 이어지는 원자다: GL 레벨(대지 원점 높이와 datum 기본값), 주출입 문(바깥 지반 점), 바깥 실(소속 = 대지), L1 판(건물 바닥 윤곽, 건축선 검사), 대지 위 울타리(난간의 자유 경로). IFC 로는 IfcSite 의 RefElevation 과 IfcMapConversion 으로 나간다(우리 해석, 작업 가설 H-60-1·H-60-2) <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C8">C8</a>, <a class="ref" href="#C11">C11</a>, <a class="ref" href="#C13">C13~C15</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+</section>
+<section id="s2"><h2>2. 원본 칸: 경계는 필지의 합이다</h2>
+<p>건축법에서 대지는 필지로 나눈 토지이고 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>, 시행령 제3조 제1항은 둘 이상의 필지를 하나의 대지로 할 수 있는 경우를 호마다 정한다. 첫째 호는 하나의 건축물을 두 필지 이상에 걸쳐 짓는 경우로, 그 건축물이 건축되는 각 필지를 합한 토지다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 법제처는 분할하려는 필지를 하나의 대지로 볼 수 있다고 해석했다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 우리 말로 바꾸면, 대지의 경계는 손으로 그리는 선이 아니라 필지를 고르고 합한 결과다.</p>
+<p>그래서 v0.1 은 경계를 원본으로 받지 않고 필지 목록에서 파생한다(작업 가설 H-60-1). 필지마다 윤곽(대지 국지 좌표, m)과 지번·필지고유번호 같은 속성을 적고 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>, 경계는 필지들의 합집합이다. 필지 자료가 없는 가상 대지나 스케치는 필지 하나로 적는다. 연속지적도는 참고용이고 측량에 쓸 수 없으므로 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>, 필지 윤곽은 법정 경계가 아니라 계획의 출발점이라는 표지(source: 지적도 | 측량 | 스케치)를 함께 둔다(우리 해석).</p>
+<p>시험 장면은 #43 의 가상 경사 대지를 두 필지로 나눈 것이다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. 남쪽 필지 P1a 는 376.1㎡, 북쪽 필지 P1b 는 390.9㎡ 이고, 건물은 두 필지에 걸친다. 공유 변을 지운 합이 대지 경계이고 면적은 767.0㎡ 다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. 그림 2 가 장면 전체다 (<a class="fref" href="#F2">F2</a>).</p>
+<figure id="F2">
+<svg viewBox="0 0 640 730" role="img" aria-label="그림 2. 시험 장면(가상 대지, #43 의 대지를 두 필지 P1a·P1b 로 나눔). 남쪽에 너비 8m 전면도로, 북쪽에 너비 3m 골목이 접하고, 땅은 남에서 북으로 약 20% 오른다(가는 선 = 표고점에서 맞춘 등고선, 1m 간격). 굵은 파란 선이 대지 경계(두 필지의 합), 북쪽의 일점쇄선이 골목 쪽 건축선(0.50 후퇴)이다. 건물(L1 판 윤곽 14×13)은 두 필지에 걸친다. Y1 앞마당·Y2 뒷마당은 지반 위의 바깥 실로 대지에 속하고, 흐린 B1 노대는 평면에서 Y1 위에 겹치지만 L2 판 위라 층 L2 에 속한다. 점 D1 은 주출입 문이 외벽 바깥 면과 만나는 점(바깥 지반 33.25), 원점은 대지 국지 좌표의 0 이다. figures.mjs 검사 K1~K13 [C21~C26]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="185.45,526.3 436.61,526.3 436.61,293.09 185.45,293.09" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 건물 (L1 판)</title></polygon>
+    <polygon points="77.82,616 526.3,616 544.24,77.82 59.88,95.76" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="149.58,598.06 472.48,598.06 472.48,526.3 149.58,526.3" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: Y1 앞마당</title></polygon>
+    <polygon points="113.7,275.15 490.42,275.15 490.42,149.58 113.7,149.58" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: Y2 뒷마당</title></polygon>
+    <polygon points="77.82,687.76 526.3,687.76 526.3,616 77.82,616" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: R-남 도로 8m</title></polygon>
+    <polygon points="59.88,95.76 544.24,77.82 544.24,41.94 59.88,59.88" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: R-북 골목 3m</title></polygon>
+    <polygon points="239.27,553.21 364.85,553.21 364.85,526.3 239.27,526.3" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="68.85,355.88 535.27,346.91" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="185.45,526.3 436.61,526.3 436.61,293.09 185.45,293.09 185.45,526.3" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="544.6,86.79 60.24,104.73" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="77.82,616 526.3,616 544.24,77.82 59.88,95.76 77.82,616" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="59.88,524.51 544.24,572.95" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="59.88,434.81 544.24,483.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="59.88,345.12 544.24,393.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="59.88,255.42 544.24,303.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="59.88,165.72 544.24,214.16" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <text x="302.06" y="651.88" text-anchor="middle" dominant-baseline="central" class="fig-label">R-남 도로 8m</text>
+    <text x="302.06" y="59.88" text-anchor="middle" dominant-baseline="central" class="fig-label">R-북 골목 3m</text>
+    <text x="337.94" y="574.74" text-anchor="middle" dominant-baseline="central" class="fig-label">Y1 앞마당</text>
+    <text x="302.06" y="212.36" text-anchor="middle" dominant-baseline="central" class="fig-label">Y2 뒷마당</text>
+    <text x="311.03" y="382.79" text-anchor="middle" dominant-baseline="central" class="fig-label">건물 (L1 판)</text>
+    <text x="511.95" y="560.75" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">33</text>
+    <text x="511.95" y="381.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">35</text>
+    <text x="511.95" y="201.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">37</text>
+    <text x="302.06" y="501.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B1 노대 (L2)</text>
+    <text x="128.05" y="337.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">P1a | P1b</text>
+    <text x="427.64" y="110.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">건축선 −0.50</text>
+    <g><circle cx="302.06" cy="526.3" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="214.16" y="513.75" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1 주출입</text>
+    <g><circle cx="77.82" cy="616" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="88.58" y="632.15" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">원점</text>
+    <g><polyline points="580.12,185.45 580.12,113.7" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="575.12,124.7 580.12,113.7 585.12,124.7" style="fill:var(--text-secondary)" /><text x="580.12" y="95.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">N</text></g>
+    <g class="fig-scale"><line x1="24" y1="722" x2="149.58" y2="722" /><text x="155.58" y="722" dominant-baseline="central">7m</text></g>
+  </svg>
+<figcaption><b>F2</b> 그림 2. 시험 장면(가상 대지, #43 의 대지를 두 필지 P1a·P1b 로 나눔). 남쪽에 너비 8m 전면도로, 북쪽에 너비 3m 골목이 접하고, 땅은 남에서 북으로 약 20% 오른다(가는 선 = 표고점에서 맞춘 등고선, 1m 간격). 굵은 파란 선이 대지 경계(두 필지의 합), 북쪽의 일점쇄선이 골목 쪽 건축선(0.50 후퇴)이다. 건물(L1 판 윤곽 14×13)은 두 필지에 걸친다. Y1 앞마당·Y2 뒷마당은 지반 위의 바깥 실로 대지에 속하고, 흐린 B1 노대는 평면에서 Y1 위에 겹치지만 L2 판 위라 층 L2 에 속한다. 점 D1 은 주출입 문이 외벽 바깥 면과 만나는 점(바깥 지반 33.25), 원점은 대지 국지 좌표의 0 이다. figures.mjs 검사 K1~K13 <sup class="refs"><a class="ref" href="#C21">C21~C26</a></sup>. (평면, 33×38m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>대지면적과 건축 가능 영역은 도로 입력에서 계산된다. 대지는 도로에 2m 이상 접해야 하고 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>, 건축선은 대지와 도로의 경계선이되 소요 너비에 못 미치는 도로면 중심선에서 소요 너비의 1/2 만큼 물러난 선이다 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>. 건축선과 도로 사이 땅은 대지면적에서 빠진다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. 북쪽 골목이 너비 3m 라 건축선이 경계에서 0.50 안으로 들어가고, 대지면적은 753.5㎡ 가 된다. 건물 윤곽은 건축선 안에 있다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. 건축물이 건축선의 수직면을 넘지 못한다는 조항은 기억에 기댄 것이다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 그림 3 이 이 순서다 (<a class="fref" href="#F3">F3</a>).</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 213" role="img" aria-label="필지 둘" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="56.53,161.19 134.47,161.19 134.47,88.82 56.53,88.82" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="23.13,189.02 162.3,189.02 165.08,105.52 20.35,108.3" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: P1a</title></polygon>
+    <polygon points="20.35,108.3 165.08,105.52 167.87,22.02 17.57,27.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: P1b</title></polygon>
+    <polyline points="23.13,189.02 162.3,189.02 165.08,105.52 20.35,108.3 23.13,189.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="20.35,108.3 165.08,105.52 167.87,22.02 17.57,27.59 20.35,108.3" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="56.53,161.19 134.47,161.19 134.47,88.82 56.53,88.82 56.53,161.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <text x="92.72" y="150.05" text-anchor="middle" dominant-baseline="central" class="fig-label">P1a</text>
+    <text x="92.72" y="49.85" text-anchor="middle" dominant-baseline="central" class="fig-label">P1b</text>
+    <text x="95.5" y="125" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">건물이 걸침</text>
+    
+  </svg><div class="panel-title">(a) 필지 둘</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 213" role="img" aria-label="합 = 경계" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="23.13,189.02 162.3,189.02 167.87,22.02 17.57,27.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="20.35,108.3 165.08,105.52" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="23.13,189.02 162.3,189.02 167.87,22.02 17.57,27.59 23.13,189.02" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="92.72" y="111.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">767.0 ㎡</text>
+    
+  </svg><div class="panel-title">(b) 합 = 경계</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 213" role="img" aria-label="건축선 후퇴" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="23.13,189.02 162.3,189.02 167.76,24.8 17.68,30.37" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="23.13,189.02 162.3,189.02 167.87,22.02 17.57,27.59" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="17.57,27.59 167.87,22.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="23.13,189.02 162.3,189.02 167.76,24.8 17.68,30.37 23.13,189.02" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="92.72" y="111.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">753.5 ㎡</text>
+    <text x="92.72" y="41.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">−0.50</text>
+    
+  </svg><div class="panel-title">(c) 건축선 후퇴</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 213" role="img" aria-label="건물 검사" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="56.53,161.19 134.47,161.19 134.47,88.82 56.53,88.82" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="23.13,189.02 162.3,189.02 167.76,24.8 17.68,30.37" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="23.13,189.02 162.3,189.02 167.76,24.8 17.68,30.37 23.13,189.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="56.53,161.19 134.47,161.19 134.47,88.82 56.53,88.82 56.53,161.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="23.13,189.02 162.3,189.02" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <g><circle cx="92.72" cy="161.19" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="95.5" y="125" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">안</text>
+    <text x="92.72" y="177.89" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">접도 25.0 ≥ 2</text>
+    <g class="fig-scale"><line x1="12" y1="205" x2="45.40" y2="205" /><text x="51.40" y="205" dominant-baseline="central">6m</text></g>
+  </svg><div class="panel-title">(d) 건물 검사</div></div></div>
+<figcaption><b>F3</b> 그림 3. 경계와 대지면적을 필지에서 파생하는 순서. (a) 원본은 필지 둘이다. 건물이 두 필지에 걸치므로 둘을 합친 땅이 한 대지다(건축법 시행령 제3조 제1항 제1호, 검사 K2). (b) 공유 변을 지운 합이 대지 경계이고 면적은 767.0㎡(K1). (c) 골목 너비 3m 가 소요 너비 4m 에 못 미쳐 건축선이 경계에서 0.50 안으로 물러나고, 그 사이 땅을 뺀 대지면적은 753.5㎡ 다(K3, #43 과 같음). (d) 건물 윤곽은 건축선 안에 있고, 전면도로에 25.0m 접해 2m 접도 요건을 넘는다(K4) <sup class="refs"><a class="ref" href="#C21">C21~C26</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>필지 속성 가운데 용도지역은 상한 검사의 입력이다. 건폐율은 건축면적의, 용적률은 연면적의 대지면적에 대한 비율이고, 용도지역별 상한은 국토계획법 제77·78조가 정하되 실제 비율은 지자체 조례가 정한다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>. 그래서 용도지역 이름과 조례 상한은 입력으로 받고, 비율 자체는 파생해 검사한다. 표 1 이 원본 칸과 파생 칸 전체다.</p>
+<div class="table-wrap"><table><caption>표 1. 대지 원본 칸과 파생 칸(정의서 v0.1 §4). H-60-n 은 decisions.md 의 작업 가설.</caption><thead><tr><th>칸</th><th>원본/파생</th><th>뜻</th><th>IFC 대응</th></tr></thead><tbody><tr><td>parcels</td><td>원본</td><td>필지 목록 [{id, outline, land_id, source}]. 1개 이상</td><td>Pset_LandRegistration (추정)</td></tr><tr><td>boundary</td><td>파생</td><td>필지 윤곽의 합집합 (H-60-1)</td><td>IfcSite FootPrint</td></tr><tr><td>roads</td><td>원본</td><td>도로 변 목록 [{edge, width, front}]</td><td>없음</td></tr><tr><td>designated_lines</td><td>원본</td><td>지정 건축선(지자체 지정)</td><td>없음</td></tr><tr><td>setback_line, legal_area</td><td>파생</td><td>건축선(법 제46조 계산 + 지정), 대지면적</td><td>없음</td></tr><tr><td>spots</td><td>원본</td><td>표고점 [[x, y, 해발]]</td><td>Body / 지형 요소</td></tr><tr><td>terrain</td><td>파생</td><td>지형 면. v0.1 = 평면 맞춤, TIN 은 다음 카드</td><td>Body</td></tr><tr><td>datum</td><td>원본(기본값 파생)</td><td>건물 ±0 의 해발. 기본값 = 주출입 바깥 지반 + GL step (H-60-2)</td><td>RefElevation</td></tr><tr><td>geo</td><td>원본(선택)</td><td>{crs, eastings, northings, rotation}: 국지 원점의 지도 좌표</td><td>IfcMapConversion, IfcProjectedCRS</td></tr><tr><td>zoning</td><td>원본(선택)</td><td>용도지역, 조례 상한(건폐율·용적률·높이)</td><td>Pset_SiteCommon (추정)</td></tr><tr><td>legal_ground</td><td>파생</td><td>법령 지표면(목적별). 입력 칸 없음</td><td>없음</td></tr></tbody></table></div>
+</section>
+<section id="s3"><h2>3. 높이 사슬: 데이텀은 대지에, 단차는 GL 레벨에</h2>
+<p>높이 기준은 셋으로 나뉘어 있다. 해발 데이텀은 입력이고, GL 은 주출입 기준의 설계 입력이며, 법령 지표면은 목적별 계산값이다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>. ADR-0032 는 GL 레벨이 주출입 문(entrance)과 단차(step = FL − GL)를 들고, 1층 FL = GL + step, 주출입이 없으면 대지 원점 높이로 정했다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 책임자는 주출입을 기준으로 땅을 평탄화하면서 GL 데이텀을 잡는다고 했다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 레벨 정의서 v0.4 는 그 위에 site_datum(건물 ±0 의 해발)을 레벨 칸으로 두고, 대지 정의서가 생기면 옮길지를 열린 질문으로 남겼다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>.</p>
+<p>이 보고서의 답은 데이텀을 대지로 옮기고 레벨에는 상대 높이만 남기는 것이다(작업 가설 H-60-2). 레벨은 모두 건물 ±0 에 대한 값이고, 그 ±0 이 해발 몇 m 인지는 땅의 사실이다. IFC 도 같은 방향이다: 해발은 대지의 RefElevation 에 두고, 건물 기준 높이는 대지 데이텀을, 층 높이는 건물 기준 높이를 따른다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C15">C15</a></sup>. 우리 말로 바꾸면 레벨의 site_datum 칸은 대지의 datum 을 읽는 파생 칸이 된다. 표 2 가 옮기는 칸이다.</p>
+<div class="table-wrap"><table><caption>표 2. 레벨 v0.4 ↔ 대지 v0.1: 칸을 어디에 두나 (H-60-2, 결정 요청 (나)).</caption><thead><tr><th>칸</th><th>레벨 v0.4</th><th>v0.1 추천</th><th>이유</th></tr></thead><tbody><tr><td>해발 데이텀</td><td>site_datum (레벨, 입력)</td><td>대지 datum (입력, 기본값 파생). 레벨 site_datum 은 읽기 전용 파생</td><td>땅의 사실. IFC RefElevation <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C15">C15</a></sup></td></tr><tr><td>GL 주출입·단차</td><td>GL 레벨 entrance, step</td><td>그대로 (ADR-0032)</td><td>설계 의도가 레벨에 남는다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup></td></tr><tr><td>GL elevation</td><td>FL − step (파생)</td><td>그대로</td><td>-</td></tr><tr><td>주출입 없을 때 GL</td><td>대지 원점 높이 (뜻 미정)</td><td>terrain(대지 국지 원점)</td><td>원점을 대지 칸으로 정의</td></tr><tr><td>법령 지표면</td><td>칸 없음</td><td>대지 파생 legal_ground (목적별)</td><td>ADR-0029 결정 3 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C27">C27</a></sup></td></tr></tbody></table></div>
+<p>데이텀은 입력이되, 비우면 주출입에서 계산한다. 기본값은 주출입 문이 외벽 바깥 면과 만나는 점의 지반 높이에 step 을 더한 값이다. 시험 장면에서 남쪽 주출입 D1 의 바깥 지반은 33.25 이고 step 0.15 을 더해 datum 33.40 이 된다. 이것은 #43 이 손으로 잡은 GL 33.25·1층 바닥 33.40 과 같다 <sup class="refs"><a class="ref" href="#C33">C33</a>, <a class="ref" href="#C39">C39</a></sup>. GL 레벨의 elevation 은 -0.15, 해발로는 33.25 이다. 그림 4 (a) 다 (<a class="fref" href="#F4">F4</a>).</p>
+<figure id="F4" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 279" role="img" aria-label="주출입 남" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="34.53,259.81 34.53,244.04 394.98,171.95 394.98,259.81" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="124.64,206.34 319.89,206.34" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="124.64,228.27 319.89,228.27 319.89,61.56 124.64,61.56 124.64,228.27" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,171.2 319.89,171.2" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,118.63 319.89,118.63" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,66.07 319.89,66.07" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="34.53,244.04 394.98,171.95" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="34.53,223.77 394.98,223.77" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="34.53,226.02 124.64,226.02" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="390.48" y="217.01" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">FL 33.40</text>
+    <text x="39.03" y="239.54" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">GL 33.25</text>
+    <text x="282.34" y="199.59" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">지표면 34.56</text>
+    <text x="132.15" y="216.26" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <g><circle cx="124.64" cy="226.02" r="4" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(a) 주출입 남</div></div><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 279" role="img" aria-label="주출입 북" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="34.53,259.81 34.53,244.04 394.98,171.95 394.98,259.81" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="124.64,206.34 319.89,206.34" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="124.64,189.22 319.89,189.22 319.89,22.51 124.64,22.51 124.64,189.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,132.15 319.89,132.15" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,79.58 319.89,79.58" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,27.02 319.89,27.02" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="34.53,244.04 394.98,171.95" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="34.53,184.72 394.98,184.72" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="34.53,186.97 124.64,186.97" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="390.48" y="177.96" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">FL 36.00</text>
+    <text x="39.03" y="200.49" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">GL 35.85</text>
+    <text x="282.34" y="199.59" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">지표면 34.56</text>
+    <text x="132.15" y="177.21" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <g><circle cx="319.89" cy="186.97" r="4" style="fill:var(--fig-accent)" /></g>
+    <g class="fig-scale"><line x1="12" y1="271" x2="87.09" y2="271" /><text x="93.09" y="271" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(b) 주출입 북</div></div></div>
+<figcaption><b>F4</b> 그림 4. 높이 사슬: 해발 데이텀 → GL → 1층 FL (x = 12.5 에서 남북 단면, 왼쪽이 남, 높이는 해발). 레벨 레코드는 두 칸 모두 같다(L1 elevation 0.00, GL step 0.15, 그래서 GL elevation -0.15). 바뀌는 것은 대지의 datum(건물 ±0 의 해발)뿐이다. (a) 주출입 D1 이 남쪽 벽이면 datum 기본값 = 바깥 지반 33.25 + step = 33.40(검사 K6). (b) 주출입을 북쪽 벽으로 옮기면 바깥 지반 35.85 을 따라 datum 이 36.00 이 된다(K7). 파란 점이 주출입 바깥 지반, 파란 선이 GL, 일점쇄선이 FL, 흐린 선은 법령 지표면 34.56(K10) <sup class="refs"><a class="ref" href="#C3">C3~C5</a>, <a class="ref" href="#C27">C27</a></sup>. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>주출입을 옮기면 데이텀만 따라가고 레벨 레코드는 그대로다. 주출입을 북쪽 벽으로 옮기면 바깥 지반 35.85 을 따라 datum 이 36.00 이 되고, GL elevation 은 여전히 -0.15 이다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 주출입이 없으면 GL 은 대지 국지 원점의 지반 32.00 이고 FL 은 32.15 인데, 이는 건물 둘레 최저 지반 33.12 보다 낮아 건물이 땅에 묻힌다. 이때는 지우지 않고 경고한다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. 그림 5 (a) 다 (<a class="fref" href="#F5">F5</a>). 이 결과는 ADR-0032 의 대비책(대지 원점 높이)이 경사 대지에서 위험하다는 뜻이다. 원점을 대지 경계의 첫 꼭짓점이 아니라 건물에 가까운 점으로 두거나, 대비책을 건물 둘레 최저 지반으로 바꾸는 안을 열린 질문에 올렸다.</p>
+<p>사용자가 데이텀을 덮어쓰면 그 차이는 평탄화 높이로 읽힌다. datum 을 33.00 으로 고정하면 GL 해발은 32.85 이고 주출입 바깥 지반 33.25 보다 낮아 0.40 깎아야 한다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. 평탄화 높이는 원본이 아니라 GL 해발 − 지반으로 계산하는 파생값이다. 그림 5 (b) 다. 법령 지표면은 이 네 경우 모두 34.56 로 같다. 건물 둘레 지반의 가중평균이므로 <sup class="refs"><a class="ref" href="#C27">C27</a></sup> 주출입이나 데이텀 선택과 무관하다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. 우리 말로 바꾸면, 설계자가 고르는 높이(datum, GL)와 법이 정하는 높이(지표면)가 대지 레코드 안에서도 갈라져 있다.</p>
+<figure id="F5" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 279" role="img" aria-label="주출입 없음" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="34.53,259.81 34.53,244.04 394.98,171.95 394.98,259.81" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="124.64,206.34 319.89,206.34" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="124.64,247.05 319.89,247.05 319.89,80.34 124.64,80.34 124.64,247.05" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,189.97 319.89,189.97" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,137.41 319.89,137.41" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,84.84 319.89,84.84" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="34.53,244.04 394.98,171.95" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="34.53,242.54 394.98,242.54" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="34.53,244.79 124.64,244.79" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="390.48" y="235.78" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">FL 32.15</text>
+    <text x="39.03" y="258.31" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">GL 32.00</text>
+    <text x="282.34" y="199.59" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">지표면 34.56</text>
+    <text x="132.15" y="235.03" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <text x="222.26" y="68.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">FL &lt; 둘레 지반: 경고</text>
+    
+  </svg><div class="panel-title">(a) 주출입 없음</div></div><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 279" role="img" aria-label="datum 덮어씀" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="34.53,259.81 34.53,244.04 394.98,171.95 394.98,259.81" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polyline points="124.64,206.34 319.89,206.34" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="124.64,234.28 319.89,234.28 319.89,67.57 124.64,67.57 124.64,234.28" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,177.21 319.89,177.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,124.64 319.89,124.64" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="124.64,72.08 319.89,72.08" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="34.53,244.04 394.98,171.95" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="34.53,229.77 394.98,229.77" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="34.53,232.03 124.64,232.03" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="390.48" y="223.02" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">FL 33.00</text>
+    <text x="39.03" y="245.54" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">GL 32.85</text>
+    <text x="282.34" y="199.59" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">지표면 34.56</text>
+    <text x="132.15" y="222.26" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <g><circle cx="124.64" cy="226.02" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="222.26" y="55.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">주출입 절토 0.40</text>
+    <g class="fig-scale"><line x1="12" y1="271" x2="87.09" y2="271" /><text x="93.09" y="271" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(b) datum 덮어씀</div></div></div>
+<figcaption><b>F5</b> 그림 5. 높이 사슬의 두 경계 경우(그림 4 와 같은 단면·축척). (a) 주출입이 없으면 GL = 대지 국지 원점의 지반 32.00 이고 FL 32.15 은 건물 둘레 최저 지반 33.12 보다 낮아 건물이 땅에 묻힌다. 지우지 않고 경고한다(K8). (b) 사용자가 datum 을 33.00 으로 덮어쓰면 GL 해발은 32.85 이고 주출입 바깥 지반 33.25 보다 낮아 0.40 깎아야 한다. 평탄화 높이 = GL 해발 − 지반(파생, K9). 법령 지표면 34.56 은 두 칸 모두 그림 4 와 같다(K10) <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C27">C27</a></sup>. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>좌표도 같은 원칙이다. 대지 국지 좌표의 원점과 축이 엔진의 평면 좌표이고, 지도 좌표(예: EPSG:5186 같은 평면 직각 좌표계 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>)는 geo 칸이 국지 원점의 동·북 좌표와 회전으로 잇는다 <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C12">C12</a></sup>. 시험 장면은 가상 대지라 geo 값을 두지 않았다. 지도 좌표를 국지 좌표로 바꾸는 일은 #43 이 말한 가져오기 단계의 일이고, 대지 레코드에는 결과(국지 좌표의 필지 윤곽)와 변환 칸만 남는다.</p>
+</section>
+<section id="s4"><h2>4. 바깥 실은 바닥이 소속을 정한다</h2>
+<p>실 정의서는 지금 모든 실에 층을 필수로 요구하고, 외부 공간(대지)을 범위 밖에 두었으며, 옥상광장과 노대를 외부 공간이라 값 목록에서 보류했다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 그러나 마당·주차 마당·중정 같은 바깥 실이 없으면 문 규칙의 &#39;외부&#39;와 대지 위 동선을 적을 자리가 없다.</p>
+<p>IFC 는 바깥 실을 대지에 붙일 수 있게 한다. IFC4 문서는 실이 건물 층에, 바깥 실이면 대지에 연결된다고 적는다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>. 실 종류값의 EXTERNAL·INTERNAL 은 폐지 예정이고 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>, IFC4 부터는 건물 대지의 바깥 영역을 적는 IfcExternalSpatialElement 가 따로 있다. 이 요소는 건물 둘레의 공기처럼 논리적이거나 경사 지반처럼 물리적인 바깥 영역이며, 공간 경계를 가진다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 우리 말로 바꾸면, IFC 에서 바깥 영역은 두 가지다. 사람이 쓰는 바깥 실(대지 아래의 IfcSpace)과, 외피의 바깥쪽을 이름 붙이는 바깥 영역(IfcExternalSpatialElement)이다.</p>
+<p>우리 소속 규칙은 바닥 하나로 정한다(작업 가설 H-60-3). 실의 기준점이 그 실 레벨의 판 위에 있으면 그 층에, 판이 없어 지반 위면 대지에 속한다. 대지 경계 밖이면 오류다. 실 ID 가 이미 기준점이 든 DCEL face 에 붙으므로 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>, 소속도 같은 기준점 하나로 판정된다. 시험 장면에서 실내 S1 은 층 L1, 앞마당 Y1 과 뒷마당 Y2 는 대지, 노대 B1 은 층 L2, 옥상광장 R1 은 층 RF 이고, 도로 위에 잘못 놓은 실은 오류다 <sup class="refs"><a class="ref" href="#C41">C41</a></sup>. 그림 6 이 네 경우다 (<a class="fref" href="#F6">F6</a>).</p>
+<figure id="F6" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 216" role="img" aria-label="마당" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.38,197.13 188.62,197.13 188.62,171.59 18.38,171.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="26.9,171.59 114.14,171.59 114.14,120.52 26.9,120.52" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="114.14,170.53 188.62,170.53 188.62,165.21 114.14,165.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="114.14,170.53 119.46,170.53 119.46,94.99 114.14,94.99" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="70.52" y="143.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">Y1</text>
+    <text x="70.52" y="99.24" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 대지</text>
+    <text x="152.44" y="137.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">S1 → 층 L1</text>
+    
+  </svg><div class="panel-title">(a) 마당</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 216" role="img" aria-label="중정" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.38,197.13 188.62,197.13 188.62,171.59 18.38,171.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="71.58,171.59 135.42,171.59 135.42,120.52 71.58,120.52" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="18.38,170.53 71.58,170.53 71.58,165.21 18.38,165.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="135.42,170.53 188.62,170.53 188.62,165.21 135.42,165.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="66.26,170.53 71.58,170.53 71.58,94.99 66.26,94.99" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="135.42,170.53 140.74,170.53 140.74,94.99 135.42,94.99" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="103.5" y="143.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">중정</text>
+    <text x="103.5" y="99.24" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 대지</text>
+    
+  </svg><div class="panel-title">(b) 중정</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 216" role="img" aria-label="노대" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.38,197.13 188.62,197.13 188.62,171.59 18.38,171.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="71.58,90.73 114.14,90.73 114.14,52.43 71.58,52.43" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="114.14,170.53 188.62,170.53 188.62,165.21 114.14,165.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="71.58,96.05 188.62,96.05 188.62,90.73 71.58,90.73" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="114.14,170.53 119.46,170.53 119.46,96.05 114.14,96.05" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="114.14,90.73 119.46,90.73 119.46,46.05 114.14,46.05" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="92.86" y="71.58" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">B1</text>
+    <text x="86.48" y="33.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 층 L2</text>
+    <text x="65.2" y="143.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">지반 위 = Y1</text>
+    
+  </svg><div class="panel-title">(c) 노대</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 216" role="img" aria-label="옥상광장" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.38,197.13 188.62,197.13 188.62,171.59 18.38,171.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="44.98,90.73 162.02,90.73 162.02,52.43 44.98,52.43" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="39.66,170.53 167.34,170.53 167.34,165.21 39.66,165.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="39.66,96.05 167.34,96.05 167.34,90.73 39.66,90.73" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="39.66,170.53 44.98,170.53 44.98,67.33 39.66,67.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.02,170.53 167.34,170.53 167.34,67.33 162.02,67.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="103.5" y="73.71" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1 옥상광장</text>
+    <text x="103.5" y="35.41" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 층 RF</text>
+    <g class="fig-scale"><line x1="12" y1="208" x2="54.56" y2="208" /><text x="60.56" y="208" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(d) 옥상광장</div></div></div>
+<figcaption><b>F6</b> 그림 6. 바깥 실의 소속은 바닥이 정한다(작업 가설 H-60-3). 실의 기준점이 그 레벨의 판 위에 있으면 층, 판이 없고 지반 위면 대지에 속한다. (a) 앞마당 Y1: 지반 위 → 대지. 벽 너머 실내 S1 은 L1 판 위 → 층 L1. (b) 건물 안쪽의 중정도 바닥이 지반이면 대지다. (c) 노대 B1 은 평면에서 마당 위에 있어도 L2 판의 덧붙이는 영역(adds) 위 → 층 L2. (d) 옥상광장 R1 은 지붕 판 위 → 층 RF. 대지 경계 밖에 놓인 바깥 실은 오류다(K11·K12). 법령이 &#39;옥상광장&#39;·&#39;노대&#39;라고 부르는 곳이 실내가 아니어도 층에 묶이므로, 그 둘레 난간 검사(#59)가 층 정보를 그대로 쓴다 <sup class="refs"><a class="ref" href="#C6">C6</a>, <a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>이 규칙은 &#39;지붕이 있나&#39;가 아니라 &#39;무엇을 딛고 서나&#39;를 본다. 그래서 건물 안쪽의 중정도 바닥이 지반이면 대지에 속하고, 하늘이 열린 노대와 옥상광장도 판 위면 층에 속한다. 노대와 옥상광장을 층에 두면, 법령이 &#39;2층 이상 노대&#39;, &#39;옥상광장&#39;처럼 층으로 부르는 난간 조건을 그대로 판정할 수 있다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 반대로 마당을 대지에 두면 지반 높이(지형 면)에서 바닥 높이를 얻는다. 실의 바닥은 판이면 레벨에서, 지반이면 지형에서 나온다.</p>
+<p>평면에서는 대지 경계가 L1 의 바깥 face 를 닫는다. 지금은 건물 밖이 무한 face(외부) 하나인데, 대지 경계가 들어오면 &#39;경계 − 건물 윤곽&#39;이 유한한 face 가 되고, 바깥 실은 그 face 를 기준점으로 나눈다. 시험 장면에서 767.0 − 182.0 의 대지 face 에서 Y1 72.0, Y2 147.0 을 빼면 366.0㎡ 가 남는다. 이 나머지는 따로 실을 만들지 않고 대지 자신으로 둔다 <sup class="refs"><a class="ref" href="#C41">C41</a></sup>. 이것은 12-13 회의가 만든 #69(바깥 face 쪼개기) 카드와 같은 연산이다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>. 노대 B1 은 평면에서 Y1 위에 겹치지만 L2 의 face 에 있으므로 L1 의 대지 face 를 나누지 않는다. 대지 위 울타리는 숙주 없는 난간의 자유 경로로 적는다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>.</p>
+</section>
+<section id="s5"><h2>5. 남은 쟁점</h2>
+<p>가장 큰 쟁점은 바깥 실의 소속이다. 바닥이 정하는 규칙(추천)은 판정이 기준점 하나로 끝나지만, 실 정의서의 storey 칸을 container(층 | 대지)로 바꿔야 한다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 모든 바깥 실을 대지에 두는 안은 노대·옥상광장의 층 정보를 잃고, 모든 실을 층에 두는 안은 지반 위 마당의 높이를 지형에서 얻을 수 없다. decisions.md 의 결정 요청 (가)다.</p>
+<p>둘째는 데이텀 칸의 자리다. 대지로 옮기면(추천) 레벨 정의서의 site_datum 이 파생 칸이 되고 ADR-0029 결정 1 의 &#39;입력&#39;은 대지 쪽 입력으로 읽힌다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a></sup>. 결정 요청 (나)다. 셋째는 경계의 원본이다. 필지 목록(추천)은 법의 대지 정의와 같지만 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup>, 필지 일부만 대지로 쓰는 경우(분할 예정)를 적으려면 자르는 선이 더 필요하다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 결정 요청 (다)다. 이 밖에 주출입이 없을 때의 대비책, 여러 건물이 한 대지에 있을 때 ±0 이 건물마다 다른지 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>, 지형 면(TIN)과 단면의 지반선 자르기는 정의서 9절의 열린 질문으로 남겼다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>첫째, 대지의 원본은 필지 목록과 도로·표고점·데이텀·지리 좌표·용도지역이고, 경계·대지면적·지형 면·법령 지표면은 파생이다. 법이 대지를 필지의 합으로 보므로 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup> 경계를 손으로 그리지 않는다. 우리에게는 #43 의 가져오기 파이프라인이 필지 목록만 채우면 대지가 바로 선다는 뜻이다(결정 요청 다).</p>
+<p>둘째, 높이 사슬은 대지 datum → GL 레벨(step) → FL 이고, datum 의 기본값은 주출입 바깥 지반 + step 이다. 주출입을 옮겨도 레벨 레코드는 그대로이고 datum 만 따라간다. 그래서 레벨 정의서의 site_datum 은 대지로 옮기고 레벨에는 상대 높이만 남긴다(결정 요청 나). 주출입이 없을 때 대지 원점으로 돌아가는 대비책은 경사 대지에서 건물을 묻으므로 다시 볼 일이다.</p>
+<p>셋째, 바깥 실의 소속은 바닥이 정한다: 판 위면 층, 지반 위면 대지. 마당과 중정은 대지에, 노대와 옥상광장은 층에 속하고, 대지 경계가 L1 의 바깥 face 를 닫는다. 실 정의서의 storey 칸이 container 로 바뀌는 A등급 변경이라 결정 요청 (가)가 가장 중요하다.</p>
+<p>남은 일: IFC 4.3 IfcSite·Pset_SiteCommon 페이지 재열람과 법령 정본 대조(건축법 제2·46·47조, 시행령 제3·119조), 지형 면(TIN)과 단면 지반선 자르기, #69 바깥 face 쪼개기와 바깥 실의 연결이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>ADR-0030 은 대지(IfcSite)를 실·구역과 함께 공간 원자로 원자 목록 v2 에 넣었고, IFC 가 독립 클래스로 두는 것만 원자로 더한다고 적었다(D-015 A).</td><td><a href="#src-S1">S1</a></td><td>결정 4 표와 둘째 글머리</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>ADR-0030 은 새 원자 넷(난간·대지·구역·점 질서)과 뷰의 정의서가 M2(12-20) 전에 필요하다고 적었다.</td><td><a href="#src-S1">S1</a></td><td>결과: 감수할 점</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>ADR-0029 는 해발 데이텀을 입력(RefElevation 대응)으로, GL 을 주출입 기준을 기본값으로 하는 설계 입력으로, 법령 지표면을 입력 칸 없는 목적별 계산값으로 정했다.</td><td><a href="#src-S2">S2</a></td><td>결정 1~3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>ADR-0032 결정 3(D-031 A)은 GL 레벨이 entrance(주출입 문)와 step(FL − GL)을 들고, 1층 FL = GL + step, 주출입이 없으면 대지 원점 높이로 정했고, 책임자는 주출입을 기준으로 땅을 평탄화하면서 GL 데이텀을 잡는다고 했다.<br><q>보통은 주출입을 기준으로 땅을 평탄화하면서 gl 데이텀을 잡을테니까</q></td><td><a href="#src-S3">S3</a></td><td>결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>레벨 정의서 v0.4 는 kind(FL/GL), entrance, step, site_datum(건물 ±0.00 의 해발, IfcSite.RefElevation 대응) 칸을 두고, 대지 정의서가 생기면 site_datum 을 대지로 옮길지를 열린 질문으로 남겼다.</td><td><a href="#src-S4">S4</a></td><td>v0.4 변경 표, §4 파라미터, §9 첫 항목</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>실 정의서 v0.5 초안은 storey 를 필수 칸으로 두고, 외부 공간(대지)을 정의와 범위 밖에 두며, 옥상광장·노대를 외부 공간이라 실 용도 값에서 보류했다.</td><td><a href="#src-S5">S5</a></td><td>§2 정의, §4 storey 행, v0.5 변경 표 &#39;보류 값&#39; 행, 범위 밖</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>IFC 4.3 의 IfcSite 는 공사가 이뤄질 정해진 땅의 영역이고, 정밀한 지리 정보는 지오레퍼런싱 개체에서 얻어야 한다.</td><td><a href="#src-S6">S6</a></td><td>#43 C29 (5.4.3.63.1 원문확인 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>IFC 4.3 의 IfcSite.RefElevation 은 해수면 기준 데이텀 높이이고, RefLatitude·RefLongitude 는 기준점의 세계 위경도다.</td><td><a href="#src-S6">S6</a></td><td>#43 C30 (5.4.3.63.3 속성 10~12 원문확인 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>IFC 4.3 의 IfcSite 는 FootPrint 를 2D 곡선으로, Body 를 입체나 면 모델로 적을 수 있고, LandTitleNumber 대신 Pset_LandRegistration 을 쓴다.</td><td><a href="#src-S6">S6</a></td><td>#43 C31 (5.4.3.63.3 속성 13, 5.4.3.63.5 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>IFC 4.3 에서 IfcBuilding 의 ElevationOfRefHeight 와 ElevationOfTerrain 은 폐기되어 쓰지 않는다.</td><td><a href="#src-S6">S6</a></td><td>#43 C32 (5.4.3.9.3 속성 10·11 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>IfcMapConversion 은 국지 공학 좌표계를 지도 좌표계로 바꾸며 Eastings·Northings 와 연직 데이텀 기준 OrthogonalHeight 를 적는다.</td><td><a href="#src-S6">S6</a></td><td>#43 C33 (8.18.3.6 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>IfcProjectedCRS 의 Name 은 EPSG 목록의 이름을 쓰고, 이름이 연직 데이텀을 정하지 않으면 VerticalDatum 을 적는다.</td><td><a href="#src-S6">S6</a></td><td>#43 C34 (8.18.3.11.3 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>IFC4 COBie 문서는 IfcSite 를 물로 덮였을 수도 있는 정해진 땅의 영역으로 정의하고, CompositionType 으로 대지 복합(COMPLEX)·대지(ELEMENT)·대지 일부(PARTIAL)를 나누며, 프로젝트가 여러 대지에 걸칠 수 있다고 적는다.<br><q>a defined area of land, possibly covered with water</q></td><td><a href="#src-S7">S7</a></td><td>5.4.3.12 정의, 속성표 CompositionType</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>같은 문서는 대지의 국지 배치를 포함하는 공간 요소에 상대적으로 또는 프로젝트 세계 좌표계에 절대적으로 두고, 위경도·고도가 있으면 그것이 대지 국지 원점(0,0,0)의 WGS84 위치라고 적는다.</td><td><a href="#src-S7">S7</a></td><td>5.4.3.12 배치(Placement) 설명</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>같은 문서는 건물의 기준 높이가 대지와 같은 데이텀을 쓰고, 층 높이는 그 건물의 기준 높이에 상대적이라고 적는다.</td><td><a href="#src-S7">S7</a></td><td>5.4.3.12 배치·높이 설명</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>IFC4 COBie 문서의 IfcSpace 정의는 실이 건물 층에, 바깥 실이면 대지에 연결된다고 적는다.<br><q>A space is associated to a building storey (or in case of exterior spaces to a site)</q></td><td><a href="#src-S8">S8</a></td><td>5.4.3.13 정의</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>IFC 4.4 문서의 IfcExternalSpatialElement 는 건물 대지의 바깥 영역을 논리적(공기 공간 등) 또는 물리적(경사 지반 등)으로 정의하고, IfcExternalSpatialStructureElement(→ IfcSpatialElement)의 하위형이며 BoundedBy 로 공간 경계를 가진다. IFC4 에서 새로 생겼다.<br><q>defines external regions at the building site</q></td><td><a href="#src-S9">S9</a></td><td>엔터티 정의, 상속 표, 역속성 BoundedBy</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>OSArch 위키는 공간 트리의 최상위가 보통 IfcSite 이고, 대지 하나가 건물 여럿을 가질 수 있다고 설명한다.</td><td><a href="#src-S10">S10</a></td><td>IFC spatial tree 본문과 예</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>IfcSpaceTypeEnum 의 EXTERNAL·INTERNAL 은 폐지 예정이다.</td><td><a href="#src-S5">S5</a></td><td>§1 PredefinedType (실 정의서 C16, #4 원문확인 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>Pset_SiteCommon 에는 BuildableArea, SiteCoverageRatio, FloorAreaRatio, BuildingHeightLimit, TotalArea 같은 칸이 있다.</td><td><a href="#src-S11">S11</a></td><td>기억 (IFC 4.3 Pset 페이지는 이번에 열지 못함)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>건축법 제2조 제1항 제1호에서 대지는 공간정보관리법에 따라 각 필지로 나눈 토지이고, 단서로 둘 이상의 필지를 하나의 대지로 하거나 필지 일부를 대지로 할 수 있다.</td><td><a href="#src-S12">S12</a></td><td>#43 C16 (제2조 원문확인 재인용), S13 해석문의 단서 언급</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>건축법 시행령 제3조 제1항은 법 제2조 제1항 제1호 단서에 따라 둘 이상의 필지를 하나의 대지로 할 수 있는 토지를 각 호로 정하고, 제1호는 하나의 건축물을 두 필지 이상에 걸쳐 건축하는 경우 그 각 필지를 합한 토지다(2021-12 해석문에 인용된 조문).<br><q>하나의 건축물을 두 필지 이상에 걸쳐 건축하는 경우</q></td><td><a href="#src-S13">S13</a></td><td>관계 법령: 건축법 시행령 제3조 제1항 본문과 제1호</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>법제처는 다가구주택의 세대수 요건을 대지 단위로 판단하고, 분할하려는 필지를 하나의 대지로 볼 수 있다고 해석했다(21-0594).</td><td><a href="#src-S13">S13</a></td><td>회답과 이유</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>건축물의 대지는 2m 이상이 도로에 접해야 한다.</td><td><a href="#src-S12">S12</a></td><td>#43 C17 (건축법 제44조 제1항 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>건축선은 대지와 도로의 경계선이고, 소요 너비에 못 미치는 도로이면 중심선에서 소요 너비의 1/2 만큼 물러난 선이다.</td><td><a href="#src-S12">S12</a></td><td>#43 C20 (건축법 제46조 제1항 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>대지면적은 대지의 수평투영면적이고, 건축선이 정해진 경우 그 건축선과 도로 사이 면적을 뺀다.</td><td><a href="#src-S12">S12</a></td><td>#43 C18 (시행령 제119조 제1항 제1호 가목 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>지표면에 고저차가 있으면 건축물 주위가 접하는 지표면 높이를 수평거리로 가중평균한 수평면을 지표면으로 보고, 고저차가 3m 를 넘으면 3m 이내마다 정한다.</td><td><a href="#src-S12">S12</a></td><td>#43 C21 (시행령 제119조 제2항 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>건폐율은 건축면적의, 용적률은 연면적의 대지면적에 대한 비율이고(건축법 제55·56조), 용도지역별 상한은 국토계획법 제77·78조가 정하며 실제 비율은 지자체 도시·군계획조례가 정한다.</td><td><a href="#src-S14">S14</a></td><td>건폐율 및 용적률의 개념 본문</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>EPSG:5186 은 GRS80 타원체의 횡메르카토르 평면 좌표계로 2010 년부터 옛 Bessel 계열 좌표계를 대체했다.</td><td><a href="#src-S12">S12</a></td><td>#43 C8 (epsg.io 재인용)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>연속지적도는 참고용 도면정보이고 측량에 쓸 수 없으며, 공공데이터포털 전국 파일은 변경금지 유형이다.</td><td><a href="#src-S12">S12</a></td><td>#43 C1·C2·C4 재인용</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>건축법 제47조는 건축물과 담장이 건축선의 수직면을 넘지 못하게 한다.</td><td><a href="#src-S11">S11</a></td><td>기억 (조문 미열람)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>필지는 지번과 함께 19자리 필지고유번호(PNU)로 식별된다.</td><td><a href="#src-S11">S11</a></td><td>기억 (#43 C7 도 추정)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>#43 의 가상 대지는 필지 (0,0)(25,0)(26,30)(−1,29), 남쪽 8m 도로·북쪽 3m 골목, 지형 z = 32 + 0.02x + 0.2y, 건물 윤곽 (6,5)~(20,18), 주출입 (12.5,5), 문턱 0.15 이고, 손으로 잡은 GL 33.25·1층 바닥 33.40·법령 지표면 34.56·대지면적 753.5 를 냈다.</td><td><a href="#src-S12">S12</a></td><td>site.json, 주장표 C45</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>#36 은 IfcSite 에 윤곽(FootPrint)은 있어도 건축선 같은 규제선을 적는 칸은 없다고 정리했고, #31 은 대지 원자가 생기면 GL 을 그쪽으로 옮긴다고 했다.</td><td><a href="#src-S12">S12</a></td><td>#43 C39·C40 재인용</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>12-13 계획 회의는 #59~#62 를 새 원자 정의서 넷(난간·대지·구역·점 질서)으로, #69 를 국소 편집 여섯째(바깥 face 쪼개기)로 만들었다.</td><td><a href="#src-S15">S15</a></td><td>새 이슈 목록</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>실 정의서(v0.4 부터)는 실 ID 를 기준점이 든 DCEL face 에 붙이고, 윤곽을 그 face 의 바깥 경계에서 파생한다(ADR-0024).</td><td><a href="#src-S5">S5</a></td><td>v0.4 변경 표 ref_point·outline 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>#59 난간 정의서 초안은 숙주가 없는 난간(대지 위 울타리 등)만 path.free 점 목록을 원본으로 받고, 옥상광장·2층 이상 노대의 난간 높이 검사를 숙주 판의 층으로 판정한다.</td><td><a href="#src-S16">S16</a></td><td>§4 path.free 행, §6-1 첫 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>시험 장면에서 경계 = P1a(376.1) ∪ P1b(390.9) = 767.0㎡(꼭짓점 넷), 건물이 두 필지에 걸치고, 골목 건축선 0.50 후퇴 뒤 대지면적 753.5㎡, 건물 윤곽은 건축선 안이다.</td><td><a href="#src-S17">S17</a></td><td>검사 K1~K4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>표고점 다섯의 평면 맞춤에서 주출입 바깥 지반은 33.25 이고, datum 기본값 33.40·GL elevation -0.15 이 나오며, 주출입을 북쪽으로 옮기면 datum 만 36.00 으로 바뀐다.</td><td><a href="#src-S17">S17</a></td><td>검사 K5~K7</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>주출입이 없으면 FL 32.15 이 건물 둘레 최저 지반 33.12 보다 낮고, datum 을 33.00 으로 덮어쓰면 주출입 평탄화가 −0.40 이며, 법령 지표면 34.56 은 네 경우 모두 같다.</td><td><a href="#src-S17">S17</a></td><td>검사 K8~K10</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C41"><td class="id">C41</td><td>바닥 규칙으로 S1 → 층 L1, Y1·Y2 → 대지, B1 → 층 L2, R1 → 층 RF, 대지 밖 실 → 오류이고, L1 대지 face 의 나머지는 366.0㎡ 다.</td><td><a href="#src-S17">S17</a></td><td>검사 K11~K13</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>ADR-0029·0030·0032, 레벨 정의서 v0.4, 실 정의서 v0.5 초안(#58 브랜치), 12-13 계획 회의록, #43 대지 처리 보고서(주장표와 site.json), #59 난간 정의서 초안을 읽었다. IFC 4.3 의 IfcSite 페이지는 WebFetch 로 열려 했으나 다른 주소로 넘어간 뒤 접속 승인 시간 초과로 막혀, #43 의 원문확인 기록을 재인용해 2차자료로 표시했다. 대신 IFC4 COBie 모델 뷰 문서의 IfcSite·IfcSpace 페이지(NIBS 사본)와 IFC 4.4 터널 문서의 IfcExternalSpatialElement 페이지를 열어 읽었다(판 이름을 주장에 적었다). 법령은 국가법령정보센터의 법령해석 페이지에 인용된 건축법 시행령 제3조 제1항을 읽었고, 다른 법령 조문은 #43 의 기록과 찾기쉬운 생활법령정보 해설로 확인해 2차자료로 표시했다. 이 폴더의 figures.mjs 가 #43 의 가상 대지를 두 필지로 나눈 시험 장면을 만들고, 경계 합집합·건축선 후퇴·표고점 평면 맞춤·높이 사슬·실 소속을 계산해 검사 열세 개를 돌린 뒤 results.json 과 data.json 을 쓴다.</p>
+<h3>한계</h3><ul><li>IFC 4.3 의 IfcSite 페이지는 ifc43-docs 주소에서 standards.buildingsmart.org/IFC/DEV 로 넘어간 뒤 접속 승인 시간 초과로 열지 못했다. 4.3 주장은 #43 의 원문확인 기록 재인용(2차자료)이고, 원문으로 읽은 것은 IFC4 COBie 모델 뷰 판과 IFC 4.4 터널 판이다. Pset_SiteCommon 은 열지 못했다(추정).</li><li>법령은 시행령 제3조 제1항 본문과 제1호만 국가법령정보센터 해석문(2021-12)의 인용으로 읽었다. 현행 조문 대조, 제3조의 다른 호, 건축법 제2·44·46·47조와 시행령 제119조는 #43 기록이나 기억에 기댔다. nepla 의 시행령 사본은 조문이 표시되지 않았다.</li><li>WebFetch 는 페이지를 요약 모델로 읽어 돌려준다. 짧은 인용은 요약에 실린 문장이다.</li><li>시험 장면은 가상 대지 하나, 평면 지형, 건물 하나다. 필지 일부 대지, 여러 건물, 곡선 경계, TIN 지형, 경사 대지의 단면 지반선, 바깥 실의 바닥 높이(지형 위 바닥)는 계산하지 않았다. 지리 좌표 값은 두지 않았다.</li></ul>
+<h3>다음 질문</h3><ul><li>지형 면과 지반선 v0: 표고점 → TIN, 단면이 지형을 잘라 지반선을 얻고, 바깥 실의 바닥 높이와 주출입 평탄화를 지형 위에서 계산(#43 다음 카드 후보 2 와 같음).</li><li>대지 법령 정본 대조: 건축법 제2·44·46·47조, 시행령 제3·31·119조, 국토계획법 제77·78조를 국가법령정보센터 원문으로, IfcSite·Pset_SiteCommon 을 IFC 4.3 원문으로 확인.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. ADR-0030 원자 목록 v2 (docs/adr/ADR-0030-atomic-element-list-v2.md, proposed) · 해설</li><li id="src-S2">S2. ADR-0029 높이 기준 셋 (docs/adr/ADR-0029-height-datums.md, proposed) · 해설</li><li id="src-S3">S3. ADR-0032 칸 규약 (docs/adr/ADR-0032-slab-top-rule-gl-fields.md, proposed) · 해설</li><li id="src-S4">S4. 요소 정의서 EL-X-level v0.4 (research/elements/EL-X-level.md, main) · 해설</li><li id="src-S5">S5. 요소 정의서 EL-IfcSpace-space v0.5 초안 (claude/research-58-definitions-v05 브랜치, 머지 전) · 해설</li><li id="src-S6">S6. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcSite.htm" rel="noopener">R-2026-12-11-site-datum (#43) 주장표 C8·C29~C34 (IFC 4.3.2 IfcSite·IfcBuilding·IfcMapConversion·IfcProjectedCRS 원문확인 기록). 이번 실행의 IfcSite 재열람은 다른 주소로 넘어간 뒤 접속 승인 시간 초과</a> · 해설</li><li id="src-S7">S7. <a href="https://nibs.org/files/docs/MVD_COBIE/schema/ifcproductextension/lexical/ifcsite.htm" rel="noopener">IFC4 COBie 모델 뷰 문서 5.4.3.12 IfcSite (NIBS 사본)</a> · 표준</li><li id="src-S8">S8. <a href="https://nibs.org/files/docs/MVD_COBIE/schema/ifcproductextension/lexical/ifcspace.htm" rel="noopener">IFC4 COBie 모델 뷰 문서 5.4.3.13 IfcSpace (NIBS 사본)</a> · 표준</li><li id="src-S9">S9. <a href="https://bsi-infraroom.github.io/IFC-Documentation-Tunnel/4_4_0_0/general/HTML/schema/ifcproductextension/lexical/ifcexternalspatialelement.htm" rel="noopener">IFC 4.4.0.0 터널 문서, IfcExternalSpatialElement (bSI InfraRoom)</a> · 표준</li><li id="src-S10">S10. <a href="https://wiki.osarch.org/index.php/IFC_-_Industry_Foundation_Classes/IFC_spatial_tree" rel="noopener">OSArch 위키, IFC spatial tree</a> · 해설</li><li id="src-S11">S11. 작성자 기억 (IFC 속성 집합, 건축법 제47조, 필지고유번호 형식) · 해설</li><li id="src-S12">S12. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-11-site-datum" rel="noopener">R-2026-12-11-site-datum (#43) 대지 처리 보고서: 본문, 주장표 C1~C21·C39·C40·C45, site.json</a> · 해설</li><li id="src-S13">S13. <a href="https://law.go.kr/expcInfoP.do?expcSeq=332745" rel="noopener">국가법령정보센터, 법제처 법령해석 21-0594 (2021-12-07): 관계 법령에 인용된 건축법 시행령 제3조 제1항</a> · 원전</li><li id="src-S14">S14. <a href="https://www.easylaw.go.kr/CSA/template/hwp/csm/2861/2-1-2-1/parsed/content.view.html" rel="noopener">찾기쉬운 생활법령정보, 건폐율 및 용적률의 개념</a> · 해설</li><li id="src-S15">S15. 회의록 2026-12-13 계획 회의 (claude/research-58-definitions-v05 브랜치의 meetings/2026-12-13-planning.md) · 해설</li><li id="src-S16">S16. #59 난간 정의서 v0.1 초안 (claude/research-59-railing 브랜치의 research/elements/EL-IfcRailing-railing.md) · 해설</li><li id="src-S17">S17. 이 보고서의 figures.mjs 실행 출력과 results.json · 해설</li><li id="src-S18">S18. <a href="https://www.nepla.ai/law/%EA%B1%B4%EC%B6%95%EB%B2%95%20%EC%8B%9C%ED%96%89%EB%A0%B9" rel="noopener">국가법령정보센터, 건축법 시행령 (nepla.ai 사본, 시행 2026.10.06 머리 정보만 표시, 조문 없음)</a> · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
