@@ -1,9 +1,9 @@
 ---
 id: EL-IfcSpace-space
-version: 0.4.0
+version: 0.5.0
 status: draft
 owner: research
-updated: 2026-12-12
+updated: 2026-12-13
 category: space
 ---
 
@@ -15,6 +15,16 @@ category: space
 파일 경로: `research/elements/EL-IfcSpace-space.md`
 근거 보고서: `research/reports/2026-12-08-slab-space-spec/` (R-2026-12-08-slab-space-spec, 이슈 #15)
 따르는 결정(초안): ADR-0005 결정 5(실체 액션은 물리·공간 쌍), ADR-0010(층이 레벨 참조), ADR-0012(공간 연산, ID, 부모, 라벨). D-005(공간의 국소 축·격자)는 방향만 정해져 선택 칸으로 둔다.
+
+## v0.5 초안 변경 (#52, 2026-12-13) — 실 용도 표지
+근거 보고서: `research/reports/2026-12-13-space-use-tags/` (R-2026-12-13-space-use-tags). ADR-0030 결정 5(실 용도 표지 = 실의 분류 칸)의 값 목록 제안이다. 값 집합은 그 보고서 `decisions.md` 결정 요청의 추천안(작업 가설 H-52-1)이고, 승인 전이다. 근거의 Cn 은 그 보고서의 주장 번호다.
+
+| 칸 | v0.4 | v0.5 초안 | 근거 |
+|---|---|---|---|
+| use (실 용도 표지, 새 칸) | 없음(name 자유 문자열만) | 열거: **거실 / 비거실 / 복도 / 계단실 / 부속실**, 비우면 미지정(규칙 E 그대로). 사용자가 붙인다 | ADR-0030 결정 5, R-2026-12-13-space-use-tags C1·C6·C11·C23, 그림 1 |
+| stair_grade (새 칸) | 없음 | use = 계단실일 때만: **직통 / 피난 / 특별피난**. 사용자가 고른다(층수에서 자동 채우기는 다음 일) | C12·C13·C14, 그림 5 |
+| kind | SPACE | 그대로 SPACE. IFC 로 낼 때 use 가 있으면 PredefinedType USERDEFINED + ObjectType 코드(HABITABLE, NON_HABITABLE, CORRIDOR, STAIRWELL[_DIRECT/_EGRESS/_SPECIAL], STAIR_VESTIBULE), LongName = name | C18~C20·C36(추정), 그림 3 |
+| 보류 값 | - | 피난안전구역(층 단위 → 층·구역), 관람실·집회실(건물 용도 #7 뒤 거실의 하위), 옥상광장·노대(외부 공간). 방화·피난 구획은 구역 원자(IfcSpatialZone FIRESAFETY) | C10·C15·C17·C24·C26, 그림 2 |
 
 ## v0.4 변경 (#46, 2026-12-12)
 근거 보고서: `research/reports/2026-12-12-definitions-v04/` (R-2026-12-12-definitions-v04). 12-11 회의 결정(ADR-0024~0029 초안, 머지 전)을 반영했다. "작업 가설 H-46-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다. 근거의 Cn 은 그 보고서의 주장 번호다.
@@ -61,6 +71,8 @@ category: space
 | outline (축 윤곽) | 파생 | 기준점이 든 face 의 바깥 경계. 각 변은 경계 요소의 기준선(축) 위. 변 기하 line / arc{mid} | - (v0.4, ADR-0024 결정 4, ADR-0025 결정 1. v0.1 은 원본·필수 다각형) |
 | name (이름·용도) | 문자열 | 자유. IFC LongName 에 해당(추정) | 없음 |
 | kind (종류) | 열거 | SPACE | SPACE |
+| use (실 용도 표지) | 열거 | 거실 / 비거실 / 복도 / 계단실 / 부속실 / 미지정. 문 여는 쪽 예외(T2)와 egress_required 자동 표시(T1)의 입력 | 미지정 (v0.5 초안, H-52-1) |
+| stair_grade (계단실 등급) | 열거 | use = 계단실일 때만. 직통 / 피난 / 특별피난 | 직통 (v0.5 초안, H-52-1) |
 | labels (라벨) | 목록 | 액션만 붙이고 지운다(ADR-0012 5항) | 없음 |
 | frame (국소 축·격자) | 요소 ID | 선택. D-005 방향, 미정 | 없음(층의 전체 격자) |
 | boundaries (경계 목록) | 파생 | 변마다 {요소 ID 또는 가상, PHYSICAL/VIRTUAL, 반대편 실}. DCEL half-edge 로 계산(ADR-0020 결정 4, v0.4 에 옮김) | - |
@@ -126,7 +138,8 @@ category: space
 
 ## 9. 열린 질문
 - (v0.4) face 안쪽 점 규칙(#47): 원호 띠 실은 펼침각이 커지면 무게중심이 face 밖이다(T2 띠 r 19~23 에서 89.2°, R-2026-12-12-definitions-v04 검사 R4).
-- (v0.4) 실 용도 표지(통행 공간·복도)를 원자 목록에 둘지. 생기면 문 여는 쪽 예외의 입력이 된다(ADR-0028 결정 2).
+- (v0.5 초안에서 값 제안: #52) 실 용도 표지는 원자가 아니라 실의 분류 칸(ADR-0030). 값 집합(거실·비거실·복도·계단실·부속실 + 계단실 등급)은 결정 요청 H-52-1.
+- (v0.5) 복도가 아닌 통행 공간(홀·로비·전실)을 복도와 같이 볼지, 계단실 등급을 층수·바닥면적에서 자동으로 채울지. 근거: R-2026-12-13-space-use-tags 부록 B.
 - (v0.4 에서 닫힘: ADR-0024) 실 윤곽의 원본(결정 요청 1)과 모양만 바뀐 실의 ID(결정 요청 2) → 윤곽은 파생, ID 는 바깥 경계가 바뀔 때만 새로.
 - 실 윤곽의 원본 기준선: 벽 기준선(축 윤곽)인가 안쪽 면(안목 윤곽)인가(결정 요청 1). 벽 justification 이 면 정렬이면 축 윤곽은 벽의 어느 선을 따르나(기준선 = 벽 경로로 정의하면 정렬과 무관).
 - 모양만 바뀐 실(벽을 옮김)도 새 ID 인가(결정 요청 2, ADR-0012 3항의 범위).
