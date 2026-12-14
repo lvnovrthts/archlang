@@ -3,7 +3,7 @@ id: ops-progress
 version: 0.1.0
 status: draft
 owner: secretary
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # 진행 메모
@@ -16,6 +16,12 @@ updated: 2026-12-13
 
 ## research
 
+- 2026-12-14: #63 뷰 정의서 v0.1(평면 = 레벨 + 절단 1.20 + 경계·깊이, 단면 = 절단선 + 방향 + 깊이)과 표현 규칙표 v0 53행, 빈칸 V1~V9. D-047 A·D-048 A(ADR-0035) / research/reports/2026-12-14-view-rules/
+- 2026-12-14: #62 점 질서 정의서 v0.1. 원본 = 이름 붙은 점 목록 + at 세 꼴, 실 기준점·축 교점과 구분. D-045 A·D-046 A(ADR-0035) / research/reports/2026-12-14-point-order/
+- 2026-12-14: #61 구역 정의서 v0.1. 원본 = 실 목록 | 자기 윤곽, 층 넘김 = 레코드 하나 + 레벨 범위. D-044 A·D-053 A(ADR-0035) / research/reports/2026-12-14-zone/
+- 2026-12-14: #60 대지 정의서 v0.1. 경계 = 필지 합, datum = 대지 칸, 바깥 실 소속 = 바닥. D-043 A·D-051 A·D-052 A(ADR-0035). IFC 4.3 IfcSite 재열람 막힘 / research/reports/2026-12-14-site/
+- 2026-12-14: #59 난간 정의서 v0.1 — 경로 = 숙주 윤곽 − 빠지는 변 + inset, 법령은 검사. D-042 A·D-050 A(ADR-0035). 법령 원문 대조는 #74 / research/reports/2026-12-14-railing/
+- 2026-12-14: #58 정의서 v0.5 일괄 — D-032~D-037 반영, 어긋난 칸 11 수정, v0.4 장면 판 끝 모두 같음. D-041 B·D-049 C(ADR-0035). 남은 반영은 #79 / research/reports/2026-12-14-definitions-v05/
 - 2026-12-13: #56 다음 계보 지도 — 유형학·평면 기능 분석 10행(그대로 3/우회 3/못 옮김 3/읽기만 1), 빠진 이름 7, 카드 K1~K7. D-038 A·D-039 A(ADR-0034), D-040 A / research/reports/2026-12-13-lineage-map-typology/
 - 2026-12-13: #54 계보 v2 번역 시험 I(뒤랑·팔라디오·프레리 규칙 9: 그대로 2·우회 3·못 옮김 4, 세 체계 모두 #12 그림 1 평면 도달). D-033 A′ 방향(ADR-0034, 확정은 #55) / research/reports/2026-12-13-lineage-translation-1/
 - 2026-12-13: #53 위끝 관통 시험 — 철골 L3 관통·RC 보 아랫면 2.80, 쌍 표 v0 12행. D-036 B(joins 파생)·D-037 B(composite)(ADR-0033) / research/reports/2026-12-13-top-penetration-frame/
