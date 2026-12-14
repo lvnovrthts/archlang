@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구역: 원본은 실 목록이거나 자기 윤곽이고, 층은 레벨 범위로 넘는다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>구역: 원본은 실 목록이거나 자기 윤곽이고, 층은 레벨 범위로 넘는다</h1>
+<p class="meta">2026-12-14 · research · 이슈 #61 · R-2026-12-14-zone</p>
+<div class="abstract"><b>초록</b>ADR-0030 은 구역을 원자 목록 v2 의 공간 원자로 넣으면서 &#39;IfcSpatialZone 식, 자기 윤곽, 실과 겹침 허용&#39;이라고만 적었고 정의서는 없었다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 이 보고서는 카드 #61 의 세 질문에 답한다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 구역의 원본 칸은 실 목록 참조인가 자기 윤곽인가, 실 용도 표지(D-032)와 구역 종류는 어떻게 나뉘는가, 구역이 층을 넘을 때 어떻게 적는가. IFC 4.3 의 문서 원본을 열어 보니 IFC 는 두 방식을 모두 갖고 있었다. IfcZone 은 형상 없는 실의 묶음이고, IfcSpatialZone 은 자기 형상을 가질 수 있으며 실을 참조로 가리킨다. 원문은 실들과 모양이 다른 구획에는 IfcZone 을 쓸 수 없다고 적는다. 세 층 복도형 시험 장면에서 두 원본을 계산해 보면, 실 경계를 따르는 구역(임대 단위, 계단실 구획)은 실 목록이어야 벽을 옮길 때 따라오고, 복도를 가로지르는 방화구획은 자기 윤곽이어야 적을 수 있다. 그래서 정의서 v0.1 은 원본을 둘 중 하나로 받고 다른 쪽을 파생하며, 내보낼 때는 언제나 IfcSpatialZone 하나로 낸다. 층을 넘는 구역은 레코드 하나에 레벨 범위를 두고, 방화구획의 매층 구획 원칙은 칸이 아니라 검사로 둔다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 31</span><span class="badge g-2차자료">2차자료 6</span><span class="badge g-추정">추정 4</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>구역의 원본 칸은 무엇인가: 실 목록 참조인가, 자기 윤곽인가.</li><li>실 용도 표지(D-032)와 구역 종류는 어떻게 나뉘나.</li><li>구역이 층을 넘을 때 어떻게 적나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. IFC 는 구역을 두 가지로 적는다</a><a href="#s2">2. 원본 칸: 실 목록이거나 자기 윤곽이다</a><a href="#s3">3. 표지는 실의 값, 구역은 실 위의 겹이다</a><a href="#s4">4. 층을 넘는 구역은 레코드 하나와 레벨 범위다</a><a href="#s5">5. 남은 쟁점</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. IFC 는 구역을 두 가지로 적는다</h2>
+<p>IFC 에는 구역을 적는 클래스가 둘 있고, 둘을 가르는 것은 자기 형상이 있느냐다. <strong>IfcZone</strong> 은 실, 실의 일부, 다른 구역의 묶음이다. 구성원은 서로 붙어 있지 않아도 되고, 구역 자체는 형상을 갖지 않으며, 한 실이 여러 구역에 속할 수 있다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 구성원은 IfcRelAssignsToGroup 으로 묶고, 받을 수 있는 구성원은 IfcSpace·IfcZone·IfcSpatialZone 뿐이다 <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C9">C9</a></sup>.</p>
+<p><strong>IfcSpatialZone</strong> 은 위계가 없고 겹칠 수 있는, 어떤 기능적 고려에 따른 프로젝트의 분해이며 자기 배치와 형상을 가질 수 있다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 원문은 둘의 차이를 직접 적는다: IfcSpatialZone 은 자기 배치와 형상을 허용하고, IfcZone 은 실의 묶음일 뿐이다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 구역은 실과 요소를 IfcRelReferencedInSpatialStructure 로 가리키고, 구역 자신도 다른 공간 요소(예: 층)에게 같은 관계로 참조될 수 있다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>. 이 관계는 위계가 아니어서 한 요소가 여러 곳에 참조될 수 있고, IFC4 부터 실도 이 관계로 구역에 들어갈 수 있다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 그림 1 이 두 방식이다 (<a class="fref" href="#F1">F1</a>).</p>
+<figure id="F1">
+<svg viewBox="0 0 640 410" role="img" aria-label="그림 1. IFC 가 구역을 적는 두 방식과 우리 구역의 두 원본. 왼쪽 IfcZone 은 실(과 다른 구역)의 묶음이고 자기 형상이 없으며 IfcRelAssignsToGroup 으로 구성원을 받는다 [C6, C7, C9]. 오른쪽 IfcSpatialZone 은 자기 배치와 형상을 가질 수 있고, 실과 요소를 IfcRelReferencedInSpatialStructure 로 가리키며, 자신도 층 같은 공간 요소에게 같은 관계로 참조된다 [C1, C3, C12]. 우리 구역은 한 클래스(IfcSpatialZone)로 내보내되 원본을 둘 중 하나로 받는다: 실 목록(members, 흐린 화살표)이거나 자기 윤곽(outline). 원문 도판 없이 원문 서술에서 재구성했다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.16,142.4 247.64,142.4 247.64,96.36 37.16,96.36" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: IfcZone</title></polygon>
+    <polygon points="37.16,234.49 129.24,234.49 129.24,195.02 37.16,195.02" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: IfcSpace</title></polygon>
+    <polygon points="155.56,234.49 247.64,234.49 247.64,195.02 155.56,195.02" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: IfcSpace</title></polygon>
+    <polygon points="392.36,142.4 602.84,142.4 602.84,96.36 392.36,96.36" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: IfcSpatialZone</title></polygon>
+    <polygon points="392.36,234.49 484.44,234.49 484.44,195.02 392.36,195.02" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: IfcSpace</title></polygon>
+    <polygon points="510.76,234.49 602.84,234.49 602.84,195.02 510.76,195.02" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 층(Storey)</title></polygon>
+    <polygon points="201.6,372.62 438.4,372.62 438.4,320 201.6,320" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 구역 (원자)</title></polygon>
+    <text x="142.4" y="119.38" text-anchor="middle" dominant-baseline="central" class="fig-label">IfcZone</text>
+    <text x="83.2" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">IfcSpace</text>
+    <text x="201.6" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">IfcSpace</text>
+    <text x="497.6" y="119.38" text-anchor="middle" dominant-baseline="central" class="fig-label">IfcSpatialZone</text>
+    <text x="438.4" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">IfcSpace</text>
+    <text x="556.8" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">층(Storey)</text>
+    <text x="320" y="346.31" text-anchor="middle" dominant-baseline="central" class="fig-label">구역 (원자)</text>
+    <text x="142.4" y="50.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">IFC: 실의 묶음</text>
+    <text x="142.4" y="76.62" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">형상 없음 · 겹침 가능</text>
+    <g><polyline points="89.78,195.02 102.93,142.4" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="95.41,151.86 102.93,142.4 105.11,154.28" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="201.6,195.02 188.44,142.4" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="186.26,154.28 188.44,142.4 195.96,151.86" style="fill:var(--text-secondary)" /></g>
+    <text x="142.4" y="257.51" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">RelAssignsToGroup</text>
+    <text x="497.6" y="50.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">IFC: 공간 구역</text>
+    <text x="497.6" y="76.62" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">자기 배치·형상 · 겹침 가능</text>
+    <g><polyline points="438.4,195.02 451.56,142.4" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="444.04,151.86 451.56,142.4 453.74,154.28" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="556.8,195.02 543.64,142.4" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="541.46,154.28 543.64,142.4 551.16,151.86" style="fill:var(--text-secondary)" /></g>
+    <text x="497.6" y="257.51" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">RelReferencedIn…</text>
+    <g><polyline points="142.4,273.96 241.07,320" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="233.22,310.82 241.07,320 228.99,319.88" style="fill:var(--text-muted)" /><text x="142.4" y="300.27" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">members</text></g>
+    <g><polyline points="497.6,273.96 398.93,320" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="411.01,319.88 398.93,320 406.78,310.82" style="fill:var(--fig-accent)" /><text x="497.6" y="300.27" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">outline</text></g>
+    
+  </svg>
+<figcaption><b>F1</b> 그림 1. IFC 가 구역을 적는 두 방식과 우리 구역의 두 원본. 왼쪽 IfcZone 은 실(과 다른 구역)의 묶음이고 자기 형상이 없으며 IfcRelAssignsToGroup 으로 구성원을 받는다 <sup class="refs"><a class="ref" href="#C6">C6</a>, <a class="ref" href="#C7">C7</a>, <a class="ref" href="#C9">C9</a></sup>. 오른쪽 IfcSpatialZone 은 자기 배치와 형상을 가질 수 있고, 실과 요소를 IfcRelReferencedInSpatialStructure 로 가리키며, 자신도 층 같은 공간 요소에게 같은 관계로 참조된다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a>, <a class="ref" href="#C12">C12</a></sup>. 우리 구역은 한 클래스(IfcSpatialZone)로 내보내되 원본을 둘 중 하나로 받는다: 실 목록(members, 흐린 화살표)이거나 자기 윤곽(outline). 원문 도판 없이 원문 서술에서 재구성했다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<p>방화구획에 대해서는 원문이 선을 긋는다. IfcZone 의 설명은 구역의 한 용도가 방화구획이라고 하면서도, 구획에 독립된 형상이 필요하면 IfcSpatialZone 을 써야 하고, 묶은 실과 모양·크기가 다른 구역에는 IfcZone 을 쓸 수 없다고 적는다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 실의 묶음으로 방화구획을 적을 때 쓰는 ObjectType 값으로 FireCompartment, 여러 층을 지나는 ElevatorShaft, 수직·수평 덕트 공간이 예시되어 있다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>.</p>
+<p>IfcSpatialZone 의 종류값은 열둘이다. CONSTRUCTION, FIRESAFETY(방화 구역 또는 방화구획), LIGHTING, OCCUPANCY(특정 점유의 구역), SECURITY, THERMAL, TRANSPORT(사람이나 물건의 이동에 주로 쓰는 영역), VENTILATION, RESERVATION, INTERFERENCE, USERDEFINED, NOTDEFINED 다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. USERDEFINED 면 ObjectType 을 반드시 채운다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 12-12 회의가 2차자료를 원문으로 올리며 짚은 INTERFERENCE 는 사용자가 그리는 구역이 아니다. 두 공간 객체의 발자국이 겹치는 자리를 IfcRelInterferesElements 가 이 종류의 구역으로 적는다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C27">C27</a></sup>.</p>
+<p>우리 말로 바꾸면, IFC 는 &#39;실을 묶는 구역&#39;과 &#39;자기 모양을 가진 구역&#39;을 따로 두었고, 뒤의 것이 앞의 것을 품는다. IfcSpatialZone 도 실을 참조로 가리킬 수 있기 때문이다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C4">C4</a></sup>. 그래서 우리는 내보내는 클래스를 IfcSpatialZone 하나로 정하고, 원본을 어느 쪽으로 받을지만 따로 정한다. ADR-0030 의 &#39;IfcSpatialZone 식&#39;과도 맞다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>.</p>
+</section>
+<section id="s2"><h2>2. 원본 칸: 실 목록이거나 자기 윤곽이다</h2>
+<p>구역의 원본은 둘 중 하나로 받는 것이 맞다. <strong>실 목록</strong>(members), 곧 구역에 드는 실 ID 의 목록을 원본으로 하면 윤곽은 그 실들의 합집합으로 파생된다. <strong>자기 윤곽</strong>(outline), 곧 구역이 직접 갖는 수평 다각형과 레벨 범위를 원본으로 하면 걸친 실은 겹침 계산으로 파생된다. 한 레코드는 둘 중 하나만 원본으로 갖는다(우리 해석, 작업 가설 H-61-1). 표 1 이 칸 목록이다.</p>
+<div class="table-wrap"><table><caption>표 1. 구역 원본 칸과 파생 칸(정의서 v0.1 §4). H-61-n 은 decisions.md 의 작업 가설.</caption><thead><tr><th>칸</th><th>원본/파생</th><th>뜻</th><th>기본값</th></tr></thead><tbody><tr><td>by</td><td>원본</td><td>members | outline. 어느 쪽이 원본인가</td><td>members (H-61-1)</td></tr><tr><td>members</td><td>원본(by = members)</td><td>실 ID 목록. 여러 층의 실을 섞을 수 있다</td><td>-</td></tr><tr><td>outline · levels</td><td>원본(by = outline)</td><td>수평 다각형(변 기하는 실과 같음) + [from_level, to_level]</td><td>levels = 현재 층 하나</td></tr><tr><td>kind</td><td>원본</td><td>IfcSpatialZoneTypeEnum 값. INTERFERENCE 는 받지 않는다(파생만)</td><td>필수</td></tr><tr><td>code</td><td>원본(kind = USERDEFINED)</td><td>우리 코드(REFUGE 피난안전구역 등)</td><td>-</td></tr><tr><td>vertical</td><td>원본</td><td>FIRESAFETY 가 층을 넘어도 되는 수직 구획(계단실·승강로)인가</td><td>거짓</td></tr><tr><td>footprint</td><td>파생</td><td>층마다 발자국 고리 목록</td><td>-</td></tr><tr><td>levels(members)</td><td>파생</td><td>구성 실의 층에서 [최저, 최고]</td><td>-</td></tr><tr><td>covers · crossings</td><td>파생</td><td>온전히 든 실, 걸친 실(덮은 비율), 구역 경계가 가로지르는 실</td><td>-</td></tr></tbody></table></div>
+<p>두 원본은 벽을 옮길 때 다르게 움직인다. 시험 장면은 세 층 복도형 건물(가상 예, 외곽 축 26×12)이고 층마다 실 일곱이 있다. L1 에 자기 윤곽 방화구획 둘(Z1 0~15, Z2 15~22), 실 목록 계단실 구획 하나(Z3), 실 목록 임대 단위 하나(Z4 = R1, R2)를 두었다 (<a class="fref" href="#F2">F2</a>). Z1 은 R1·R2·R4 를 온전히 덮고 복도를 0.68 만큼, Z2 는 R3·R5 와 복도 0.32 를 덮으며 둘은 겹치지 않는다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>.</p>
+<figure id="F2" class="wide">
+<svg viewBox="0 0 640 377" role="img" aria-label="그림 2. 시험 장면 L1 평면(가상 예, 외곽 축 26×12, 세 층 같은 평면). 실 일곱(R1~R5, 복도 C, 계단실 ST)에 실 용도 표지(D-032)가 하나씩 붙는다. 방화구획 Z1·Z2 는 자기 윤곽으로 적은 구역(파란 선)이고, 계단실 구획 Z3 은 실 목록 [ST@L1, ST@L2, ST@L3] 으로 적은 구역(채움)이다. Z1 은 R1·R2·R4 를 온전히 덮고 복도를 0.68 만큼, Z2 는 R3·R5 와 복도 0.32 를 덮는다(검사 K1~K3). 복도 위의 점은 구획선이 실을 가로지르는 자리이고, 그 자리에 방화문·셔터 같은 경계 요소가 있어야 한다는 검사 항목이 생긴다(우리 해석)." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.16,322.19 212.56,322.19 212.56,208.18 37.16,208.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="212.56,322.19 366.04,322.19 366.04,208.18 212.56,208.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="366.04,322.19 519.53,322.19 519.53,208.18 366.04,208.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="37.16,208.18 519.53,208.18 519.53,173.1 37.16,173.1" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="37.16,173.1 366.04,173.1 366.04,59.08 37.16,59.08" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="366.04,173.1 519.53,173.1 519.53,59.08 366.04,59.08" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="519.53,322.19 607.23,322.19 607.23,59.08 519.53,59.08" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="527.2,314.52 599.56,314.52 599.56,66.76 527.2,66.76" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="37.16,324.39 607.23,324.39 607.23,320 37.16,320" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="37.16,61.27 607.23,61.27 607.23,56.89 37.16,56.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="34.96,322.19 39.35,322.19 39.35,59.08 34.96,59.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="605.04,322.19 609.42,322.19 609.42,59.08 605.04,59.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="37.16,210.37 519.53,210.37 519.53,205.99 37.16,205.99" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="37.16,175.29 519.53,175.29 519.53,170.9 37.16,170.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="517.33,322.19 521.72,322.19 521.72,59.08 517.33,59.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="210.37,322.19 214.76,322.19 214.76,208.18 210.37,208.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="363.85,322.19 368.24,322.19 368.24,208.18 363.85,208.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="363.85,173.1 368.24,173.1 368.24,59.08 363.85,59.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="44.83,314.52 358.37,314.52 358.37,66.76 44.83,66.76 44.83,314.52" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="373.72,314.52 511.85,314.52 511.85,66.76 373.72,66.76 373.72,314.52" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="124.86" y="255.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1</text>
+    <text x="289.3" y="255.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R2</text>
+    <text x="442.79" y="255.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R3</text>
+    <text x="278.34" y="190.64" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C 복도</text>
+    <text x="201.6" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R4</text>
+    <text x="442.79" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R5</text>
+    <text x="563.38" y="180.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">ST</text>
+    <text x="124.86" y="275.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="289.3" y="275.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="442.79" y="275.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="201.6" y="125.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="442.79" y="125.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">비거실</text>
+    <text x="563.38" y="200.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">계단실</text>
+    <g><circle cx="366.04" cy="190.64" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="201.6" y="39.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z1 FIRESAFETY 180.00</text>
+    <text x="442.79" y="39.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z2 84.00</text>
+    <text x="563.38" y="39.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z3 L1~L3</text>
+    <text x="366.04" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가로지름: C (0.68 | 0.32)</text>
+    <g class="fig-scale"><line x1="24" y1="369" x2="133.63" y2="369" /><text x="139.63" y="369" dominant-baseline="central">5m</text></g>
+  </svg>
+<figcaption><b>F2</b> 그림 2. 시험 장면 L1 평면(가상 예, 외곽 축 26×12, 세 층 같은 평면). 실 일곱(R1~R5, 복도 C, 계단실 ST)에 실 용도 표지(D-032)가 하나씩 붙는다. 방화구획 Z1·Z2 는 자기 윤곽으로 적은 구역(파란 선)이고, 계단실 구획 Z3 은 실 목록 [ST@L1, ST@L2, ST@L3] 으로 적은 구역(채움)이다. Z1 은 R1·R2·R4 를 온전히 덮고 복도를 0.68 만큼, Z2 는 R3·R5 와 복도 0.32 를 덮는다(검사 K1~K3). 복도 위의 점은 구획선이 실을 가로지르는 자리이고, 그 자리에 방화문·셔터 같은 경계 요소가 있어야 한다는 검사 항목이 생긴다(우리 해석). (평면, 27×15m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>칸막이벽 R2|R3 을 x 15 에서 16 으로 옮기면, 실 목록 구역 Z4 는 레코드가 그대로인 채 발자국이 78.00 에서 83.20 로 따라간다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>. 자기 윤곽 구역 Z1 은 움직이지 않아 넓어진 R2 를 가로지르고(R2 의 0.87 만 안쪽), 가로지르는 실이 복도 하나에서 둘로 는다. 종류가 다른 Z4 와 Z2 는 5.20 m² 겹쳐 INTERFERENCE 구역이 파생된다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 그림 3 이다 (<a class="fref" href="#F3">F3</a>).</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 263px"><svg viewBox="0 0 263 160" role="img" aria-label="전" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.54,143.01 86.36,143.01 86.36,96.98 15.54,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="86.36,143.01 148.32,143.01 148.32,96.98 86.36,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="148.32,143.01 210.28,143.01 210.28,96.98 148.32,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.54,96.98 210.28,96.98 210.28,82.81 15.54,82.81" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.54,82.81 148.32,82.81 148.32,36.79 15.54,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="148.32,82.81 210.28,82.81 210.28,36.79 148.32,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="210.28,143.01 245.69,143.01 245.69,36.79 210.28,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.2,140.35 145.66,140.35 145.66,99.63 18.2,99.63" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.54,143.89 245.69,143.89 245.69,142.12 15.54,142.12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,37.67 245.69,37.67 245.69,35.9 15.54,35.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.66,143.01 16.43,143.01 16.43,36.79 14.66,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="244.8,143.01 246.57,143.01 246.57,36.79 244.8,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,97.86 210.28,97.86 210.28,96.09 15.54,96.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,83.7 210.28,83.7 210.28,81.93 15.54,81.93" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="209.4,143.01 211.17,143.01 211.17,36.79 209.4,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="85.47,143.01 87.24,143.01 87.24,96.98 85.47,96.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="147.43,143.01 149.2,143.01 149.2,96.98 147.43,96.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="147.43,82.81 149.2,82.81 149.2,36.79 147.43,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="16.87,141.68 146.99,141.68 146.99,38.11 16.87,38.11 16.87,141.68" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="50.95" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1</text>
+    <text x="117.34" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R2</text>
+    <text x="179.3" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R3</text>
+    <text x="112.91" y="89.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C</text>
+    <text x="81.93" y="59.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R4</text>
+    <text x="179.3" y="59.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R5</text>
+    <text x="227.99" y="89.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">ST</text>
+    <text x="81.93" y="24.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z1 윤곽 · Z4 = R1+R2</text>
+    
+  </svg><div class="panel-title">(a) 전</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 263px"><svg viewBox="0 0 263 160" role="img" aria-label="Z4 실 목록" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.54,143.01 86.36,143.01 86.36,96.98 15.54,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="86.36,143.01 157.17,143.01 157.17,96.98 86.36,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.17,143.01 210.28,143.01 210.28,96.98 157.17,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.54,96.98 210.28,96.98 210.28,82.81 15.54,82.81" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.54,82.81 148.32,82.81 148.32,36.79 15.54,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="148.32,82.81 210.28,82.81 210.28,36.79 148.32,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="210.28,143.01 245.69,143.01 245.69,36.79 210.28,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.2,140.35 154.51,140.35 154.51,99.63 18.2,99.63" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="148.32,143.01 148.32,96.98" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polygon points="15.54,143.89 245.69,143.89 245.69,142.12 15.54,142.12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,37.67 245.69,37.67 245.69,35.9 15.54,35.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.66,143.01 16.43,143.01 16.43,36.79 14.66,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="244.8,143.01 246.57,143.01 246.57,36.79 244.8,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,97.86 210.28,97.86 210.28,96.09 15.54,96.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,83.7 210.28,83.7 210.28,81.93 15.54,81.93" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="209.4,143.01 211.17,143.01 211.17,36.79 209.4,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="85.47,143.01 87.24,143.01 87.24,96.98 85.47,96.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.29,143.01 158.06,143.01 158.06,96.98 156.29,96.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="147.43,82.81 149.2,82.81 149.2,36.79 147.43,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="50.95" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1</text>
+    <text x="121.76" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R2</text>
+    <text x="183.73" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R3</text>
+    <text x="112.91" y="89.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C</text>
+    <text x="81.93" y="59.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R4</text>
+    <text x="179.3" y="59.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R5</text>
+    <text x="227.99" y="89.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">ST</text>
+    <text x="86.36" y="24.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z4 따라감 83.20</text>
+    <g><polyline points="141.24,119.99 162.48,119.99" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="151.48,114.99 162.48,119.99 151.48,124.99" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(b) Z4 실 목록</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 263px"><svg viewBox="0 0 263 160" role="img" aria-label="Z1 자기 윤곽" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.54,143.01 86.36,143.01 86.36,96.98 15.54,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="86.36,143.01 157.17,143.01 157.17,96.98 86.36,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.17,143.01 210.28,143.01 210.28,96.98 157.17,96.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.54,96.98 210.28,96.98 210.28,82.81 15.54,82.81" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.54,82.81 148.32,82.81 148.32,36.79 15.54,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="148.32,82.81 210.28,82.81 210.28,36.79 148.32,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="210.28,143.01 245.69,143.01 245.69,36.79 210.28,36.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="148.32,143.01 157.17,143.01 157.17,96.98 148.32,96.98" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.54,143.89 245.69,143.89 245.69,142.12 15.54,142.12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,37.67 245.69,37.67 245.69,35.9 15.54,35.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.66,143.01 16.43,143.01 16.43,36.79 14.66,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="244.8,143.01 246.57,143.01 246.57,36.79 244.8,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,97.86 210.28,97.86 210.28,96.09 15.54,96.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.54,83.7 210.28,83.7 210.28,81.93 15.54,81.93" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="209.4,143.01 211.17,143.01 211.17,36.79 209.4,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="85.47,143.01 87.24,143.01 87.24,96.98 85.47,96.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.29,143.01 158.06,143.01 158.06,96.98 156.29,96.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="147.43,82.81 149.2,82.81 149.2,36.79 147.43,36.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="16.87,141.68 146.99,141.68 146.99,38.11 16.87,38.11 16.87,141.68" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="148.32,143.01 148.32,96.98" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="50.95" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1</text>
+    <text x="121.76" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R2</text>
+    <text x="183.73" y="119.99" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R3</text>
+    <text x="112.91" y="89.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C</text>
+    <text x="81.93" y="59.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R4</text>
+    <text x="179.3" y="59.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R5</text>
+    <text x="227.99" y="89.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">ST</text>
+    <g><circle cx="148.32" cy="89.9" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="148.32" cy="119.99" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="86.36" y="24.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z1 그대로 · R2 0.87 걸침</text>
+    <text x="192.58" y="149.2" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">INTERFERENCE 5.20</text>
+    <g class="fig-scale"><line x1="12" y1="152" x2="56.26" y2="152" /><text x="62.26" y="152" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(c) Z1 자기 윤곽</div></div></div>
+<figcaption><b>F3</b> 그림 3. 칸막이벽(R2|R3)을 x 15 → 16 으로 옮기면 두 원본이 다르게 움직인다. (a) 옮기기 전: Z1 은 자기 윤곽 0~15, Z4(임대 단위)는 실 목록 [R1, R2]. (b) 실 목록 구역 Z4 는 레코드가 그대로이고 발자국이 벽을 따라가 78.00 → 83.20 이 된다(K5). (c) 자기 윤곽 구역 Z1 은 그대로라 넓어진 R2 를 가로지르게 되고(R2 의 0.87 만 Z1 안)(가로지름 1 → 2, K6), 종류가 다른 Z4 와 Z2 가 5.20 m² 겹쳐 INTERFERENCE 구역이 파생된다(K7, 채움). 우리 말로 바꾸면, 실 경계를 따라가는 구역은 실 목록이, 벽과 무관한 구역은 자기 윤곽이 원본으로 맞다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C4">C4</a>, <a class="ref" href="#C11">C11</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>어느 쪽이 맞는지는 구역의 성질이 정한다. 임대 단위, 세대, 계단실 구획처럼 경계가 실 경계와 같은 구역은 실 목록이어야 벽 편집을 따라온다. 실 ID 는 바깥 경계가 바뀔 때만 새로 붙으므로 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>, 벽을 옮기는 정도로는 참조가 끊기지 않는다. 방화구획처럼 복도를 가로지르거나, 조경·옥외 주차처럼 실이 없는 땅을 덮는 구역은 실 목록으로 적을 수 없다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C28">C28</a></sup>. 자기 윤곽만 원본으로 하면(ADR-0030 문구 그대로) 앞의 구역이 벽을 따라오지 않고, 실 목록만 원본으로 하면(IfcZone 식) 뒤의 구역을 적으려고 복도를 구획선에서 쪼개야 한다. 결정 요청 (가)다.</p>
+<p>자기 윤곽 구역의 &#39;가로지름&#39;은 검사 항목이 된다. 방화구획 경계가 실을 가로지르는 자리에는 방화문이나 셔터 같은 경계 요소가 있어야 한다고 기억하지만 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>, 우리 원자 목록에는 아직 그것을 적는 칸이 없다. v0.1 은 FIRESAFETY 구역의 crossings 를 목록으로 내고, 그 자리마다 &#39;경계 요소 필요&#39; 경고를 단다(작업 가설 H-61-4).</p>
+</section>
+<section id="s3"><h2>3. 표지는 실의 값, 구역은 실 위의 겹이다</h2>
+<p>실 용도 표지와 구역 종류는 &#39;실마다 값 하나인가&#39;로 나뉜다. D-032 는 실 용도 표지를 거실·비거실·복도·계단실·부속실 다섯 값과 계단실 등급으로 정했고, 피난안전구역은 층 단위라 &#39;층·구역&#39;으로, 방화·피난 구획은 구역 원자로 미뤘다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. ADR-0030 은 표지를 실의 분류 칸(IfcSpace ObjectType 대응)으로 두었다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 반면 IFC 의 구역은 위계가 없고 겹칠 수 있으며, 한 실이 여러 구역에 속할 수 있다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C6">C6</a>, <a class="ref" href="#C9">C9</a></sup>.</p>
+<p>같은 평면을 세 겹으로 보면 차이가 보인다 (<a class="fref" href="#F4">F4</a>). 표지는 실마다 하나이고 실 경계를 넘지 않는다. FIRESAFETY 구역은 층을 빈틈없이 나누며 복도를 가로지른다. OCCUPANCY 구역(임대 단위)은 일부 실만 묶는다. R1 은 표지 &#39;거실&#39; 하나와 구역 둘(Z1 방화구획, Z4 임대 단위)을 함께 갖고, 복도 C 는 표지 &#39;복도&#39; 하나와 걸친 구역 둘(Z1, Z2)을 갖는다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>.</p>
+<figure id="F4" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 169" role="img" aria-label="표지" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.78,151.78 91.33,151.78 91.33,102.67 15.78,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="91.33,151.78 157.44,151.78 157.44,102.67 91.33,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,151.78 223.56,151.78 223.56,102.67 157.44,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,102.67 223.56,102.67 223.56,87.56 15.78,87.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,87.56 157.44,87.56 157.44,38.44 15.78,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,87.56 223.56,87.56 223.56,38.44 157.44,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="223.56,151.78 261.33,151.78 261.33,38.44 223.56,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,152.72 261.33,152.72 261.33,150.83 15.78,150.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,39.39 261.33,39.39 261.33,37.5 15.78,37.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.83,151.78 16.72,151.78 16.72,38.44 14.83,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="260.39,151.78 262.28,151.78 262.28,38.44 260.39,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,103.61 223.56,103.61 223.56,101.72 15.78,101.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,88.5 223.56,88.5 223.56,86.61 15.78,86.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="222.61,151.78 224.5,151.78 224.5,38.44 222.61,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="90.39,151.78 92.28,151.78 92.28,102.67 90.39,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,151.78 158.39,151.78 158.39,102.67 156.5,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,87.56 158.39,87.56 158.39,38.44 156.5,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="53.56" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거실</text>
+    <text x="124.39" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거실</text>
+    <text x="190.5" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거실</text>
+    <text x="119.67" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">복도</text>
+    <text x="86.61" y="63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거실</text>
+    <text x="190.5" y="63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">비거실</text>
+    <text x="242.44" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">계단실</text>
+    <text x="138.56" y="25.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실마다 값 하나</text>
+    
+  </svg><div class="panel-title">(a) 표지</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 169" role="img" aria-label="FIRESAFETY" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.78,151.78 91.33,151.78 91.33,102.67 15.78,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="91.33,151.78 157.44,151.78 157.44,102.67 91.33,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,151.78 223.56,151.78 223.56,102.67 157.44,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,102.67 223.56,102.67 223.56,87.56 15.78,87.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,87.56 157.44,87.56 157.44,38.44 15.78,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,87.56 223.56,87.56 223.56,38.44 157.44,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="223.56,151.78 261.33,151.78 261.33,38.44 223.56,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.61,148.94 154.61,148.94 154.61,41.28 18.61,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="160.28,148.94 220.72,148.94 220.72,41.28 160.28,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="226.39,148.94 258.5,148.94 258.5,41.28 226.39,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.78,152.72 261.33,152.72 261.33,150.83 15.78,150.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,39.39 261.33,39.39 261.33,37.5 15.78,37.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.83,151.78 16.72,151.78 16.72,38.44 14.83,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="260.39,151.78 262.28,151.78 262.28,38.44 260.39,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,103.61 223.56,103.61 223.56,101.72 15.78,101.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,88.5 223.56,88.5 223.56,86.61 15.78,86.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="222.61,151.78 224.5,151.78 224.5,38.44 222.61,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="90.39,151.78 92.28,151.78 92.28,102.67 90.39,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,151.78 158.39,151.78 158.39,102.67 156.5,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,87.56 158.39,87.56 158.39,38.44 156.5,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="53.56" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1</text>
+    <text x="124.39" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R2</text>
+    <text x="190.5" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R3</text>
+    <text x="119.67" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C</text>
+    <text x="86.61" y="63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R4</text>
+    <text x="190.5" y="63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R5</text>
+    <text x="242.44" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">ST</text>
+    <text x="138.56" y="25.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">FIRESAFETY: 층을 덮음</text>
+    
+  </svg><div class="panel-title">(b) FIRESAFETY</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 169" role="img" aria-label="OCCUPANCY" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.78,151.78 91.33,151.78 91.33,102.67 15.78,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="91.33,151.78 157.44,151.78 157.44,102.67 91.33,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,151.78 223.56,151.78 223.56,102.67 157.44,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,102.67 223.56,102.67 223.56,87.56 15.78,87.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,87.56 157.44,87.56 157.44,38.44 15.78,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,87.56 223.56,87.56 223.56,38.44 157.44,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="223.56,151.78 261.33,151.78 261.33,38.44 223.56,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.61,148.94 154.61,148.94 154.61,105.5 18.61,105.5" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.78,152.72 261.33,152.72 261.33,150.83 15.78,150.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,39.39 261.33,39.39 261.33,37.5 15.78,37.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.83,151.78 16.72,151.78 16.72,38.44 14.83,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="260.39,151.78 262.28,151.78 262.28,38.44 260.39,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,103.61 223.56,103.61 223.56,101.72 15.78,101.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,88.5 223.56,88.5 223.56,86.61 15.78,86.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="222.61,151.78 224.5,151.78 224.5,38.44 222.61,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="90.39,151.78 92.28,151.78 92.28,102.67 90.39,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,151.78 158.39,151.78 158.39,102.67 156.5,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,87.56 158.39,87.56 158.39,38.44 156.5,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="53.56" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R1</text>
+    <text x="124.39" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R2</text>
+    <text x="190.5" y="127.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R3</text>
+    <text x="119.67" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C</text>
+    <text x="86.61" y="63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R4</text>
+    <text x="190.5" y="63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">R5</text>
+    <text x="242.44" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">ST</text>
+    <text x="138.56" y="25.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">OCCUPANCY: 일부만</text>
+    <text x="195.22" y="158.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">R1 → Z1 + Z4</text>
+    <g class="fig-scale"><line x1="12" y1="161" x2="59.22" y2="161" /><text x="65.22" y="161" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(c) OCCUPANCY</div></div></div>
+<figcaption><b>F4</b> 그림 4. 같은 평면의 세 겹. (a) 실 용도 표지: 실마다 값 하나(거실·비거실·복도·계단실), 실 경계를 넘지 않는다 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C18">C18</a></sup>. (b) FIRESAFETY 구역: 층을 빈틈없이 나누고 복도를 가로지른다. (c) OCCUPANCY 구역(임대 단위 Z4): 일부 실만 묶는다. R1 은 표지 하나와 구역 둘(Z1, Z4)을 함께 갖는다(K14). 우리 분류에서는 &#39;실 하나에 값 하나이고 실 경계를 넘지 않는 것&#39;은 표지, &#39;여러 실에 걸치거나 겹치거나 실 경계를 가로지르는 것&#39;은 구역이다. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>그래서 나누는 규칙은 이렇다(우리 해석, 작업 가설 H-61-3). 실 하나에 값 하나이고 실 경계를 넘지 않는 분류는 표지다. 여러 실에 걸치거나, 서로 겹치거나, 실 경계를 가로지르는 영역은 구역이다. 같은 뜻을 두 곳에 적지 않는다. 예를 들어 TRANSPORT 구역은 &#39;사람이나 물건의 이동에 주로 쓰는 영역&#39;이라 <sup class="refs"><a class="ref" href="#C11">C11</a></sup> 복도 표지와 뜻이 겹치므로, 복도 하나를 TRANSPORT 구역으로 다시 적지 않는다. D-032 가 미룬 피난안전구역은 층 단위 영역이라 구역 쪽이고, IFC 종류값에 대응이 없으므로 USERDEFINED + 코드 REFUGE 로 적는다 <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C14">C14</a>, <a class="ref" href="#C18">C18</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 2. 실 용도 표지와 구역 종류의 나눔(v0.1). 검사는 FIRESAFETY 에만 단다(v0.1).</caption><thead><tr><th>대상</th><th>어디에 적나</th><th>IFC</th><th>근거</th></tr></thead><tbody><tr><td>거실·비거실·복도·계단실·부속실</td><td>실의 표지 use (D-032)</td><td>IfcSpace ObjectType</td><td><sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C18">C18</a></sup></td></tr><tr><td>방화구획</td><td>구역 FIRESAFETY</td><td>IfcSpatialZone FIRESAFETY</td><td><sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C19">C19~C22</a></sup></td></tr><tr><td>임대 단위·세대</td><td>구역 OCCUPANCY</td><td>IfcSpatialZone OCCUPANCY</td><td><sup class="refs"><a class="ref" href="#C6">C6</a>, <a class="ref" href="#C11">C11</a></sup></td></tr><tr><td>피난안전구역</td><td>구역 USERDEFINED, code REFUGE</td><td>ObjectType &#39;REFUGE&#39;</td><td><sup class="refs"><a class="ref" href="#C14">C14</a>, <a class="ref" href="#C18">C18</a></sup></td></tr><tr><td>조경·공개공지·옥외 주차</td><td>구역 USERDEFINED(대지 위, 자기 윤곽)</td><td>ObjectType 코드</td><td><sup class="refs"><a class="ref" href="#C28">C28</a></sup></td></tr><tr><td>겹침</td><td>파생만(사용자 입력 없음)</td><td>IfcSpatialZone INTERFERENCE + IfcRelInterferesElements</td><td><sup class="refs"><a class="ref" href="#C13">C13</a></sup></td></tr></tbody></table></div>
+</section>
+<section id="s4"><h2>4. 층을 넘는 구역은 레코드 하나와 레벨 범위다</h2>
+<p>IFC 는 층을 넘는 것을 한 객체와 여러 참조로 적는다. 여러 층에 걸친 실은 바닥이 있는 층에 포함되고 나머지 층에게 참조되며, 승강로도 같다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. 여러 층을 지나는 커튼월도 1층에 포함되고 위층들에게 참조된다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. IfcSpatialZone 은 공간 포함 위계 밖이라 어느 층에 포함되지 않고, 층이 구역을 참조하는 관계만 쓴다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C12">C12</a></sup>. 실은 한 층(바깥이면 대지)에 속한다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>.</p>
+<p>그래서 구역도 층마다 나누지 않고 레코드 하나에 레벨 범위를 둔다(작업 가설 H-61-2). 실 목록 구역은 구성 실의 층에서 범위가 파생되고, 자기 윤곽 구역은 윤곽 하나와 [from_level, to_level] 을 받아 그 범위의 층마다 같은 발자국을 둔다. 실의 &#39;걸친 레벨 범위&#39;(ADR-0030)와 같은 꼴이다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 시험 장면에서 계단실 구획 Z3 = [ST@L1, ST@L2, ST@L3] 은 범위 L1~L3, 층마다 48.00 이고, 복층 세대 Z5 = [R1@L2, R1@L3] 은 범위 L2~L3 이다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. IFC 로 낼 때 Z3 은 IfcSpatialZone 하나이고, 층 셋이 각각 이 구역을 참조하며, 구역은 실 셋을 참조한다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 그림 5 다 (<a class="fref" href="#F5">F5</a>).</p>
+<figure id="F5" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 144" role="img" aria-label="방화구획 · 계단실" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="29.3,127.21 160.45,127.21 160.45,98.97 29.3,98.97" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="165.91,127.21 224.2,127.21 224.2,98.97 165.91,98.97" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="29.3,94.42 160.45,94.42 160.45,66.19 29.3,66.19" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="165.91,94.42 224.2,94.42 224.2,66.19 165.91,66.19" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="29.3,61.63 160.45,61.63 160.45,33.4 29.3,33.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="165.91,61.63 224.2,61.63 224.2,33.4 165.91,33.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="229.66,127.21 260.63,127.21 260.63,33.4 229.66,33.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="26.57,130.39 263.36,130.39 263.36,128.57 26.57,128.57" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,97.61 263.36,97.61 263.36,95.79 26.57,95.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,64.82 263.36,64.82 263.36,63 26.57,63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,32.04 263.36,32.04 263.36,30.21 26.57,30.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,128.57 27.48,128.57 27.48,97.61 25.66,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,128.57 100.34,128.57 100.34,97.61 98.52,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,128.57 164.09,128.57 164.09,97.61 162.27,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,128.57 227.84,128.57 227.84,97.61 226.02,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,128.57 264.27,128.57 264.27,97.61 262.45,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,95.79 27.48,95.79 27.48,64.82 25.66,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,95.79 100.34,95.79 100.34,64.82 98.52,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,95.79 164.09,95.79 164.09,64.82 162.27,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,95.79 227.84,95.79 227.84,64.82 226.02,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,95.79 264.27,95.79 264.27,64.82 262.45,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,63 27.48,63 27.48,32.04 25.66,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,63 100.34,63 100.34,32.04 98.52,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,63 164.09,63 164.09,32.04 162.27,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,63 227.84,63 227.84,32.04 226.02,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,63 264.27,63 264.27,32.04 262.45,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="17.46" y="113.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <text x="17.46" y="80.3" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2</text>
+    <text x="17.46" y="47.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L3</text>
+    <text x="245.14" y="19.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z3 L1~L3</text>
+    <text x="126.75" y="19.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">층마다 구획</text>
+    
+  </svg><div class="panel-title">(a) 방화구획 · 계단실</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 144" role="img" aria-label="복층 세대" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="29.3,127.21 160.45,127.21 160.45,98.97 29.3,98.97" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="29.3,94.42 96.7,94.42 96.7,33.4 29.3,33.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="29.3,64.82 53.89,64.82" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polygon points="26.57,130.39 263.36,130.39 263.36,128.57 26.57,128.57" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,97.61 263.36,97.61 263.36,95.79 26.57,95.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,64.82 263.36,64.82 263.36,63 26.57,63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,32.04 263.36,32.04 263.36,30.21 26.57,30.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,128.57 27.48,128.57 27.48,97.61 25.66,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,128.57 100.34,128.57 100.34,97.61 98.52,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,128.57 164.09,128.57 164.09,97.61 162.27,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,128.57 227.84,128.57 227.84,97.61 226.02,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,128.57 264.27,128.57 264.27,97.61 262.45,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,95.79 27.48,95.79 27.48,64.82 25.66,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,95.79 100.34,95.79 100.34,64.82 98.52,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,95.79 164.09,95.79 164.09,64.82 162.27,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,95.79 227.84,95.79 227.84,64.82 226.02,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,95.79 264.27,95.79 264.27,64.82 262.45,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,63 27.48,63 27.48,32.04 25.66,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,63 100.34,63 100.34,32.04 98.52,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,63 164.09,63 164.09,32.04 162.27,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,63 227.84,63 227.84,32.04 226.02,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,63 264.27,63 264.27,32.04 262.45,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="17.46" y="113.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <text x="17.46" y="80.3" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2</text>
+    <text x="17.46" y="47.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L3</text>
+    <text x="63" y="19.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z5 L2~L3</text>
+    <text x="94.88" y="113.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z4</text>
+    
+  </svg><div class="panel-title">(b) 복층 세대</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 144" role="img" aria-label="잘못 적은 구획" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="29.3,94.42 224.2,94.42 224.2,33.4 29.3,33.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="26.57,130.39 263.36,130.39 263.36,128.57 26.57,128.57" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,97.61 263.36,97.61 263.36,95.79 26.57,95.79" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,64.82 263.36,64.82 263.36,63 26.57,63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,32.04 263.36,32.04 263.36,30.21 26.57,30.21" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,128.57 27.48,128.57 27.48,97.61 25.66,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,128.57 100.34,128.57 100.34,97.61 98.52,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,128.57 164.09,128.57 164.09,97.61 162.27,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,128.57 227.84,128.57 227.84,97.61 226.02,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,128.57 264.27,128.57 264.27,97.61 262.45,97.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,95.79 27.48,95.79 27.48,64.82 25.66,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,95.79 100.34,95.79 100.34,64.82 98.52,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,95.79 164.09,95.79 164.09,64.82 162.27,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,95.79 227.84,95.79 227.84,64.82 226.02,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,95.79 264.27,95.79 264.27,64.82 262.45,64.82" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.66,63 27.48,63 27.48,32.04 25.66,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="98.52,63 100.34,63 100.34,32.04 98.52,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="162.27,63 164.09,63 164.09,32.04 162.27,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="226.02,63 227.84,63 227.84,32.04 226.02,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="262.45,63 264.27,63 264.27,32.04 262.45,32.04" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="17.46" y="113.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L1</text>
+    <text x="17.46" y="80.3" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L2</text>
+    <text x="17.46" y="47.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">L3</text>
+    <text x="126.75" y="19.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">Z6 L2~L3 · 경고</text>
+    <text x="126.75" y="79.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">수직 표지 없음</text>
+    <g class="fig-scale"><line x1="12" y1="136" x2="66.64" y2="136" /><text x="72.64" y="136" dominant-baseline="central">6m</text></g>
+  </svg><div class="panel-title">(c) 잘못 적은 구획</div></div></div>
+<figcaption><b>F5</b> 그림 5. 층을 넘는 구역(y 3 에서 자른 긴 단면, 레벨 L1 0.00 · L2 3.60 · L3 7.20). (a) 방화구획은 층마다 따로이고(매층 구획 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>), 계단실 구획 Z3 만 수직 표지(vertical)를 달고 L1~L3 을 하나로 넘는다(K8, K12). (b) 복층 세대 Z5 는 실 목록 [R1@L2, R1@L3] 에서 레벨 범위 L2~L3 이 파생된다(K9). IFC 로 낼 때 Z3 은 IfcSpatialZone 하나이고, 층 셋이 각각 IfcRelReferencedInSpatialStructure 로 참조한다(K10) <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C4">C4</a>, <a class="ref" href="#C5">C5</a></sup>. (c) 자기 윤곽으로 두 층을 덮은 FIRESAFETY 구역 Z6 은 수직 표지가 없어 매층 구획 경고를 받는다(K11). (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>방화구획은 층을 넘지 않는 것이 원칙이라 검사가 필요하다. 피난·방화구조 규칙 제14조 제1항 제2호는 매층마다 구획하게 하고 지하 1층에서 지상으로 바로 잇는 경사로만 뺀다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 시행령 제46조 제2항은 구획을 적용하지 않거나 완화하는 예외를 따로 열거하고 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>, 2026.10.6. 개정으로 반도체공장의 설비배관 수직 통로 부분이 그 목록에 더해졌다 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>. 계단실·승강로 같은 수직 관통부가 그 목록에 있다는 것은 기억이다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. 우리 말로 바꾸면, FIRESAFETY 구역이 두 층 이상을 넘으려면 &#39;수직 구획&#39;이라는 표지(vertical)가 있어야 하고, 없으면 경고한다. 시험에서 Z3 은 통과하고, 두 층을 자기 윤곽으로 덮은 Z6 은 경고를 받는다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>.</p>
+<p>바닥면적 한도도 같은 자리에서 검사한다. 시행령 제46조 제1항은 주요구조부가 내화구조나 불연재료인 연면적 1,000 m² 초과 건축물에 방화구획을 요구한다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 규칙 제14조 제1항은 10층 이하 층을 바닥면적 1,000 m²(자동식 소화설비가 있으면 3,000 m²) 이내마다, 11층 이상 층을 200 m²(600 m²) 이내마다 구획하게 하고, 실내 마감이 불연재료면 500 m²(1,500 m²)로 늘린다 <sup class="refs"><a class="ref" href="#C19">C19</a>, <a class="ref" href="#C20">C20</a></sup>. 법제처는 10층 이하의 기준 면적이 층별 바닥면적이라고 해석했다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 그래서 검사는 구역의 층별 발자국 면적에 건다. 한 층 전체 264.00 m² 를 한 구획으로 적으면 10층 이하에서는 통과하고 11층 이상에서는 경고를 받으며, x 15 에서 나누면 통과한다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. 그림 6 이다 (<a class="fref" href="#F6">F6</a>).</p>
+<figure id="F6" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 169" role="img" aria-label="10층 이하" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.78,151.78 91.33,151.78 91.33,102.67 15.78,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="91.33,151.78 157.44,151.78 157.44,102.67 91.33,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,151.78 223.56,151.78 223.56,102.67 157.44,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,102.67 223.56,102.67 223.56,87.56 15.78,87.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,87.56 157.44,87.56 157.44,38.44 15.78,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,87.56 223.56,87.56 223.56,38.44 157.44,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="223.56,151.78 261.33,151.78 261.33,38.44 223.56,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.61,148.94 220.72,148.94 220.72,41.28 18.61,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.78,152.72 261.33,152.72 261.33,150.83 15.78,150.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,39.39 261.33,39.39 261.33,37.5 15.78,37.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.83,151.78 16.72,151.78 16.72,38.44 14.83,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="260.39,151.78 262.28,151.78 262.28,38.44 260.39,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,103.61 223.56,103.61 223.56,101.72 15.78,101.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,88.5 223.56,88.5 223.56,86.61 15.78,86.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="222.61,151.78 224.5,151.78 224.5,38.44 222.61,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="90.39,151.78 92.28,151.78 92.28,102.67 90.39,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,151.78 158.39,151.78 158.39,102.67 156.5,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,87.56 158.39,87.56 158.39,38.44 156.5,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="119.67" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">264.00 ≤ 1000</text>
+    <text x="138.56" y="25.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">10층 이하</text>
+    
+  </svg><div class="panel-title">(a) 10층 이하</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 169" role="img" aria-label="11층 이상" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.78,151.78 91.33,151.78 91.33,102.67 15.78,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="91.33,151.78 157.44,151.78 157.44,102.67 91.33,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,151.78 223.56,151.78 223.56,102.67 157.44,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,102.67 223.56,102.67 223.56,87.56 15.78,87.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,87.56 157.44,87.56 157.44,38.44 15.78,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,87.56 223.56,87.56 223.56,38.44 157.44,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="223.56,151.78 261.33,151.78 261.33,38.44 223.56,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.61,148.94 220.72,148.94 220.72,41.28 18.61,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.78,152.72 261.33,152.72 261.33,150.83 15.78,150.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,39.39 261.33,39.39 261.33,37.5 15.78,37.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.83,151.78 16.72,151.78 16.72,38.44 14.83,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="260.39,151.78 262.28,151.78 262.28,38.44 260.39,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,103.61 223.56,103.61 223.56,101.72 15.78,101.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,88.5 223.56,88.5 223.56,86.61 15.78,86.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="222.61,151.78 224.5,151.78 224.5,38.44 222.61,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="90.39,151.78 92.28,151.78 92.28,102.67 90.39,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,151.78 158.39,151.78 158.39,102.67 156.5,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,87.56 158.39,87.56 158.39,38.44 156.5,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="119.67" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">264.00 &gt; 200</text>
+    <text x="138.56" y="25.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">11층 이상 · 경고</text>
+    
+  </svg><div class="panel-title">(b) 11층 이상</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 169" role="img" aria-label="나눔" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15.78,151.78 91.33,151.78 91.33,102.67 15.78,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="91.33,151.78 157.44,151.78 157.44,102.67 91.33,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,151.78 223.56,151.78 223.56,102.67 157.44,102.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,102.67 223.56,102.67 223.56,87.56 15.78,87.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.78,87.56 157.44,87.56 157.44,38.44 15.78,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="157.44,87.56 223.56,87.56 223.56,38.44 157.44,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="223.56,151.78 261.33,151.78 261.33,38.44 223.56,38.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="18.61,148.94 154.61,148.94 154.61,41.28 18.61,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="160.28,148.94 220.72,148.94 220.72,41.28 160.28,41.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="15.78,152.72 261.33,152.72 261.33,150.83 15.78,150.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,39.39 261.33,39.39 261.33,37.5 15.78,37.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.83,151.78 16.72,151.78 16.72,38.44 14.83,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="260.39,151.78 262.28,151.78 262.28,38.44 260.39,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,103.61 223.56,103.61 223.56,101.72 15.78,101.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.78,88.5 223.56,88.5 223.56,86.61 15.78,86.61" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="222.61,151.78 224.5,151.78 224.5,38.44 222.61,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="90.39,151.78 92.28,151.78 92.28,102.67 90.39,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,151.78 158.39,151.78 158.39,102.67 156.5,102.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.5,87.56 158.39,87.56 158.39,38.44 156.5,38.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="86.61" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">180.00</text>
+    <text x="190.5" y="95.11" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">84.00</text>
+    <text x="138.56" y="25.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">11층 이상 · 나눔</text>
+    <g class="fig-scale"><line x1="12" y1="161" x2="59.22" y2="161" /><text x="65.22" y="161" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(c) 나눔</div></div></div>
+<figcaption><b>F6</b> 그림 6. 법령은 FIRESAFETY 구역의 칸이 아니라 검사다(수치는 모두 2차자료). 한 층 전체(복도·실 0~22 × 0~12 = 264.00 m²)를 한 구획으로 적으면 (a) 10층 이하 층에서는 1,000 m² 이내라 통과하고 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>, (b) 11층 이상 층에서는 200 m² 를 넘어 경고를 받는다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. (c) x 15 에서 나누면 180.00 · 84.00 로 통과한다(K13). 자동식 소화설비가 있으면 한도가 세 배다 <sup class="refs"><a class="ref" href="#C19">C19</a>, <a class="ref" href="#C20">C20</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+</section>
+<section id="s5"><h2>5. 남은 쟁점</h2>
+<p>가장 큰 쟁점은 구역의 원본이다. 둘 중 하나(추천), 자기 윤곽만(ADR-0030 문구), 실 목록만(IfcZone 식)의 셋이고 decisions.md 의 결정 요청 (가)다. 둘째는 층을 넘는 구역의 표기다. 레코드 하나 + 레벨 범위(추천), 층마다 레코드 + 묶음 ID, 3D 다면체 원본의 셋이고 결정 요청 (나)다. 같은 층의 방화구획끼리 겹치면 안 된다는 규칙은 IFC 원문의 &#39;분석 관점에서는 겹칠 수 없다&#39;는 주석과 맞지만 <sup class="refs"><a class="ref" href="#C41">C41</a></sup>, 다른 종류끼리의 겹침은 자유다(INTERFERENCE 는 파생 기록일 뿐) <sup class="refs"><a class="ref" href="#C13">C13</a></sup>.</p>
+<p>실 목록 구역의 구성 실이 쪼개지거나 합쳐져 ID 가 바뀌면 참조가 끊긴다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>. v0.1 은 쪼개진 실의 자식이 모두 같은 구역에 들도록 부모 ID 로 따라가고(ADR-0012 의 부모), 합쳐진 실이 구역 밖 실을 삼키면 보류 + 경고로 둔다(추정). 구획선이 실을 가로지르는 자리의 경계 요소(방화문·셔터), 구역 종류마다 받는 속성 집합, 대지(#60) 위 구역은 정의서 9절의 열린 질문으로 올렸다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C38">C38</a></sup>.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>첫째, 구역의 원본은 실 목록이거나 자기 윤곽이고, 내보낼 때는 언제나 IfcSpatialZone 하나다. IFC 원문이 실과 모양이 다른 구획에 IfcZone 을 쓰지 못하게 하고, IfcSpatialZone 이 실을 참조로 품을 수 있기 때문이다. 우리에게는 임대 단위·계단실 구획은 벽을 따라오고 방화구획은 복도를 가로지를 수 있는, 두 성질을 한 원자로 받는 계약이라는 뜻이다(결정 요청 가).</p>
+<p>둘째, 실 용도 표지와 구역 종류는 &#39;실마다 값 하나, 실 경계 안&#39;이면 표지, 그 밖이면 구역으로 나뉜다. 같은 뜻을 두 곳에 적지 않으므로 복도는 표지로만, 방화구획·임대 단위·피난안전구역은 구역으로만 적는다. 그래서 D-032 의 다섯 값은 그대로 두고 구역 종류는 IFC 열거값 + USERDEFINED 코드로 연다.</p>
+<p>셋째, 층을 넘는 구역은 레코드 하나와 레벨 범위이고, IFC 에서는 층마다 참조 관계로 낸다. 방화구획의 매층 구획과 바닥면적 한도는 칸이 아니라 검사로 두어, 법령이 바뀌어도 구역 레코드와 DSL 은 그대로다(결정 요청 나).</p>
+<p>남은 일: 시행령 제46조 제2항 각 호와 규칙 제14조의 law.go.kr 정본 대조, 구획선이 실을 가로지르는 자리의 경계 요소(방화문·셔터)를 어느 원자로 적을지, 대지 위 구역(조경·공개공지·옥외 주차)과 대지 정의서(#60)의 맞물림이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>IfcSpatialZone 은 어떤 기능적 고려에 따른, 위계가 없고 겹칠 수 있는 프로젝트의 분해이며 자기 배치와 형상 표현을 가질 수 있다.<br><q>non-hierarchical and potentially overlapping decomposition of the project under some functional consideration</q></td><td><a href="#src-S1">S1</a></td><td>IfcSpatialZone 짧은 정의(첫 단락)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>IfcSpatialZone 은 자기 배치와 형상을 허용한다는 점에서 IfcZone 과 다르고, IfcZone 은 IfcSpace 의 묶음일 뿐이다.</td><td><a href="#src-S1">S1</a></td><td>IfcSpatialZone NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>구역이 참조하는 물리 요소와 실은 IfcRelReferencedInSpatialStructure 로 잇고, IfcSpatialZone 자신도 다른 공간 요소에게 같은 관계로 참조될 수 있다.</td><td><a href="#src-S1">S1</a></td><td>IfcSpatialZone 셋째 단락</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>IfcRelReferencedInSpatialStructure 는 위계가 아니어서 한 요소를 여러 공간 요소에 참조시킬 수 있고(예: 여러 층을 지나는 커튼월은 1층에 포함되고 위층들에 참조됨), IFC4 부터 IfcSpace 가 IfcSpatialZone 에 참조되는 것을 예외로 허용한다.</td><td><a href="#src-S5">S5</a></td><td>IfcRelReferencedInSpatialStructure 본문 EXAMPLE, 형식 명제 AllowedRelatedElements</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>여러 층에 걸친 실은 바닥이 있는 층에 포함되고 걸친 나머지 층들에게 참조되며, 승강로도 지하층에 포함되고 지나는 층들에게 참조될 수 있다.<br><q>A multi-storey space is contained (or belongs to) the building storey at which its ground level is</q></td><td><a href="#src-S6">S6</a></td><td>IfcRelContainedInSpatialStructure 첫 EXAMPLE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>IfcZone 은 실, 실의 일부, 다른 구역의 묶음이고, 구성원이 붙어 있지 않아도 되며, 자기 형상이 없고, 위계가 아니어서 한 실이 0~여러 구역에 속할 수 있다. 예로 세대를 실의 묶음으로 든다.<br><q>A zone does not have its own shape representation.</q></td><td><a href="#src-S3">S3</a></td><td>IfcZone 짧은 정의</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>IfcZone 은 IfcRelAssignsToGroup 으로 묶이고 구성원은 IfcSpace, IfcZone, IfcSpatialZone 만 될 수 있다.</td><td><a href="#src-S3">S3</a></td><td>IfcZone 형식 명제 WR1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>IfcZone 은 묶음일 뿐 자기 형상·배치를 가질 수 없으므로 묶은 실과 모양·크기가 다른 구역에는 쓸 수 없고, 방화구획에 독립된 형상이 필요하면 IfcSpatialZone 을 써야 한다.</td><td><a href="#src-S3">S3</a></td><td>IfcZone 개념 Group Assignment 와 두 번째 NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>IfcRelAssignsToGroup 에서 같은 객체는 0개, 1개, 여러 그룹에 들 수 있고 그룹 관계는 위계가 아니며 순환하면 안 된다.</td><td><a href="#src-S4">S4</a></td><td>IfcRelAssignsToGroup 본문, 비형식 명제 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>IfcZone 으로 방화구획을 적을 때 ObjectType 값으로 FireCompartment, 여러 층을 지날 수 있는 ElevatorShaft, RisingDuct, RunningDuct 가 예시되어 있다.</td><td><a href="#src-S3">S3</a></td><td>IfcZone 개념 Group Assignment 끝 목록</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>IfcSpatialZoneTypeEnum 의 값은 CONSTRUCTION, FIRESAFETY(방화 구역 또는 방화구획), LIGHTING, OCCUPANCY, SECURITY, THERMAL, TRANSPORT(사람·물건의 이동에 주로 쓰는 영역), VENTILATION, RESERVATION, INTERFERENCE, USERDEFINED, NOTDEFINED 다.</td><td><a href="#src-S2">S2</a></td><td>IfcSpatialZoneTypeEnum Items</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>IfcSpatialElement 문서는 공간 구역이 토목의 수평 공간 구조를 나타낼 수도 있다고 쓰고, 공간 요소는 보통 몸체 형상을 갖지 않으며 발자국(FootPrint)은 바닥 투영의 바깥·안쪽 곡선 집합이라고 적는다.</td><td><a href="#src-S7">S7</a></td><td>IfcSpatialElement 정의 목록, 개념 Body Geometry · FootPrint GeomSet Geometry</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>두 공간 객체가 간섭하면 IfcRelInterferesElements 의 InterferenceSpace 가 두 발자국 사이의 간섭 공간을 종류 INTERFERENCE 인 IfcSpatialZone 으로 적고, 생략하면 논리적 관계로 남는다.</td><td><a href="#src-S8">S8</a></td><td>IfcRelInterferesElements 본문 둘째 글머리, 셋째 단락</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>IfcSpatialZone 은 PredefinedType 이 USERDEFINED 이면 ObjectType 을 채워야 한다(형 객체가 붙으면 PredefinedType 은 비울 수 있다).</td><td><a href="#src-S1">S1</a></td><td>IfcSpatialZone 형식 명제 CorrectPredefinedType</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>IfcSpatialZoneType 은 같은 분류와 요구 속성 집합을 공유하는 구역 목록(공간 카탈로그)을 나타내는 데 주로 쓰인다.</td><td><a href="#src-S9">S9</a></td><td>IfcSpatialZoneType 두 번째 NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>IfcSpace 는 건물 층(바깥 공간이면 대지)에 연결된다.</td><td><a href="#src-S10">S10</a></td><td>IfcSpace 본문 첫 단락</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>ADR-0030 초안은 구역을 IfcSpatialZone 식(자기 윤곽, 실과 겹침 허용, FIRESAFETY 등 종류값) 공간 원자로 넣고, 실은 걸친 레벨 범위를 갖되 IFC 로 낼 때만 층마다 나누며, 실 용도 표지는 실의 분류 칸(IfcSpace ObjectType)으로 둔다.</td><td><a href="#src-S11">S11</a></td><td>결정 4 표와 글머리, 결정 5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>12-13 회의는 D-032 A(실 용도 표지 다섯 값 거실·비거실·복도·계단실·부속실 + 계단실 등급)를 정했고, #52 와 실 정의서 v0.5 초안은 피난안전구역을 층·구역으로 보류하고 방화·피난 구획을 구역 원자(IfcSpatialZone FIRESAFETY)로 넘겼다.</td><td><a href="#src-S13">S13</a></td><td>meetings/2026-12-13-planning.md 결정 목록, EL-IfcSpace-space v0.5 초안 &#39;보류 값&#39; 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>피난·방화구조 규칙 제14조 제1항 제1호는 10층 이하의 층을 바닥면적 1,000㎡(스프링클러 등 자동식 소화설비가 있으면 3,000㎡) 이내마다 구획하게 한다.</td><td><a href="#src-S15">S15</a></td><td>법제처 24-0904 &#39;관계 법령&#39;의 제14조 제1항 제1호 인용</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>같은 항 제3호는 11층 이상의 층을 200㎡(자동식 소화설비 600㎡) 이내마다 구획하게 하고, 벽·반자의 실내 마감을 불연재료로 하면 500㎡(1,500㎡)로 한다.</td><td><a href="#src-S15">S15</a></td><td>같은 인용, 제14조 제1항 제3호와 단서</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>같은 항 제2호는 매층마다 구획하게 하고, 지하 1층에서 지상으로 직접 연결하는 경사로 부위만 제외한다.</td><td><a href="#src-S15">S15</a></td><td>같은 인용, 제14조 제1항 제2호</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>건축법 시행령 제46조 제1항은 주요구조부가 내화구조 또는 불연재료로 된 건축물로서 연면적 1,000㎡ 를 넘는 것을 국토교통부령의 기준에 따라 방화구획하게 한다.</td><td><a href="#src-S15">S15</a></td><td>같은 해석, 시행령 제46조 제1항 인용</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>법제처는 10층 이하 층의 방화구획 기준 바닥면적이 여러 층의 합이 아니라 각 층별 바닥면적이라고 해석했다(24-0904, 2025.1.23.).</td><td><a href="#src-S15">S15</a></td><td>회답 요지</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>시행령 제46조 제2항은 제1항의 면적 기준을 적용하지 않거나 완화할 수 있는 예외를 명시적으로 정한다.</td><td><a href="#src-S16">S16</a></td><td>법제처 23-0483 이유 부분의 제46조 설명</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>2026.10.6. 시행 건축법 시행령 일부개정령(대통령령 제36746호)은 제46조 제2항에 반도체공장 건축물의 설비배관 수직 통로 부분을 제9호로 더했다.</td><td><a href="#src-S17">S17</a></td><td>개정문, 제46조 제2항 제9호 신설</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>시행령 제46조 제2항의 예외 목록에는 계단실·승강기 승강로 같은 수직 관통 부분과 복층형 공동주택 세대 안의 층간 바닥 부분이 들어 있다.</td><td><a href="#src-S21">S21</a></td><td>기억. 이번에 조문 본문을 읽지 못함</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>12-12 조립 회의는 #36 의 IfcSpatialZone 주장(2차자료)을 IFC4.3.x-development 원문으로 확인하고 종류값에 INTERFERENCE 가 더 있음을 기록했다.</td><td><a href="#src-S12">S12</a></td><td>8절 표본 검증 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>#36 은 실의 묶음으로는 복도를 가로지르는 구획 경계와 건물 밖 조경·옥외 주차를 적을 수 없다며 구역을 IfcSpatialZone 에 맞춘 원자 후보로 추천했고, 구역이 피난·방화, 주차, 조경, 공개공지 항목을 연다고 적었다.</td><td><a href="#src-S14">S14</a></td><td>구역 절 본문, 정의서 순서 목록 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>시험 장면 L1 에서 자기 윤곽 Z1(0~15)은 R1·R2·R4 를 온전히 덮고 복도를 0.68, Z2(15~22)는 R3·R5 와 복도 0.32 를 덮으며 둘의 겹침은 0 이다.</td><td><a href="#src-S18">S18</a></td><td>figures.mjs 검사 K1~K3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>실 목록 Z4 = [R1, R2] 의 발자국은 꼭짓점 넷의 고리 하나(78.00)이고, 칸막이벽을 x 15 → 16 으로 옮기면 레코드는 그대로 발자국이 83.20 로 따라간다.</td><td><a href="#src-S18">S18</a></td><td>figures.mjs 검사 K4·K5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>같은 편집에서 자기 윤곽 Z1 은 그대로라 가로지르는 실이 복도 하나에서 복도·R2 둘로 늘고(R2 의 0.87 만 안쪽), 종류가 다른 Z4 와 Z2 의 겹침이 0 에서 5.20 m² 가 되어 INTERFERENCE 구역이 파생된다.</td><td><a href="#src-S18">S18</a></td><td>figures.mjs 검사 K6·K7</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>실 목록 Z3 = [ST@L1, ST@L2, ST@L3] 은 레벨 범위 L1~L3, 층마다 48.00 이고, Z5 = [R1@L2, R1@L3] 은 L2~L3 이며, Z3 을 내보내면 IfcSpatialZone 하나, 층 참조 관계 셋, 구역 → 실 참조 관계 하나(실 셋)가 된다.</td><td><a href="#src-S18">S18</a></td><td>figures.mjs 검사 K8~K10, results.json ifc_export_Z3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>수직 표지 없이 L2~L3 을 덮은 FIRESAFETY Z6 은 매층 구획 경고를 받고 수직 표지가 있는 Z3 은 받지 않으며, 한 층 전체 264㎡ 구획은 10층 이하에서 통과, 11층 이상에서 경고, x 15 에서 나누면(180·84) 통과한다.</td><td><a href="#src-S18">S18</a></td><td>figures.mjs 검사 K11~K13</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>시험 장면에서 R1@L1 은 표지 하나(거실)와 구역 둘(Z1, Z4)을, 복도 C@L1 은 표지 하나와 걸친 구역 둘(Z1, Z2)을 갖는다.</td><td><a href="#src-S18">S18</a></td><td>figures.mjs 검사 K14</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>실 정의서 v0.4 에서 실 ID 는 바깥 경계(outer CCB)가 바뀔 때만 새로 붙고, 실은 부모 ID 목록을 갖는다.</td><td><a href="#src-S19">S19</a></td><td>4절 파라미터 표 id·parents 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>ADR-0030 은 새 원자 넷(난간·대지·구역·점 질서)과 뷰 정의서가 M2(12-20) 전에 필요하다고 적었다.</td><td><a href="#src-S11">S11</a></td><td>결과: 감수할 점</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>방화구획도는 평면에 구획 경계를 굵은 선과 구획별 색 채움으로 표시하고 구획마다 면적을 적는 것이 관행이다.</td><td><a href="#src-S21">S21</a></td><td>기억</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>방화구획의 경계는 내화구조의 벽·바닥과 방화문, 자동방화셔터로 이루며, 복도를 가로지르는 구획선에는 방화문이나 셔터를 둔다.</td><td><a href="#src-S21">S21</a></td><td>기억 (피난·방화구조 규칙 제14조 제2항으로 기억, 이번에 읽지 못함)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>카드 #61 은 구역의 원본 칸, 실 용도 표지와 구역 종류의 나눔, 층을 넘는 구역의 표기를 묻고 정의서 v0.1 과 시험 장면 도판을 가져오게 한다.</td><td><a href="#src-S20">S20</a></td><td>이슈 본문 &#39;질문&#39;, &#39;가져올 것&#39;</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>IfcSpatialZone 이 층에게 참조될 때 여러 층을 하나의 관계로 묶는 관례가 있는지, 층마다 관계를 따로 두는지는 모델 뷰 정의가 정한다.</td><td><a href="#src-S21">S21</a></td><td>기억과 추론. 모델 뷰 정의 문서는 읽지 않음</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C41"><td class="id">C41</td><td>IfcZone 문서는 어떤 설비 분야 쓰임에서는 구역이 분석 관점에서 겹칠 수 없고 그 밖에서는 겹칠 수 있다고 주석한다.</td><td><a href="#src-S3">S3</a></td><td>IfcZone 첫 NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>ADR-0030, 12-12 조립 회의록, #36 보고서(구역 후보), #52 보고서와 12-13 계획 회의록(D-032, 회의 브랜치), 실 정의서 v0.4(main)와 v0.5 초안(#58 브랜치), 같은 날 형제 카드 #59 난간 정의서를 읽었다. IFC 4.3 은 buildingSMART 의 문서 생성 원본 저장소(IFC4.3.x-development, master 브랜치)의 엔터티 문서를 raw.githubusercontent.com 에서 직접 받아 읽었다: IfcSpatialZone, IfcSpatialZoneTypeEnum, IfcSpatialZoneType, IfcZone, IfcRelAssignsToGroup, IfcRelReferencedInSpatialStructure, IfcRelContainedInSpatialStructure, IfcSpatialElement, IfcRelInterferesElements, IfcSpace. 12-12 회의의 표본 검증도 같은 저장소를 원문으로 썼다. 출판본(ifc43-docs 사이트, 4.3.2)과의 문장 대조는 하지 않았다. 법령은 korea.legal 이 이 세션에서 막혀 있어, 법제처 법령해석 두 건을 옮긴 해설 페이지(nepla.ai)에서 시행령 제46조와 피난·방화구조 규칙 제14조의 인용을 읽고 2차자료로 표시했다. 국가법령정보센터에서는 2026.10.6. 시행령 개정문 한 건만 읽혔다. 이 폴더의 figures.mjs 가 시험 장면(세 층, 외곽 축 26×12, 실 일곱)을 만들고, 구역 다섯의 파생(층별 발자국, 레벨 범위, 걸친 실, 가로지름)과 벽 이동 편집, IFC 내보내기 꼴, 방화구획 검사를 계산해 results.json 과 data.json 을 쓴다. 그림은 원문 도판 없이 우리 폴리곤으로 그렸다.</p>
+<h3>한계</h3><ul><li>IFC 4.3 은 문서 생성 원본 저장소(IFC4.3.x-development master)의 마크다운을 읽었다. 출판본 4.3.2(ifc43-docs 사이트)와 절 번호·문장을 대조하지 않았고, master 는 4.3.2 이후 수정이 섞였을 수 있다. 12-12 회의 표본 검증과 같은 기준이다.</li><li>법령은 korea.legal 이 이 세션의 네트워크 설정에서 막혀 있어, 시행령 제46조 제1항과 규칙 제14조 제1항은 법제처 해석을 옮긴 해설 페이지의 인용으로만 읽었다(2차자료). 제46조 제2항의 예외 각 호와 규칙 제14조 제2항(경계 요소)은 본문을 읽지 못했고 기억(추정)으로 두었다. 국가법령정보센터에서는 2026.10.6. 개정문만 열렸다.</li><li>WebFetch 는 페이지를 요약 모델로 읽어 돌려준다. 법제처 해석 인용(C19~C24)과 개정문(C25)은 그 요약에 기댄다.</li><li>시험 장면은 모든 실이 축 위 직사각형인 가상 예다. 곡선 변(arc), 오목한 구역 윤곽, 구멍 있는 구역, 실이 쪼개지거나 합쳐지는 편집(ID 가 바뀜)은 계산하지 않았다. 바닥면적은 축 면적으로 쟀다(법령의 바닥면적 산정 기준과 대조하지 않음).</li></ul>
+<h3>다음 질문</h3><ul><li>방화구획 법령 정본 대조와 구획 경계 요소: 시행령 제46조 제2항 각 호, 피난·방화구조 규칙 제14조 제1·2항을 law.go.kr 정본으로 확인하고, 구획선이 실을 가로지르는 자리(복도)의 방화문·셔터를 문 정의서의 종류로 둘지 가상 경계 + 표지로 둘지 시험(#74 와 묶을 수 있음).</li><li>대지 위 구역: 조경·공개공지·옥외 주차를 대지 정의서(#60)와 함께 자기 윤곽 구역(USERDEFINED 코드)으로 적어 보고, 건폐·조경 면적 검사가 구역 발자국에서 나오는지 확인.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcSpatialZone.md" rel="noopener">buildingSMART IFC4.3.x-development (master), 문서 원본: IfcSpatialZone</a> · 표준</li><li id="src-S2">S2. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Types/IfcSpatialZoneTypeEnum.md" rel="noopener">같은 저장소: IfcSpatialZoneTypeEnum</a> · 표준</li><li id="src-S3">S3. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcZone.md" rel="noopener">같은 저장소: IfcZone</a> · 표준</li><li id="src-S4">S4. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcKernel/Entities/IfcRelAssignsToGroup.md" rel="noopener">같은 저장소: IfcRelAssignsToGroup</a> · 표준</li><li id="src-S5">S5. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcRelReferencedInSpatialStructure.md" rel="noopener">같은 저장소: IfcRelReferencedInSpatialStructure</a> · 표준</li><li id="src-S6">S6. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcRelContainedInSpatialStructure.md" rel="noopener">같은 저장소: IfcRelContainedInSpatialStructure</a> · 표준</li><li id="src-S7">S7. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcSpatialElement.md" rel="noopener">같은 저장소: IfcSpatialElement</a> · 표준</li><li id="src-S8">S8. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcRelInterferesElements.md" rel="noopener">같은 저장소: IfcRelInterferesElements</a> · 표준</li><li id="src-S9">S9. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcSpatialZoneType.md" rel="noopener">같은 저장소: IfcSpatialZoneType</a> · 표준</li><li id="src-S10">S10. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcSpace.md" rel="noopener">같은 저장소: IfcSpace</a> · 표준</li><li id="src-S11">S11. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0030-atomic-element-list-v2.md" rel="noopener">ADR-0030 「원자 목록 v2」 (제안)</a> · 원전</li><li id="src-S12">S12. <a href="https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-12-assembly.md" rel="noopener">12-12 조립 회의록 meetings/2026-12-12-assembly.md (8절 표본 검증)</a> · 원전</li><li id="src-S13">S13. <a href="https://github.com/lvnovrthts/archlang/tree/claude/secretary-meeting-20261213/research/reports/2026-12-13-space-use-tags" rel="noopener">#52 보고서 R-2026-12-13-space-use-tags 와 12-13 계획 회의록(D-032), 실 정의서 v0.5 초안 (claude/secretary-meeting-20261213, claude/research-58-definitions-v05 브랜치)</a> · 해설</li><li id="src-S14">S14. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-10-architectural-parts-v0" rel="noopener">#36 보고서 R-2026-12-10-architectural-parts-v0 (구역 후보)</a> · 해설</li><li id="src-S15">S15. <a href="https://www.nepla.ai/wiki/%EA%B5%AD%ED%86%A0%EC%99%80-%EA%B1%B4%EC%84%A4-%EB%B6%80%EB%8F%99%EC%82%B0/%EA%B1%B4%EC%84%A4-%EA%B1%B4%EC%B6%95-%EC%A3%BC%EA%B1%B0%ED%99%98%EA%B2%BD/-%EC%9C%A0%EA%B6%8C%ED%95%B4%EC%84%9D-%EA%B1%B4%EC%B6%95%EB%AC%BC%EC%9D%98-%ED%94%BC%EB%82%9C-%EB%B0%A9%ED%99%94%EA%B5%AC%EC%A1%B0-%EB%93%B1%EC%9D%98-%EA%B8%B0%EC%A4%80%EC%97%90-%EA%B4%80%ED%95%9C-%EA%B7%9C%EC%B9%99-%EC%A0%9C14%EC%A1%B0-%EB%B0%A9%ED%99%94%EA%B5%AC%ED%9A%8D%EC%9D%98-%EC%84%A4%EC%B9%98%EA%B8%B0%EC%A4%80/-%EB%B2%95%EC%A0%9C%EC%B2%98-%EC%9C%A0%EA%B6%8C%ED%95%B4%EC%84%9D-%EB%B0%A9%ED%99%94%EA%B5%AC%ED%9A%8D%EC%9D%98-%EC%84%A4%EC%B9%98%EA%B8%B0%EC%A4%80%EC%9D%B4-%EB%90%98%EB%8A%94-%EB%B0%94%EB%8B%A5%EB%A9%B4%EC%A0%81%EC%9D%98-%EC%82%B0%EC%A0%95-%EA%B8%B0%EC%A4%80-%EA%B1%B4%EC%B6%95%EB%AC%BC%EC%9D%98-%ED%94%BC%EB%82%9C-%EB%B0%A9%ED%99%94%EA%B5%AC%EC%A1%B0-%EB%93%B1%EC%9D%98-%EA%B8%B0%EC%A4%80%EC%97%90-%EA%B4%80%ED%95%9C-%EA%B7%9C%EC%B9%99-%EC%A0%9C14%EC%A1%B0%EC%A0%9C1%ED%95%AD-%EA%B4%80%EB%A0%A8-vekno0x5pn7q" rel="noopener">법제처 법령해석 24-0904 (2025.1.23., 시행령 제46조①·피난방화규칙 제14조① 인용) — nepla.ai 해석 페이지</a> · 해설</li><li id="src-S16">S16. <a href="https://www.nepla.ai/wiki/%EA%B5%AD%ED%86%A0%EC%99%80-%EA%B1%B4%EC%84%A4-%EB%B6%80%EB%8F%99%EC%82%B0/%EA%B1%B4%EC%84%A4-%EA%B1%B4%EC%B6%95-%EC%A3%BC%EA%B1%B0%ED%99%98%EA%B2%BD/-%EC%9C%A0%EA%B6%8C%ED%95%B4%EC%84%9D-%EA%B1%B4%EC%B6%95%EB%B2%95-%EC%8B%9C%ED%96%89%EB%A0%B9-%EC%A0%9C46%EC%A1%B0-%EB%B0%A9%ED%99%94%EA%B5%AC%ED%9A%8D-%EB%93%B1%EC%9D%98-%EC%84%A4%EC%B9%98/-%EB%B2%95%EC%A0%9C%EC%B2%98-%EC%9C%A0%EA%B6%8C%ED%95%B4%EC%84%9D-%EC%A3%BC%EC%9A%94%EA%B5%AC%EC%A1%B0%EB%B6%80%EA%B0%80-%EB%82%B4%ED%99%94%EA%B5%AC%EC%A1%B0%EB%A1%9C-%EB%90%9C-%EA%B1%B4%EC%B6%95%EB%AC%BC%EC%9D%98-%EC%9A%A9%EB%8F%84%EB%B3%84-%EB%B0%A9%ED%99%94%EA%B5%AC%ED%9A%8D-%ED%95%84%EC%9A%94-%EC%97%AC%EB%B6%80-%EA%B1%B4%EC%B6%95%EB%B2%95-%EC%8B%9C%ED%96%89%EB%A0%B9-%EC%A0%9C46%EC%A1%B0%EC%A0%9C3%ED%95%AD-%EB%93%B1-%EA%B4%80%EB%A0%A8-x6w9w2d29gk4" rel="noopener">법제처 법령해석 23-0483 (2023.9.27., 시행령 제46조 제1·2·3항) — nepla.ai 해석 페이지</a> · 해설</li><li id="src-S17">S17. <a href="https://www.law.go.kr/LSW/lsRvsDocInfoR.do?lsiSeq=290833" rel="noopener">국가법령정보센터, 건축법 시행령 일부개정령(대통령령 제36746호, 2026.10.6.) 개정문</a> · 원전</li><li id="src-S18">S18. <a href="https://github.com/lvnovrthts/archlang/tree/claude/research-61-zone/research/reports/2026-12-14-zone" rel="noopener">이 보고서의 계산 figures.mjs, results.json</a> · 도면</li><li id="src-S19">S19. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/elements/EL-IfcSpace-space.md" rel="noopener">실 정의서 EL-IfcSpace-space v0.4 (main)</a> · 해설</li><li id="src-S20">S20. <a href="https://github.com/lvnovrthts/archlang/issues/61" rel="noopener">이슈 #61 본문</a> · 원전</li><li id="src-S21">S21. 기억 (출처 없음) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>

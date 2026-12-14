@@ -1,9 +1,9 @@
 ---
 id: EL-IfcWall-wall
-version: 0.4.0
+version: 0.5.0
 status: draft
 owner: research
-updated: 2026-12-12
+updated: 2026-12-14
 category: physical
 ---
 
@@ -14,6 +14,18 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcWall-wall.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.5 변경 (#58 일괄, 2026-12-14) — 12-13 회의 결정 반영
+근거 보고서: `research/reports/2026-12-14-definitions-v05/` (R-2026-12-14-definitions-v05, 이슈 #58). 카드별 초안(#50 벽, #51 슬래브, #52 실·문)과 #53 의 제안을 12-13 계획 회의 결정 D-032~D-037(ADR-0033 초안, 머지 전)으로 한 판에 모았다. "결정" 칸의 D 번호가 이 칸의 근거이고, 앞 판의 작업 가설 H-50-1 은 D-034 로 바뀌었다. 근거의 Cn 은 #58 보고서의 주장 번호, 카드 보고서의 주장은 R-… Cn 으로 적었다.
+
+| 칸 | v0.4 | v0.5 | 결정 | 카드 | 근거 |
+|---|---|---|---|---|---|
+| mid_rule (새 칸, geom 옆) | 없음(열린 질문: 중앙각 유지 대 반지름 유지) | **auto** \| fixed \| similar \| radius \| sagitta, 기본 auto. auto = 한 끝만 움직이면 fixed(mid 고정), 두 끝이 함께면 similar(닮음, mid 는 같은 매개변수 t), fixed 결과가 반원 넘김·뒤집힘·세 점 한 직선이면 similar 로 바꾸고 mid 를 호의 가운데에 적은 뒤 알림. 경로 없는 곡선 벽(arc{mid} 입력)만 쓴다 | D-034 auto (ADR-0033 결정 2) | #50 | C5, C24, C25, R-2026-12-13-arc-mid-reprojection C9~C14 |
+| geom 의 IFC 내보내기 | IfcArcIndex 꼴 | 같음. IfcArcIndex 의 둘째 점은 원본 mid 가 아니라 같은 호의 가운데 점 | D-034 (같은 결정의 내보내기 규약) | #50 | R-2026-12-13-arc-mid-reprojection C6(2차자료)·C13 |
+| material_group 열거 | concrete / masonry / steel / wood / gypsum / glass / other | **+ composite**(합성: 데크 판·SRC·CFT). 이 열거가 정본이고 슬래브·기둥·보는 "벽과 같음"으로 읽는다 | D-037 B (ADR-0033 결정 5) | #53 | C8, C14 |
+| 수직 관통 | 벽은 관통하지 않는다(H-46-4) | 같음. 판정은 기둥 정의서의 재료군 쌍 표 v0.5. 벽에는 pass_through 칸이 없다 | D-029 B (ADR-0032 결정 1) | #46 #53 | C10, R-2026-12-13-top-penetration-frame C38 |
+
+- v0.4 시험 장면 다시 계산(#58 보고서 표 3): #40 T2 의 곡선 벽 둘은 경로 위 벽이라 mid 가 파생이고 mid_rule 을 쓰지 않는다. 실 면적 117.286 m² 는 v0.4 와 같다(C23). #50 의 경로 없는 변형에서 auto 는 10 이동 모두 #50 표의 fixed(한 끝)·similar(두 끝) 값과 같고, 현을 0.5 배 이하로 당기면 가드가 similar 로 바꾼다(C24, C25).
 
 ## v0.4 변경 (#46, 2026-12-12)
 근거 보고서: `research/reports/2026-12-12-definitions-v04/` (R-2026-12-12-definitions-v04). 12-11 회의 결정(ADR-0024~0029 초안, 머지 전)을 반영했다. "작업 가설 H-46-n" 은 그 보고서 `decisions.md` 결정 요청의 추천안이다. 다르게 정해지면 그 칸만 고친다. 근거의 Cn 은 그 보고서의 주장 번호다.
@@ -78,11 +90,12 @@ category: physical
 |---|---|---|---|
 | ends (두 끝) | 꼭짓점 2개 | 방향 없는 두 꼭짓점(DCEL 의 변, ADR-0020 결정 3). 꼭짓점 = 축 교점 이름(예: 2A) / 경로 좌표 {path, s, d} / 점 [x, y]. 맞댐이 있으면 정리 전 값(ADR-0017 결정 3). 순서에 뜻이 없다 | 없음(필수) (v0.3, G5) |
 | geom (변 기하) | 열거 | line / arc{mid}. arc{mid} = 두 끝 꼭짓점 + 호 위 한 점(세 점 호, IFC IfcIndexedPolyCurve 의 IfcArcIndex 꼴, 방향 없음). 두 끝이 같은 경로·같은 d 이면 mid 는 파생(그 경로를 d 만큼 띄운 곡선 위, 경로 규약은 작업 가설 H-39-2). 경로 없는 곡선 벽만 mid 를 입력한다 | line. 경로 위 벽은 파생 (v0.4, ADR-0025 결정 1) |
+| mid_rule (mid 재투영) | 열거 | 경로 없는 곡선 벽(arc{mid} 입력)만. 끝 꼭짓점이 움직인 뒤 새 호를 정하는 규칙. fixed = mid 좌표를 그대로 두고 세 점 호로 다시 그림 / similar = 중앙각 유지(= 처짐 비율 유지, 옛 호의 닮은꼴, mid 는 같은 매개변수 t) / radius = 반지름 유지(현이 지름을 넘으면 오류) / sagitta = 처짐 유지 / auto = 한 끝만 움직이면 fixed, 두 끝이 함께면 similar, fixed 결과가 반원을 넘거나(옛 θ < 180° 인데 θ' > 180°) 뒤집히거나 세 점이 한 직선이면 similar 로 바꾸고 mid 를 호의 가운데에 적은 뒤 알림. 경로 위 벽은 mid 가 파생이라 이 칸을 쓰지 않는다. IFC 로 낼 때 IfcArcIndex 둘째 점은 호의 가운데 | auto (v0.5, D-034 auto, ADR-0033 결정 2. R-2026-12-13-arc-mid-reprojection C9~C14, R-2026-12-14-definitions-v05 C5·C24·C25) |
 | thickness (두께) | m | 0.1~0.4 (추정, C39) | 0.2 (추정) |
 | height (높이) | m, 파생 | 2.4~6.0 (추정) | 직접 쓰지 않는다. 위끝 − 바닥. 위끝 = top_ref 의 아랫면 + top_offset (v0.2, G12, ADR-0018 결정 1, R-2026-12-10-definitions-v02 C5) |
-| top_ref (위끝 기준) | 요소 ID, 파생 | 바로 위에 얹히는 수평 부재: 경로를 덮는 보가 있으면 보, 없으면 위 레벨의 슬래브(지판·주두 포함, v0.4), 둘 다 없으면 위 레벨(높이 그대로). 위끝은 모델 분할 규약이며 시공 이음이 아니다(ADR-0027 결정 3) | 파생 (v0.2, ADR-0018 결정 1·2) |
+| top_ref (위끝 기준) | 요소 ID, 파생 | 바로 위에 얹히는 수평 부재: 경로를 덮는 보가 있으면 보, 없으면 위 레벨의 슬래브(지판·주두 포함, v0.4), 둘 다 없으면 위 레벨(높이 그대로). 위끝은 모델 분할 규약이며 시공 이음이 아니다(ADR-0027 결정 3). 벽은 관통하지 않는다(재료군 쌍 표는 기둥 정의서, D-029 B) | 파생 (v0.2, ADR-0018 결정 1·2) |
 | top_offset (위끝 오프셋) | m | -1.0~1.0 (추정) | 0 (v0.2. 0이 아니면 허리벽·띠창 위 벽 등) |
-| material_group (재료군) | 열거 | concrete / masonry / steel / wood / gypsum / glass / other. IFC 로 낼 때 IfcMaterial.Category 꼴 이름(추정, R-2026-12-10-definitions-v02 C35) | concrete (v0.2, G4, ADR-0017 결정 1. 기본값 자체는 작업 가설 H-31-1) |
+| material_group (재료군) | 열거 | concrete / masonry / steel / wood / gypsum / glass / composite / other. **재료군 열거의 정본**(슬래브·기둥·보는 이 목록을 읽는다). composite = 합성(데크 판, SRC, CFT, v0.5 D-037). IFC 로 낼 때 IfcMaterial.Category 꼴 이름(추정, R-2026-12-10-definitions-v02 C35) | concrete (v0.2, G4, ADR-0017 결정 1. 기본값 자체는 작업 가설 H-31-1) |
 | priority (접합 우선순위 기본값) | 정수 | 0~100. IFC IfcMaterialLayer.Priority 의 요소 하나짜리 꼴. 맞댐 관계의 priorities 가 접합마다 덮어쓴다(IfcRelConnectsPathElements Relating/RelatedPriorities, R-2026-12-10-definitions-v02 C24) | 50, 칸막이도 50 (작업 가설 H-31-1) |
 | base_offset (바닥 오프셋) | m | -0.5~0.5 (추정) | 0 (바닥 레벨에 맞춤) |
 | justification (정렬) | 열거 | 중심 / "<실 이름> 쪽 면"(그 실 쪽 면이 기준선 위, v0.3) | 중심 (추정) |
@@ -104,7 +117,7 @@ category: physical
 |---|---|---|---|
 | 벽을 세운다 | 실체 | 물리 | 공간이 나뉜다(벽 양쪽에 경계가 생겨 실이 닫히거나 갈린다) |
 | 방을 만든다 | 실체 | 공간 | 실의 경계를 따라 벽이 생긴다(ADR-0005 결정 5) |
-| 벽을 옮긴다 / 두께를 바꾼다 | 실체(변경) | 물리 | 붙은 개구부·채움이 따라가고, 양쪽 실의 경계가 다시 계산된다 |
+| 벽을 옮긴다 / 두께를 바꾼다 | 실체(변경) | 물리 | 붙은 개구부·채움이 따라가고, 양쪽 실의 경계가 다시 계산된다. 경로 없는 곡선 벽은 mid_rule 로 호를 다시 정한다(v0.5) |
 | 축에서 벽을 읽어낸다 | 질서(읽어내기)의 역방향 | - | 평행한 벽 무리에서 축을 찾는다(역설계 첫 단계) |
 
 ## 5. 관계
@@ -140,7 +153,10 @@ category: physical
 - (초안, 승인 전) 길이 10m, 두께 0.2m, 높이 = 레벨 0.0 ~ 레벨 +3.0 의 직선 벽 하나와 그 중앙에서 T로 맞댄 칸막이벽. 평면 절단 결과가 F1 의 T 교차처럼 하나의 윤곽이 되어야 한다. 기준 예제는 `spec/golden/`(A등급)에 사람이 승인해 넣는다.
 
 ## 9. 열린 질문
-- (v0.4) 꼭짓점이 움직일 때 arc{mid} 의 mid 를 호 위로 다시 투영하는 규칙(중앙각 유지 대 반지름 유지). ADR-0025 결과, R-2026-12-12-definitions-v04 3절.
+- (v0.5 에서 닫힘: D-034 auto, ADR-0033 결정 2, 12-13 회의) 꼭짓점이 움직일 때 arc{mid} 의 mid 를 호 위로 다시 투영하는 규칙(중앙각 유지 대 반지름 유지). ADR-0025 결과, R-2026-12-12-definitions-v04 3절 → R-2026-12-13-arc-mid-reprojection.
+- (v0.5) 경로 없는 곡선 벽 둘이 같은 원을 나눠 쓸 때(T2 띠) 끝벽을 옮기면 어느 mid_rule 로도 동심이 남지 않는다. 경로로 올려 읽어낼지, 동심·평행 관계로 적을지(R-2026-12-13-arc-mid-reprojection 그림 4 a → #71 동심 곡선 벽, W52).
+- (v0.5, #58) mid_rule = radius 에서 새 현이 지름을 넘으면 새 호가 없다(R-2026-12-13-arc-mid-reprojection C11). 그때의 실패 상태(되돌림 대 보류 + 경고)는 정하지 않았다(#78 변환 계약의 실패 상태).
+- (v0.5) 호 늘이기(중심·반지름 유지)·반지름 바꾸기를 꼭짓점 옮기기와 다른 편집 액션으로 둘지(다음 카드 후보 2). auto 가드의 문턱(반원)은 T2 시험 하나가 근거다.
 - (v0.4 에서 닫힘: ADR-0025 결정 1) (#40 G28) 경로에 기대지 않는 곡선 벽을 적을 칸 → geom arc{mid}.
 - 벽 높이의 원본은 레벨인가 값인가(D-001 대기). 위끝이 위 슬래브 아랫면에 닿는가(ExtendToStructure, C7)를 매개변수로 둘 것인가.
 - justification 을 IFC 재료층 오프셋(C6)과 어떻게 대응시키나. 층 구성이 범위 밖인 지금은 "축-면 거리" 하나로 충분한가.
