@@ -1,0 +1,209 @@
+{
+ "id": "R-2026-12-14-point-order",
+ "title": "점 질서: 이름 붙은 점 목록이 실체를 놓고, IFC 에는 주석 점으로 나간다",
+ "date": "2026-12-14",
+ "dept": "research",
+ "issue": 62,
+ "summary": [
+  "점 질서 정의서 v0.1 을 썼다. 원본은 질서 이름과 이름 붙은 점 목록이고, 점마다 자리(at: 좌표 | 격자 교점 + 오프셋 | 경로 (s, d))와 국소 방향을 갖는다. 점은 한 질서에만 속하고 이름은 질서 안에서 유일하다.",
+  "같은 평면의 세 '점'을 갈랐다. 축 교점은 두 축에서 계산되는 파생값, 실 기준점(D-027)은 face 에 이름을 붙이는 저장 좌표(이름 닻, 통제 없음), 점 질서의 점은 사람이 놓는 원본이고 실체가 그것을 자리로 가리킨다(통제).",
+  "IFC 4.3 원문(문서 생성 원본 저장소)에 점 질서에 맞는 엔터티는 없다. IfcGridPlacement 는 격자 교점에만, IfcReferent 는 선형 위에만, IfcVirtualElement 는 면·부피·경계에만 쓴다. 추천: 점마다 IfcAnnotation(Point) 하나, 격자 위 점의 실체는 IfcGridPlacement.",
+  "시험 장면(격자 G1, 실 셋, 점 질서 둘, 기둥 30)에서 축을 옮기면 격자에 기댄 점과 그 다발만 따라가고 실 기준점은 그대로, 내보내기 A 는 점 질서 기둥 18 중 4 의 의존만 남는다. 검사 {{nChecks}}개 통과.",
+  "결정 요청 둘: D-045 점 질서의 원본 칸(가장 중요), D-046 IFC 내보내기. {{grades}}."
+ ],
+ "abstract": "ADR-0030 은 원자 목록 v2 의 질서 부류에 점 질서를 새 원자로 넣었지만 IFC 대응을 비워 두었고 정의서도 없었다 [C29, C30]. 이 보고서는 카드 #62 의 세 질문에 답한다. 점 질서의 원본 칸은 무엇인가, 실 기준점·축 교점·#54 의 '이름 닻'과 무엇이 같고 다른가, IFC 로 낼 때 무엇에 대응하는가. 저장소의 축·격자·실·기둥 정의서와 #27·#54 보고서를 읽고, IFC 4.3 의 문서 생성 원본에서 배치·위치 지정·주석 엔터티 열여덟 쪽을 열었다. 결론은 세 가지다. 점 질서는 이름 붙은 점 목록이고, 점의 자리는 기둥의 at 칸과 같은 세 꼴로 잰다. 같은 평면에서 축 교점은 파생값, 실 기준점은 이름 닻, 점 질서의 점은 통제하는 원본으로 서로 다르다. IFC 에는 점 질서가 없으므로 점은 주석 점(IfcAnnotation)으로 내고, 격자에 기댄 점의 실체만 IfcGridPlacement 로 의존을 남긴다. 가상 시험 장면에서 이 셋을 계산해 확인했다.",
+ "questions": [
+  "점 질서의 원본 칸은 무엇인가(점 목록, 이름, 소속 질서).",
+  "실 기준점(D-027)·축 교점·#54 의 이름 닻과 무엇이 같고 다른가.",
+  "IFC 로 낼 때 무엇에 대응하나(IfcGridPlacement, IfcVirtualElement 등)."
+ ],
+ "method": "ADR-0030·0031, 12-12 조립 회의록, 축·격자·레벨 정의서(main), 실·기둥 정의서 v0.5 초안(#58 브랜치), 대지 정의서 초안(#60 브랜치), 구역 정의서와 보고서(#61 브랜치, 형식 견본), #27 보고서(R-2026-12-09-orders-beyond-axis, 점 질서 O5 의 출처), #54 보고서(R-2026-12-13-lineage-translation-1, 이름 닻)를 읽었다. IFC 4.3 은 buildingSMART 의 문서 생성 원본 저장소(IFC4.3.x-development, master)의 엔터티·열거·개념 문서를 raw.githubusercontent.com 에서 직접 받아 읽었다: IfcGridPlacement, IfcVirtualGridIntersection, IfcGridAxis, IfcGrid, IfcObjectPlacement, IfcLocalPlacement, IfcLinearPlacement, IfcVirtualElement, IfcVirtualElementTypeEnum, IfcReferent, IfcReferentTypeEnum, IfcPositioningElement, IfcRelPositions, IfcAnnotation, IfcAnnotationTypeEnum, IfcCartesianPoint, 개념 'Single Survey Point'·'Set Of Survey Points'. 12-12 회의 표본 검증과 #61 이 쓴 기준과 같다. 출판본 사이트(ifc43-docs)는 이 세션에서 접속이 막혀 절 번호를 대조하지 못했다. 이 폴더의 figures.mjs 가 시험 장면(직교 격자 G1, 축 위 벽으로 된 실 셋, 점 질서 PK·PS, 기둥 30)을 만들고 점 자리 풀기, 편집 셋(축 옮기기 두 번, 점 옮기기), 실 기준점 이탈, IFC 내보내기 두 안을 계산해 results.json 과 data.json 을 쓴다. 그림은 원문 도판 없이 우리 폴리곤으로 그렸다.",
+ "sections": [
+  {
+   "title": "1. 점 질서는 이름 붙은 점 목록이다",
+   "body": [
+    "점 질서는 ADR-0030 이 질서 부류에 새로 넣은 유일한 원자다. 경로는 축의 일반형으로, 면 위 격자는 격자의 확장으로 흡수했고, 트러스·다발 같은 형식 패턴은 배열 액션의 매개변수로 내렸다 [C30]. 목록 표의 IFC 대응 칸은 '-' 로 비어 있다 [C29]. 12-12 조립 회의는 이 정의서를 M2 전에 써야 할 넷 중 하나로 남겼다 [C43].",
+    "출발점은 #27 보고서의 후보 O5 다. 그 보고서는 **점 질서**를 '축 없이 이름 붙은 점으로 자리를 정하는 질서'로 적고, 매개변수 견본으로 이름 붙은 점 목록(또는 중심 하나)과 점마다의 국소 방향을 들었다 [C31]. 받는 형식으로는 핵, 불규칙 지지점, 다발의 자리, 현관홀 같은 중심을 들었다 [C31, C32]. IFC 의 불규칙(IRREGULAR) 격자로는 받을 수 없다고 판단했는데, 불규칙해도 여전히 축의 묶음이기 때문이다 [C31].",
+    "우리 말로 바꾸면, 점 질서의 원본은 세 칸이다. 질서의 이름(PK), 질서의 종류 이름(핵·중심·지지점, 자유 문자열), 그리고 점 목록이다. 점마다 이름(K1), 자리(at), 국소 방향(dir)을 둔다. 그림 1 이 이 레코드다 [F1].",
+    {
+     "figure": "F1"
+    },
+    "점의 자리는 기둥 정의서 v0.5 의 at 칸과 같은 세 꼴로 재는 것이 자연스럽다. 기둥의 at 은 {grid, u, v}(격자 교점), {path, s, d}(경로 좌표), {point: [x, y]}(좌표) 중 하나이고, 격자 교점일 때는 오프셋을 IfcVirtualGridIntersection 의 OffsetDistances 처럼 받는다 [C38]. 실의 기준점 칸도 같은 세 꼴을 쓴다 [C37]. 점 질서가 같은 꼴을 쓰면 '점을 어디에 놓는가'를 적는 문법이 원자마다 갈리지 않는다. 오프셋의 부호는 IFC 를 따른다. 축 접선에서 반시계로 90도 돈 쪽, 곧 축의 왼쪽이 양수다 [C6].",
+    "점이 다른 질서에 기대어 자리를 잴 수 있다는 것은 질서 → 질서 통제를 허용한다는 뜻이다. 축이 격자의 원점·회전을 따르는 것과 같은 꼴이다 [C41]. 시험 장면에서 K2 는 격자 G1 의 교점 3/B 에서 (−2, 3.5) 떨어진 점으로 적었고, 풀면 (18.00, 10.50) 이다(검사 K1). K1·K3·C 는 좌표로 적었다.",
+    {
+     "figure": "F2"
+    },
+    "소속과 이름은 격자를 본뜬다. IFC 에서 축 하나는 정확히 한 격자의 한 목록에만 속한다 [C8]. 우리도 점 하나는 점 질서 하나에만 속하게 하고, 이름은 질서 안에서 유일하게 하며, 장면 전체에서는 '질서.점'(PK.K1)으로 부른다. 시험 장면의 점 넷, 교점 열둘, 실 셋의 한정 이름은 겹치지 않았다(K2). 중심 하나만 있는 질서(PS)도 따로 원자를 만들지 않고 점이 하나뿐인 점 질서로 적는다. C 를 옮기고 돌리면 고리 기둥 6 이 반지름 2.20 을 지키며 따라왔다(K12).",
+    {
+     "note": "점 질서 v0.1 원본 칸(추천안, D-045): id · name(질서 이름) · kind(자유 문자열: 핵, 중심, 지지점 …) · points[{name, at, dir}] · frame(상위 좌표계, 기본 전체) · levels(쓰이는 레벨 범위, 기본 전체). at = {point: [x, y]} | {grid, u, v, offset} | {path, s, d}. 파생: 점의 전역 좌표, 점마다 그 점을 자리로 가리키는 실체 목록."
+    }
+   ]
+  },
+  {
+   "title": "2. 같은 평면의 세 '점': 축 교점, 실 기준점, 점 질서",
+   "body": [
+    "같은 평면에 점처럼 보이는 것이 셋 있지만, 저장되는가와 무엇을 정하는가가 모두 다르다. 그림 2 의 시험 장면에는 격자 교점(기둥 12 가 놓인 자리), 실 기준점(회색 점), 점 질서의 점(파란 점)이 함께 있다 [F2].",
+    "**축 교점**은 저장하지 않는 파생값이다. IFC 는 교점을 '두 축의 교점의 파생 위치'(IfcVirtualGridIntersection)로 적고, 두 축은 같은 격자의 서로 다른 목록에 속해야 한다 [C5, C7]. 축 정의서도 교점을 두 축이 만나는 자리로만 두고 그 위에 기둥을 놓는다 [C40]. 이름은 격자와 두 축 이름에서 온다(G1.3/B).",
+    "**실 기준점**은 저장되지만 다른 요소의 자리를 정하지 않는다. ADR-0031 은 기준점을 무게중심 또는 medial axis 위의 충분히 깊은 점으로 놓고 [C34], 편집 뒤 기준점이 다른 face 로 넘어가면 다시 놓고 알린다. 이름은 위상이 정하고 기준점은 저장본에서 이름을 되찾는 좌표다 [C35]. #54 는 이것을 **이름 닻**, 곧 통제가 아닌 장치라고 불렀다 [C36]. 실 정의서의 ref_point 칸은 '이 점이 든 face 에 실 ID 가 붙는다'고만 적는다 [C37].",
+    "**점 질서의 점**은 사람이 놓는 원본이고, 실체가 그것을 자리로 가리킨다. 시험 장면에서 교점 3/B 를 가리키는 기둥은 1 개, K2 를 가리키는 기둥은 4 개, C 를 가리키는 기둥은 6 개이고, 실 기준점을 가리키는 실체는 0 개다(K3). 그림 3 이 셋을 같은 축척으로 나란히 놓았다 [F3].",
+    {
+     "figure": "F3"
+    },
+    "차이는 편집에서 드러난다. 축 B 를 y 7 → 8 로 옮기면 B 위의 벽과 교점 기둥 4 가 움직이고, B 에 기대어 잰 점 K2 와 그 다발 4 도 따라간다. 좌표로 놓은 K1·K3·C 는 그대로다(K4). R2·R3 의 face 는 바뀌지만 두 기준점은 저장 좌표 그대로이고 이탈도 없다(K5) [C35]. 점 K1 을 옮기면 K1 다발 4 만 움직이고 실과 기준점은 그대로다(K6). 그림 4 가 이 두 편집이다 [F4].",
+    {
+     "figure": "F4"
+    },
+    "실 기준점과 점 질서는 자리를 지키는 규칙도 반대다. 축 B 를 y 12.5 로 크게 옮기면 R3 의 저장 기준점 (16, 10.5) 이 R2 로 넘어가 이탈하고, 규칙대로 (16.00, 13.25) 에 다시 놓이며 알림이 하나 생긴다(K7) [C35]. 같은 편집에서 K2 는 (18, 16) 으로 건물 외곽 밖에 나가지만 다시 놓이지 않는다. 점 질서는 조건이므로 엔진이 고쳐 놓지 않고, 그 점에 놓인 실체의 검사(외곽 밖 기둥)가 경고를 낸다. 이것은 우리 해석이며 정의서에 작업 가설로 적었다.",
+    {
+     "table": {
+      "caption": "표 1. 세 '점'의 비교. 근거 번호는 부록 A, 검사 번호는 figures.mjs. 판정은 우리 해석이다",
+      "head": ["", "축 교점", "실 기준점 (이름 닻)", "점 질서의 점"],
+      "rows": [
+       ["저장", "아니오. 두 축에서 계산 [C5]", "예. 좌표 [C35, C37]", "예. at(좌표 또는 다른 질서 참조)"],
+       ["누가 놓나", "격자를 놓으면 생긴다", "엔진이 규칙으로(D-027) [C34]", "사람(질서 놓기 액션)"],
+       ["무엇을 정하나", "그 위 실체의 자리 [C40, C41]", "face 의 이름만. 자리를 정하지 않음 [C36]", "그 점을 가리키는 실체의 자리와 방향 (K3)"],
+       ["편집에서", "축을 따라 움직인다 (K4)", "face 가 바뀌어도 그대로, 넘어가면 다시 놓음 (K5, K7)", "자기 at 이 가리키는 질서만 따른다. 다시 놓지 않음 (K4, K6, K7)"],
+       ["이름", "격자.u/v (G1.3/B)", "실 ID (R3)", "질서.점 (PK.K2)"],
+       ["IFC", "IfcVirtualGridIntersection [C5]", "대응 없음(IfcSpace 의 배치 원점과 다름, 추정)", "직접 대응 없음 → 3절"]
+      ]
+     }
+    },
+    "말이 겹치는 곳이 하나 더 있다. 저장소에서 '기준점'은 실의 ref_point 말고도 기둥 단면의 어느 점을 교점에 맞추는가(cardinal) [C39], 대지의 RefLatitude·RefLongitude 가 가리키는 세계 위치 [C42] 에도 쓰인다. 셋 다 점 질서가 아니다. 용어집에서 '실 기준점', '단면 기준점', '대지 기준점'으로 나누기를 제안한다(해석)."
+   ]
+  },
+  {
+   "title": "3. IFC 에는 점 질서가 없다: 무엇으로 내나",
+   "body": [
+    "IFC 4.3 원문을 열어 보면 점 질서에 맞는 엔터티는 없고, 후보 넷은 각각 다른 일을 위해 있다. #27 보고서도 맞는 엔터티를 찾지 못했고 배치 좌표로 풀어 낼 것이라 추정했다 [C33]. 이번에는 후보를 하나씩 원문으로 확인했다.",
+    "**IfcGridPlacement** 는 격자 교점에만 쓸 수 있다. 위치는 IfcVirtualGridIntersection, 곧 같은 격자의 두 축과 선택적 오프셋으로 정해지고 [C1, C2], x 축 방향은 첫 축의 접선, 명시한 방향, 또는 두 번째 교점 쪽 중 하나다 [C3]. IFC 4.3 부터는 격자의 배치를 PlacementRelTo 로 함께 가리킨다 [C4]. 그래서 K2 처럼 격자에 기댄 점의 실체는 이것으로 의존을 그대로 낼 수 있지만, 좌표로 놓은 점은 받지 못한다.",
+    "**IfcVirtualElement** 는 면·부피·경계를 위한 것이다. 원문은 '가상의, 자리 표시의, 잠정적인 면적·부피·경계'를 위한 요소라 하고 [C14], 종류는 BOUNDARY, CLEARANCE, PROVISIONFORVOID 뿐이며 [C15], 3D 형상은 면으로 정의한다 [C16]. 점 하나를 적을 자리가 없다.",
+    "**IfcReferent** 는 선형 위 위치다. 원문 정의는 '정렬 곡선을 따라 특정 거리에 있는 위치'이고 [C17], 종류값도 측점·킬로포인트·폭 변화 같은 선형 기반 시설의 것이다 [C18]. 경로 위 (s, d) 로 잰 점에는 가깝지만, 건축 평면의 자유 점에는 쓰지 않는다. IfcReferent 가 위치 지정 요소(IfcPositioningElement)의 하위형이라는 점은 원본 문서에서 확인하지 못했다(추정) [C48].",
+    "**IfcRelPositions** 는 의존을 기록만 하고, 위치 지정 요소에만 쓴다. 원문은 이 관계가 제품과 위치 지정 요소 사이의 의존을 알릴 뿐 형상과 배치에 영향을 주지 않는다고 적는다 [C20]. 위치 지정 요소는 다른 요소를 상대적으로 놓는 데 쓰는 요소이고 예는 격자와 선형이다 [C19].",
+    "남는 것은 **IfcAnnotation** 이다. 원문은 주석에 '추가 점'과 '측량점 같은, 제품이나 공간 구조가 아닌 모델 구성 요소의 가상·기호 표현'을 넣는다 [C21]. 측량점 하나는 'Annotation'/'Point' 형상에 IfcCartesianPoint 하나로 적는 개념이 있다 [C24]. 여러 점을 한 주석에 담는 개념도 있지만, 그러면 점마다 속성을 붙일 수 없다고 원문이 적는다 [C25]. 점 이름을 지켜야 하므로 점 하나 = 주석 하나가 맞다. 종류값은 SURVEY 가 측량 정보용이라 [C23] 우리 점에는 USERDEFINED 와 ObjectType 'POINTORDER' 를 쓴다(추정) [C46].",
+    {
+     "figure": "F5"
+    },
+    {
+     "table": {
+      "caption": "표 2. IFC 후보 엔터티와 점 질서. '쓰임'은 원문, '판정'은 우리 해석이다",
+      "head": ["엔터티", "원문의 쓰임", "점 질서에", "판정"],
+      "rows": [
+       ["IfcGridPlacement + IfcVirtualGridIntersection", "격자 두 축의 교점(+ 오프셋)에 제품의 좌표계를 놓음 [C1, C2, C5]", "격자에 기댄 점(at.grid)의 실체 배치", "부분 사용"],
+       ["IfcVirtualElement", "가상의 면·부피·경계 [C14, C15, C16]", "점을 적을 형상이 없음", "쓰지 않음"],
+       ["IfcReferent", "정렬 곡선 위 위치 [C17, C18]", "경로 위 점과 비슷, 건축 평면에는 없음", "쓰지 않음(경로 카드에서 다시)"],
+       ["IfcRelPositions", "제품 ↔ 위치 지정 요소 의존 기록, 형상 영향 없음 [C20]", "주석은 위치 지정 요소가 아님(추정)", "쓰지 않음"],
+       ["IfcAnnotation (Point)", "추가 점, 측량점 [C21, C24]", "점 하나 = 주석 하나, 이름 유지", "사용(추천 A)"],
+       ["IfcLocalPlacement", "다른 제품의 배치에 상대적인 배치 [C13]", "자유 점의 실체를 좌표로", "사용(의존은 끊김)"]
+      ]
+     }
+    },
+    "추천안 A 의 대가는 자유 점에 놓인 실체의 의존이 끊긴다는 것이다. 시험 장면을 A 로 내면 IfcAnnotation 4, 묶음 2, 기둥 배치는 IfcGridPlacement 16 과 IfcLocalPlacement 14 가 되고, 모든 기둥 위치를 되읽으면 원래와 같다(K8, K9). 그러나 점 질서에 놓인 기둥 18 중 의존이 남는 것은 격자에 기댄 K2 의 다발 4 뿐이다(K9). 배치 인스턴스를 여럿이 함께 써서 의존을 흉내 낼 수도 없다. 원문은 같은 배치를 공유해도 '유지해야 할 공유 배치'라는 뜻이 없다고 적는다 [C12]. 기둥을 주석의 배치에 상대적으로 놓는 것도 관례와 어긋난다. 요소는 담는 공간 구조나 조립 상대에 상대적으로 놓는 것이 관례다 [C13].",
+    {
+     "figure": "F6"
+    },
+    "B안은 의존을 지키는 대신 가짜 축을 만든다. 자유 점마다 길이 1.0 의 십자 축 한 쌍을 가진 보조 격자(IRREGULAR)를 만들면 기둥 18 이 모두 IfcGridPlacement 로 나가고, 교점 3 에 의도 밖 교점은 0 이다(K10). IFC 격자의 비공식 명제, 곧 다른 목록의 축은 평행하지 않고 두 축이 두 번 만나지 않는다는 조건도 지킨다 [C10]. 그러나 점끼리 가까우면 깨진다. 가로 0.4, 세로 0.3 떨어진 두 점에 반길이 0.5 의 십자를 두면 의도 밖 교점 2 개가 생긴다(K11). 반길이는 점들 사이 최소 체비쇼프 거리보다 짧아야 하고, 이 장면에서는 {{chebMin}} 이다. 받는 도구가 이 격자를 실제 설계 격자로 보여 줄 것이고, 격자 이동에 따라 배치를 다시 계산할지도 확실하지 않다(추정) [C47].",
+    {
+     "figure": "F7"
+    }
+   ]
+  }
+ ],
+ "conclusion": [
+  "첫째, 점 질서의 원본은 질서 이름과 이름 붙은 점 목록이고, 점의 자리는 좌표·격자 교점 + 오프셋·경로 (s, d) 셋 중 하나다. 기둥 at 칸과 실 기준점 칸이 이미 같은 꼴을 쓰므로 '어디에 놓는가'의 문법이 원자마다 갈리지 않는다. 우리에게는 핵·불규칙 지지점·중심을 같은 레코드로 받고, 질서 → 질서 → 실체의 사슬을 한 칸(at)으로 적는 계약이라는 뜻이다(결정 요청 D-045).",
+  "둘째, 축 교점·실 기준점·점 질서의 점은 같은 '점'이 아니다. 교점은 파생값, 실 기준점은 통제하지 않는 이름 닻, 점 질서의 점은 실체를 놓는 원본이다. 그래서 실 기준점을 점 질서로 합치지 않고, 편집 뒤 다시 놓기는 이름 닻에만 둔다. 점 질서는 조건이므로 엔진이 옮기지 않고, 그 위 실체의 검사가 경고한다.",
+  "셋째, IFC 에는 점 질서가 없으므로 점 하나를 IfcAnnotation(Point) 하나로 내고, 격자에 기댄 점의 실체만 IfcGridPlacement 로 의존을 남긴다. 자유 점의 의존은 내보낼 때 끊기며, 그것을 지키려는 십자 축 격자(B안)는 점이 가까우면 깨지고 가짜 축을 남긴다(결정 요청 D-046).",
+  "남은 일: 경로 위 점({path, s, d})의 시험과 IfcReferent·IfcLinearPlacement 로의 대응은 경로 정의서 개정 때 함께 보고, 점 질서를 매스에서 읽어내는 액션(핵 찾기, 지지점 찾기)의 역설계 단서는 실제 도면으로 검증해야 한다. 다음 카드 후보: ① 점 질서 읽어내기: 실제 평면 5개에서 핵·지지점 점 질서를 찾고 기둥 at 을 다시 적어 보기. ② IFC 왕복 시험: 시험 장면을 A안으로 IFC 텍스트(STEP)로 써 보고 IfcOpenShell 같은 도구로 되읽어 이름·좌표·격자 의존이 남는지 확인(외부 의존성은 A등급 결정)."
+ ],
+ "sources": [
+  { "id": "S1", "title": "buildingSMART IFC4.3.x-development (master), 문서 원본: IfcGridPlacement", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometricConstraintResource/Entities/IfcGridPlacement.md", "kind": "표준" },
+  { "id": "S2", "title": "같은 저장소: IfcVirtualGridIntersection", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometricConstraintResource/Entities/IfcVirtualGridIntersection.md", "kind": "표준" },
+  { "id": "S3", "title": "같은 저장소: IfcGridAxis", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometricConstraintResource/Entities/IfcGridAxis.md", "kind": "표준" },
+  { "id": "S4", "title": "같은 저장소: IfcGrid", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcGrid.md", "kind": "표준" },
+  { "id": "S5", "title": "같은 저장소: IfcObjectPlacement", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometricConstraintResource/Entities/IfcObjectPlacement.md", "kind": "표준" },
+  { "id": "S6", "title": "같은 저장소: IfcLocalPlacement", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometricConstraintResource/Entities/IfcLocalPlacement.md", "kind": "표준" },
+  { "id": "S7", "title": "같은 저장소: IfcVirtualElement", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcVirtualElement.md", "kind": "표준" },
+  { "id": "S8", "title": "같은 저장소: IfcVirtualElementTypeEnum", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Types/IfcVirtualElementTypeEnum.md", "kind": "표준" },
+  { "id": "S9", "title": "같은 저장소: IfcReferent", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcReferent.md", "kind": "표준" },
+  { "id": "S10", "title": "같은 저장소: IfcReferentTypeEnum", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Types/IfcReferentTypeEnum.md", "kind": "표준" },
+  { "id": "S11", "title": "같은 저장소: IfcPositioningElement", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcPositioningElement.md", "kind": "표준" },
+  { "id": "S12", "title": "같은 저장소: IfcRelPositions", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcRelPositions.md", "kind": "표준" },
+  { "id": "S13", "title": "같은 저장소: IfcAnnotation", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Entities/IfcAnnotation.md", "kind": "표준" },
+  { "id": "S14", "title": "같은 저장소: IfcAnnotationTypeEnum", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/core/IfcProductExtension/Types/IfcAnnotationTypeEnum.md", "kind": "표준" },
+  { "id": "S15", "title": "같은 저장소: 개념 템플릿 Single Survey Point", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/templates/Product%20Shape/Product%20Geometric%20Representation/Annotation%20Geometry/Single%20Survey%20Point/README.md", "kind": "표준" },
+  { "id": "S16", "title": "같은 저장소: 개념 템플릿 Set Of Survey Points", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/templates/Product%20Shape/Product%20Geometric%20Representation/Annotation%20Geometry/Set%20Of%20Survey%20Points/README.md", "kind": "표준" },
+  { "id": "S17", "title": "같은 저장소: IfcCartesianPoint", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometryResource/Entities/IfcCartesianPoint.md", "kind": "표준" },
+  { "id": "S18", "title": "같은 저장소: IfcLinearPlacement", "url": "https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcGeometricConstraintResource/Entities/IfcLinearPlacement.md", "kind": "표준" },
+  { "id": "S19", "title": "ADR-0030 원자 목록 v2 (docs/adr/ADR-0030-atomic-element-list-v2.md, proposed)", "kind": "해설" },
+  { "id": "S20", "title": "ADR-0031 공간 ID 와 기준점 (docs/adr/ADR-0031, proposed)", "kind": "해설" },
+  { "id": "S21", "title": "축 정의서 research/elements/EL-X-axis.md v0.1 (main)", "kind": "해설" },
+  { "id": "S22", "title": "격자 정의서 research/elements/EL-X-grid.md v0.1 (main)", "kind": "해설" },
+  { "id": "S23", "title": "R-2026-12-09-orders-beyond-axis, 축 밖의 질서 (#27, research/reports/2026-12-09-orders-beyond-axis/)", "kind": "해설" },
+  { "id": "S24", "title": "R-2026-12-13-lineage-translation-1, 계보 v2 번역 시험 I (#54, 브랜치 claude/research-54-lineage-translation-1)", "kind": "해설" },
+  { "id": "S25", "title": "실 정의서 EL-IfcSpace-space.md v0.5 초안 (#58, 브랜치 claude/research-58-definitions-v05)", "kind": "해설" },
+  { "id": "S26", "title": "기둥 정의서 EL-IfcColumn-column.md v0.5 초안 (#58, 같은 브랜치)", "kind": "해설" },
+  { "id": "S27", "title": "12-12 조립 회의록 (meetings/2026-12-12-assembly.md)", "kind": "해설" },
+  { "id": "S28", "title": "대지 정의서 EL-IfcSite-site.md v0.1 초안 (#60, 브랜치 claude/research-60-site)", "kind": "해설" },
+  { "id": "S29", "title": "기억과 추론 (이 카드)", "kind": "해설" }
+ ],
+ "claims": [
+  { "id": "C1", "claim": "IfcGridPlacement 는 객체 좌표계의 위치와 축 방향을 설계 격자(IfcGrid)에 대한 참조로 정하는 IfcObjectPlacement 의 특수형이다.", "source": "S1", "locator": "IfcGridPlacement 본문 첫 단락(IFC4.3.0.0 CHANGE 다음)", "quote": "placement and axis direction of the object coordinate system is defined by a reference to the design grid", "grade": "원문확인", "verifier": "이 카드 (12-14, raw 문서 열람)" },
+  { "id": "C2", "claim": "IfcGridPlacement 의 위치(PlacementLocation)는 IfcVirtualGridIntersection, 곧 선택적 오프셋을 가진 두 격자 축의 교점이다.", "source": "S1", "locator": "본문 둘째 단락, Attributes PlacementLocation", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C3", "claim": "IfcGridPlacement 의 x 축 방향은 PlacementRefDirection 이 없으면 첫 축의 접선, IfcDirection 이면 그 방향, IfcVirtualGridIntersection 이면 두 교점을 잇는 선의 방향이다.", "source": "S1", "locator": "본문 x 축 방향 목록 세 항목", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C4", "claim": "IFC 4.3 에서 PlacementRelTo 가 IfcObjectPlacement 로 올라가, 격자 배치는 격자의 ObjectPlacement 를 PlacementRelTo 로, 같은 격자의 축 쌍을 교점으로 함께 가리킨다.", "source": "S1", "locator": "IFC4.3.0.0 CHANGE 문단", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C5", "claim": "IfcVirtualGridIntersection 은 두 격자 축의 교점의 파생 위치를 정의하며, 교점 계산에 쓸 축으로부터의 오프셋을 줄 수 있다.", "source": "S2", "locator": "짧은 정의(첫 단락)", "quote": "defines the derived location of the intersection between two grid axes", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C6", "claim": "오프셋 거리는 기준 곡선에서 재며, 양수는 접선 벡터에서 반시계로 90도 돈 쪽(직교 보완 방향)이고, 셋째 오프셋은 격자 z 방향이다.", "source": "S2", "locator": "본문 OffsetDistances 목록과 Figure 3 앞 단락", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C7", "claim": "교점의 두 축은 같은 IfcGrid 에 속해야 하고, 같은 줄(UAxes 또는 VAxes)에 함께 있으면 안 된다.", "source": "S2", "locator": "Informal Propositions 1·2", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C8", "claim": "IfcGridAxis 는 IfcGrid 의 UAxes·VAxes·WAxes 셋 중 정확히 하나에 쓰여야 하므로 한 격자의 한 목록에만 속한다.", "source": "S3", "locator": "Formal Propositions WR2", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C9", "claim": "IfcGrid 는 3차원 공간에 놓인 평면 설계 격자이고, 그 좌표계의 XY 평면에 2차원 곡선인 축을 놓는다.", "source": "S4", "locator": "짧은 정의(첫 단락)", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C10", "claim": "IfcGrid 의 비공식 명제: 서로 다른 목록의 축은 평행하지 않아야 하고, 두 번 만나는 두 축이 없어야 한다.", "source": "S4", "locator": "Informal Propositions 1·2, Figure 4", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C11", "claim": "IfcObjectPlacement 는 절대 배치, 다른 제품에 상대적인 배치, 설계 격자 참조, 곡선을 따른 선형 배치의 네 방식으로 주어진다.", "source": "S5", "locator": "본문 배치 방식 목록", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C12", "claim": "한 IfcObjectPlacement 를 여러 제품이 함께 써도 유지해야 할 공유 배치라는 의미는 없고, 파일 크기를 줄이는 재사용일 뿐이다.", "source": "S5", "locator": "Attributes PlacesObject NOTE", "quote": "it does not apply a semantic meaning of being a shared placement that needs to be maintained", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C13", "claim": "IfcLocalPlacement 관례에서 IfcGrid 와 IfcAnnotation 은 담는 공간 구조(대지·건물·층)에 상대적으로, IfcElement 는 담는 공간 구조나 조립·채움 상대에 상대적으로 놓는다.", "source": "S6", "locator": "본문 기본 상대 위치 관례 목록", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C14", "claim": "IfcVirtualElement 는 가상의, 자리 표시의, 잠정적인 면적·부피·경계를 위한 특수 요소이며 보통 표시하지 않고 수량·재료를 갖지 않는다.", "source": "S7", "locator": "짧은 정의(첫 단락)", "quote": "used to provide imaginary, placeholder, or provisional areas, volumes, and boundaries", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C15", "claim": "IfcVirtualElementTypeEnum 의 값은 BOUNDARY, CLEARANCE, PROVISIONFORVOID, NOTDEFINED, USERDEFINED 다.", "source": "S8", "locator": "Items", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C16", "claim": "IfcVirtualElement 의 3D 형상은 면 형상(선형 돌출 면, 곡선 경계 평면 등)으로 정의하며, 개념 목록에 발자국(FootPrint)과 면(Surface) 형상이 있다.", "source": "S7", "locator": "Concepts: FootPrint Geometry, Surface Geometry", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C17", "claim": "IfcReferent 는 정렬 곡선(alignment curve)을 따라 특정 거리에 있는 위치를 정의한다.", "source": "S9", "locator": "짧은 정의(첫 단락)", "quote": "defines a position at a particular offset along an alignment curve", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C18", "claim": "IfcReferentTypeEnum 의 값은 KILOPOINT, MILEPOINT, STATION, REFERENCEMARKER, LANDMARK, BOUNDARY, INTERSECTION, POSITION, WIDTHEVENT, SUPERELEVATIONEVENT, USERDEFINED, NOTDEFINED 로 선형 참조용이다.", "source": "S10", "locator": "Items", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C19", "claim": "IfcPositioningElement 는 다른 요소를 상대적으로 놓는 데 쓰는 위치 지정·주석 요소의 추상 엔터티이고, 예로 격자와 정렬(선형)을 든다.", "source": "S11", "locator": "짧은 정의, EXAMPLE 두 개", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C20", "claim": "IfcRelPositions 는 제품과 위치 지정 요소 사이의 위치 의존을 알리는 관계이며 제품의 형상이나 배치에 영향을 주지 않는다.", "source": "S12", "locator": "짧은 정의와 둘째 단락", "quote": "informs on the positioning dependency between a product and a positioning element", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C21", "claim": "IfcAnnotation 은 추가 점·곡선·글자·치수와, 제품이나 공간 구조가 아닌 모델 구성 요소의 가상·기호 표현(측량점·측량선·등고선 등)을 포함한다.", "source": "S13", "locator": "짧은 정의(첫 단락)", "quote": "virtual or symbolic representations of additional model components, not representing products or spatial structures, such as survey points", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C22", "claim": "IfcAnnotation 은 가능하면 IfcRelContainedInSpatialStructure 로 대지·건물·층·실 같은 공간 구조에 담는다.", "source": "S13", "locator": "본문 NOTE 다음 단락", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C23", "claim": "IfcAnnotationTypeEnum 은 SURVEY(측량점·측량선·측량 영역 같은 측량 정보), CONTOURLINE, TEXT, DIMENSION, LEADER, SYMBOL, ISOBAR, ISOLUX, ISOTHERM, USERDEFINED, NOTDEFINED 를 둔다.", "source": "S14", "locator": "Items", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C24", "claim": "개념 Single Survey Point 는 PredefinedType SURVEY 인 IfcAnnotation 의 형상을 RepresentationIdentifier 'Annotation', RepresentationType 'Point', 항목 IfcCartesianPoint 로 적는다.", "source": "S15", "locator": "개념 정의 그래프(constraint_0~2)", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C25", "claim": "개념 Set Of Survey Points 는 한 주석에 IfcCartesianPointList2D/3D 로 여러 점을 담으며, 이때 속성은 낱점이 아니라 주석 전체에만 붙일 수 있다.", "source": "S16", "locator": "NOTE", "quote": "it is not possible to associate properties to the single geometrical points of the set", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C26", "claim": "IfcAnnotation 문서의 개념 목록에 Survey Elements Grouping 과 Survey Elements Nesting 이 있다(개념 본문은 읽지 못했다).", "source": "S13", "locator": "Concepts 제목 목록", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C27", "claim": "IfcLinearPlacement 는 객체 좌표계의 위치와 축 방향을 곡선에 대한 참조로 정하며, 이를 지원하지 않는 도구를 위한 직교 좌표 대체값(CartesianPosition)을 둘 수 있다.", "source": "S18", "locator": "짧은 정의, Attributes CartesianPosition", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C28", "claim": "IfcCartesianPoint 는 2차원 또는 3차원 점만 범위에 든다.", "source": "S17", "locator": "Formal Propositions CP2Dor3D", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C29", "claim": "ADR-0030 결정 4 의 목록 v2 표는 질서 원자로 축, 격자, 레벨, 점 질서를 두고 점 질서의 IFC 대응을 '-' 로 비워 두었다.", "source": "S19", "locator": "결정 4 표 질서 행", "quote": "", "grade": "원문확인", "verifier": "이 카드 (저장소 문서 열람)" },
+  { "id": "C30", "claim": "ADR-0030 은 경로를 축의 일반형, 면 위 격자를 격자의 확장으로 두고 점 질서만 새 원자로 더했으며, 트러스·다발 같은 형식 패턴은 배열 액션의 매개변수로 내렸다.", "source": "S19", "locator": "결정 4 질서 항목(#27 D-1 B)", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C31", "claim": "#27 보고서는 점 질서(O5)의 매개변수 견본을 이름 붙은 점 목록(또는 중심 하나)과 점마다 국소 방향으로 적고, IFC 직접 대응이 없으며 IRREGULAR 격자는 축의 묶음이라 받지 못한다고 판정했다.", "source": "S23", "locator": "3절 질서 요소 부류 후보 표 O5 행, 2절 점 질서 문단", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C32", "claim": "센다이 미디어테크의 튜브 13개는 규칙 격자가 아니라 기능이 정한 자리에 놓였고 바닥판은 그 사이에 걸린다.", "source": "S23", "locator": "2절, 그 보고서 C38·C39 (위키백과, 2차자료)", "quote": "", "grade": "2차자료", "verifier": "#27 재인용" },
+  { "id": "C33", "claim": "#27 보고서는 점 질서에 맞는 IFC 엔터티를 찾지 못했고, IFC 로 낼 때 면 위 격자와 점 질서는 배치 좌표로 풀어 내보내야 할 것이라고 추정했다.", "source": "S23", "locator": "3절 IFC 대응 문단", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C34", "claim": "ADR-0031 결정 2(D-027)는 실 기준점을 무게중심이 face 안이고 경계에서 m 이상이면 무게중심, 아니면 경계에서 m 이상인 medial axis 중 무게중심에 가장 가까운 점, 그것도 없으면 가장 깊은 자리로 놓는다(m = 0.5).", "source": "S20", "locator": "결정 2", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C35", "claim": "ADR-0031 결정 3(D-028 A)은 편집 뒤 기준점이 넘어갔으면 따라간 face 안에 다시 놓고 알리며, 이름은 위상이 정하고 기준점은 저장본에서 이름을 되찾는 좌표라고 적는다.", "source": "S20", "locator": "결정 3", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C36", "claim": "#54 보고서는 실 기준점(D-016)을 통제가 아닌 이름 닻이라 부르고, 다른 요소의 자리를 정하지 않으므로 통제 방향 어느 쪽에도 들지 않는다고 적었다.", "source": "S24", "locator": "'우리' 행 v2 절, 표 3 방향 행과 다음 문단", "quote": "", "grade": "원문확인", "verifier": "이 카드 (브랜치 문서 열람)" },
+  { "id": "C37", "claim": "실 정의서 v0.5 초안의 ref_point 칸은 {point} | {path, s, d} | {grid, u, v} 중 하나이고, 이 점이 든 DCEL face 에 실 ID 가 붙는다.", "source": "S25", "locator": "4절 매개변수표 ref_point 행", "quote": "", "grade": "원문확인", "verifier": "이 카드 (브랜치 문서 열람)" },
+  { "id": "C38", "claim": "기둥 정의서 v0.5 초안의 at 칸은 {grid, u, v} | {path, s, d} | {point: [x, y]} 이고, 격자 교점의 오프셋은 IfcVirtualGridIntersection.OffsetDistances 와 같으며 회전 0 은 첫째 축 접선·경로 접선·전역 x 다.", "source": "S26", "locator": "4절 매개변수표 at, offset, rotation 행", "quote": "", "grade": "원문확인", "verifier": "이 카드 (브랜치 문서 열람)" },
+  { "id": "C39", "claim": "기둥 정의서의 cardinal 칸은 '기준점'이라는 이름으로 교점에 단면의 어느 점(중심·모서리·변 중점)을 맞추는지를 정한다.", "source": "S26", "locator": "4절 매개변수표 cardinal 행", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C40", "claim": "축 정의서는 두 축의 교차를 교점(IfcVirtualGridIntersection)으로, 기둥 배치를 IfcGridPlacement 로 대응시키고, IFC 에서 축은 격자 밖에 홀로 서지 못한다고 적는다.", "source": "S21", "locator": "1절 IFC 대응, 5절 관계표 교차·배치 행", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C41", "claim": "격자 정의서는 기둥 위치를 (격자, u 축 이름, v 축 이름, 오프셋)으로 적어 격자가 바뀌면 기둥이 다시 놓이게 하고, 격자 자신은 원점·회전이 상위 좌표계를 따른다고 적는다.", "source": "S22", "locator": "4-1절 통제", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C42", "claim": "대지 정의서 초안은 IfcSite 의 RefLatitude·RefLongitude 를 '기준점 위경도'로 적고, 대지 국지 원점(origin) 칸을 따로 둔다.", "source": "S28", "locator": "1절 직접 속성, 4절 매개변수표 origin 행", "quote": "", "grade": "원문확인", "verifier": "이 카드 (브랜치 문서 열람)" },
+  { "id": "C43", "claim": "12-12 조립 회의는 M2(12-20)까지 새 원자 정의서 넷(난간·대지·구역·점 질서)과 뷰 정의서가 남았다고 적었다.", "source": "S27", "locator": "8절 로드맵, 남은 빈칸 문단", "quote": "", "grade": "원문확인", "verifier": "이 카드" },
+  { "id": "C44", "claim": "실무 평면도에서 코어·핵의 중심이나 불규칙 기둥 자리를 이름 붙은 점(기호 + 좌표표)으로 표시하는 관행이 있다.", "source": "S29", "locator": "", "quote": "", "grade": "추정", "verifier": "" },
+  { "id": "C45", "claim": "점 질서의 점은 도면에서 보통 그리지 않거나 작은 십자·원 기호로만 그리며, 실체(기둥 다발, 고리)가 남긴 대칭 중심에서 읽어낼 수 있다.", "source": "S29", "locator": "", "quote": "", "grade": "추정", "verifier": "" },
+  { "id": "C46", "claim": "IfcAnnotation 의 PredefinedType 이 USERDEFINED 이면 ObjectType 을 채우는 것이 다른 엔터티의 CorrectPredefinedType 규칙과 같은 관행이다(IfcAnnotation 문서에서 이 규칙을 읽지 못했다).", "source": "S29", "locator": "", "quote": "", "grade": "추정", "verifier": "" },
+  { "id": "C47", "claim": "IFC 를 받는 설계 도구 다수는 IfcGridPlacement 를 읽어 위치를 계산하지만 격자를 옮겼을 때 배치를 다시 계산하는 의존으로 유지하지 않을 수 있다.", "source": "S29", "locator": "", "quote": "", "grade": "추정", "verifier": "" },
+  { "id": "C48", "claim": "IfcReferent 는 IfcPositioningElement 의 하위형이다(문서 원본 마크다운에 상위형이 적혀 있지 않아 기억에 기댄다).", "source": "S29", "locator": "", "quote": "", "grade": "추정", "verifier": "" }
+ ],
+ "limitations": [
+  "IFC 4.3 은 문서 생성 원본 저장소(IFC4.3.x-development master)의 마크다운을 읽었다. 출판본 4.3.2(ifc43-docs 사이트)는 이 세션의 네트워크 설정에서 접속 불가여서 절 번호와 문장을 대조하지 못했고, 위치 표시는 문서 안의 단락·속성·명제 이름으로 적었다. master 에는 4.3.2 이후 수정이 섞였을 수 있다.",
+  "원본 마크다운에는 상위형·속성 형식(EXPRESS)이 없다. 그래서 IfcReferent 의 상위형(C48)과 IfcAnnotation 의 USERDEFINED 규칙(C46)은 추정으로 두었다. 개념 Survey Elements Grouping·Nesting 은 이름만 보았고 본문 경로를 찾지 못했다(GitHub API 접속이 이 세션에 허용되지 않음).",
+  "시험 장면은 모든 실이 축 위 직사각형인 가상 예다. 실 기준점은 직사각형이라 무게중심 규칙만 탔고 medial axis 분기는 계산하지 않았다. 경로 위 점({path, s, d})과 면 위 격자에 기댄 점은 계산하지 않았다.",
+  "IFC 내보내기는 엔터티 꼴만 계산했다. STEP 파일을 쓰거나 다른 도구로 되읽지 않았으므로 받는 도구의 동작(C47)은 확인하지 못했다.",
+  "도면 표현 규칙(점 기호)과 역설계 단서는 기억에 기댄 추정이다(C44, C45). 실제 도면으로 검증하지 않았다."
+ ],
+ "next": [
+  "점 질서 읽어내기: 실제 평면 다섯(코어형 사무소, 불규칙 지지 도서관, 원형 홀 등)에서 핵·지지점·중심을 점 질서로 찾아 적고, 기둥 at 을 점 질서 참조로 다시 쓸 때 줄어드는 원본 칸 수를 센다.",
+  "IFC 왕복 시험: 시험 장면을 A안으로 STEP 텍스트로 써 보고(외부 라이브러리 없이), 되읽기 검사로 점 이름·좌표·격자 의존이 남는지 확인한다. 되읽기 도구를 들이려면 A등급 결정이 필요하다."
+ ]
+}
