@@ -1,9 +1,9 @@
 ---
 id: EL-IfcDoor-door
-version: 0.5.0
+version: 0.6.0
 status: draft
 owner: research
-updated: 2026-12-14
+updated: 2026-12-17
 category: physical
 ---
 
@@ -14,6 +14,17 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcDoor-door.md`
 근거 보고서: `research/reports/2026-12-07-wall-opening-spec/` (R-2026-12-07-wall-opening-spec, 이슈 #13)
+
+## v0.6 제안 (#74, 2026-12-17) — 규칙 T1 근거 정정과 옥외 피난계단 (결정 전, 추천안)
+근거 보고서: `research/reports/2026-12-17-stair-grade-building/` (R-2026-12-17-stair-grade-building, 이슈 #74). 규칙 제9조(국토교통부령 제1631호, 2026.10.6. 시행)를 law.go.kr 정본으로 읽었다. 결정 전이라 4절 칸은 그대로 두고, 아래는 제안이다.
+
+| 칸 | v0.5 | v0.6 제안 | 결정 | 카드 | 근거 |
+|---|---|---|---|---|---|
+| egress_required 규칙 T1 근거 | 규칙 제9조②1 바목, ②3 카목(사본 대조, 정본 대조 #74) | **규칙 제9조②1 바목(옥내 피난계단 출입구), ②3 카목(특별피난계단 출입구 전체: 복도 → 부속실 Ds, 부속실 → 계단실 Dv), 정본 제1631호**. 문구는 사본·2017 판과 같다 | 정정(근거 표기) | #74 | R-2026-12-17-stair-grade-building C16·C17·C21 |
+| egress_required 규칙 T1 범위 | 건너편 실이 계단실(피난·특별피난) 또는 부속실이면 참 | 같되 **계단실 stair_outdoor 가 참(옥외 피난계단)이면 켜지 않는다**. 제9조②2 나목은 방화문만 요구하고 열림 방향을 말하지 않는다 | D-098 (제안) | #74 | R-2026-12-17-stair-grade-building C18·C30 |
+| 계단 등급의 층 범위 | 실 stair_grade 하나 | 계단실 등급(지나는 층의 최댓값)을 모든 층의 그 계단실 출입구에 적용(계단 단위). 층 단위로 읽으면 예제 B 에서 법정 문 56 → 40 | D-096 (제안) | #74 | R-2026-12-17-stair-grade-building C27·C29 |
+
+- 피난층(1층)의 계단실 출입구는 T1 이 보지 않는다(계단실에서 나가는 쪽이 피난 방향). 열림 방향은 다음 카드.
 
 ## v0.5 변경 (#58 일괄, 2026-12-14) — 실 용도 표지를 읽는 두 규칙 (12-13 회의 결정 반영)
 근거 보고서: `research/reports/2026-12-14-definitions-v05/` (R-2026-12-14-definitions-v05, 이슈 #58)와 #52 보고서 `research/reports/2026-12-13-space-use-tags/` (R-2026-12-13-space-use-tags). 실 정의서 v0.5 의 use·stair_grade 칸(D-032 A, ADR-0033 결정 1)을 읽는다. #52 초안은 두 규칙을 변경표에만 적고 §4 swing 칸에는 적지 않았다. 이 판에서 §4 칸에 판정 순서와 함께 옮겼다. 법령 정본 대조는 #74, 복도가 아닌 통행 공간은 #75.
