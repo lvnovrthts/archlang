@@ -1,0 +1,140 @@
+{
+ "id": "R-2026-12-16-outer-face-split",
+ "title": "국소 편집 여섯째: 바깥 face 쪼개기(덧붙이기), ID 계보와 기준점",
+ "date": "2026-12-16",
+ "dept": "research",
+ "issue": 69,
+ "summary": [
+  "#54 그림 3 에서 오류로 멈춘 프레리 덧붙이기를 여섯째 국소 편집 splitOuter 로 끝까지 돌렸다. 팔 넷 + 트임 + 모서리 넷, 상태 11개 모두 국소 편집 = 전체 재계산(face·면적·인접·ID)이고, 마지막 평면은 #54 K4 와 face 아홉·ID 아홉이 같다.",
+  "splitOuter: 변 넣기가 닫은 두 순환의 넓이 부호를 본다. 양수 순환만 새 face, 0 이하 순환(무한 face 의 바깥 경계, 또는 대지·실의 구멍 둘레)은 옛 face 에 남는다. 팔 하나 = half-edge 9개, 실 12개 격자(전체 72)에서도 17개. 시험 대상 {{nOps}}개 상태 중 {{nSame}}개가 전체 재계산과 같다.",
+  "#47 을 고치지 않고 이어받았다(Local6). 함께 고친 #47 의 두 곳: 변 지우기가 떼어내기에서 무한 face 를 지운다, 여러 마디 경로 위 문 자리를 직선으로 잰다. 시험 outer.test.mjs 8개는 npm test 에 들어간다.",
+  "ID: 새 face 만 새 ID, 옛 face(외부, 대지 나머지, 구멍 가진 실)는 ID 유지가 ADR-0024 결정 5·D-055 와 맞는다. D-026 을 글자대로 읽으면 방을 붙일 때마다 대지 ID 가 바뀐다. 옛 face 의 기준점이 새 방에 덮이면 D-028 검사가 닿지 않아 충돌한다 → 검사를 넓혀야 한다.",
+  "결정 요청 3건(가장 중요: (가) 바깥 face 쪼개기의 ID·부모). 주장 26개: 원문확인 23 / 2차자료 1 / 추정 2. CGAL Arr_observer 페이지는 이번 실행에서 열리지 않아 #47 기록으로 대신했다."
+ ],
+ "abstract": "#54 는 프레리 문법의 의무 확장(거실 둘레에 팔을 덧붙이기)을 #47 의 국소 DCEL 로 돌리다 '유계 face 를 두 유계 face 로 쪼개는 경우만 다룬다'는 오류로 멈췄고, 그 단계만 원본에서 다시 계산했다. 이 보고서는 그 빈칸, 곧 건물 바깥(무한 face)이나 대지 나머지처럼 구멍을 가진 face 를 쪼개 새 실을 덧붙이는 편집을 여섯째 국소 편집으로 적었다. 규칙은 하나다. 변을 넣어 한 순환이 둘이 되면 두 순환의 넓이 부호를 보고, 넓이가 양수인 순환에만 새 face 를 주며, 넓이가 0 이하인 순환은 옛 face 의 바깥 경계나 구멍으로 남긴다. 옛 face 의 다른 구멍이 새 순환 안이면 새 face 로 옮긴다. #47 의 Local 을 고치지 않고 이어받은 시험 스크립트로 프레리 덧붙이기를 끝까지 돌렸더니 상태 11개 모두 국소 편집 결과가 원본에서 전체를 다시 계산한 결과와 face·면적·인접·ID 가 같았고, 마지막 평면은 #54 의 전체 재계산과 face 아홉·ID 아홉이 같았다. 대지 안 덧붙이기, 중정 닫기와 다시 열기, 실 12개 격자까지 시험 대상 {{nOps}}개 상태 중 {{nSame}}개가 같다. 팔 하나를 붙이는 편집은 half-edge 9개만 고친다. ID 는 새 face 만 새 ID 를 받고 옛 face 는 유지하는 읽기가 ADR-0024 결정 5 와 초안 D-055 에 맞는다. 다만 옛 face 의 기준점이 새 방에 덮이는 경우가 D-028 의 검사 범위 밖이라, 검사를 '구멍이 바뀐 face' 로 넓히자는 결정 요청을 함께 낸다.",
+ "questions": [
+  "바깥 face(무한 face, 또는 구멍을 가진 face)를 쪼개 새 실을 붙이는 편집을 국소로 계산할 수 있나. 결과가 전체 재계산과 같은가.",
+  "그때 ID 계보(D-026)와 기준점(D-027·D-028)은 어떻게 되나. 새 실의 부모는 누구이고, 쪼개진 옛 face 의 ID 와 기준점은 어떻게 되나."
+ ],
+ "sections": [
+  {
+   "title": "#54 가 멈춘 자리: 바깥 face 쪼개기",
+   "body": [
+    "#54 의 프레리 장면은 거실 둘레에 팔 넷을 덧붙이는 단계에서 국소 편집을 포기했다. 첫 팔 KS 를 #47 의 Local 로 넣자 'KS: 이 스크립트는 유계 face 를 두 유계 face 로 쪼개는 경우만 다룬다' 오류가 났고, 그 단계는 원본에서 전체를 다시 계산해 그렸다 [C3]. #47 의 변 넣기는 같은 순환의 두 꼭짓점을 이을 때 두 순환의 넓이가 모두 양수일 때만 face 를 쪼갠다. 하나라도 0 이하면 오류를 던지고, 한계에도 '바깥 face 를 쪼개는 변'을 다루지 않았다고 적었다 [C4].",
+    "**바깥 face 쪼개기**, 곧 무한 face(건물 밖)나 구멍을 가진 face 의 경계 순환을 둘로 나눠 새 유계 face 를 떼어내는 편집이 이 빈칸이다. 건물에 방을 덧붙이면 거의 언제나 이 편집이 된다. 새 방의 벽은 건물 바깥에 서고, 그 벽이 닫는 순환은 건물 윤곽의 바깥쪽 순환(무한 face 의 경계)을 쪼갠다. 우리 말로 바꾸면 '덧붙이기'는 쪼개기의 한 가지이고, 쪼개는 대상이 실이 아니라 외부라는 점만 다르다.",
+    "이 빈칸은 다른 카드에서도 보였다. #60 대지 보고서는 대지 경계가 들어오면 '경계 − 건물 윤곽'이 유한한 face 가 되고, 그 face 에 바깥 실을 나누는 일이 이 카드와 같은 연산이라고 적었다 [C14]. #49 의 올리기 스크립트도 위 공간 윤곽을 넣을 때 바깥 face 를 쪼개는 갈래를 따로 두었다 [C8]. 이 보고서는 #49 와 별개로(겹치기는 범위 밖) 덧붙이기만 떼어 시험하고, ID 와 기준점의 규칙을 정한다."
+   ]
+  },
+  {
+   "title": "여섯째 국소 편집: 넓이 부호로 새 face 를 고른다",
+   "body": [
+    "여섯째 편집 splitOuter 는 순환 둘의 넓이 부호 하나로 정해진다. 변을 넣어 한 순환이 둘이 되면 두 순환의 부호 있는 넓이(신발끈 공식)를 잰다. 둘 다 양수면 #47 의 유계 face 쪼개기 그대로다. 하나만 양수면 양수 순환에 새 face 를 주고, 0 이하 순환은 옛 face 에 남긴다 [C9]. half-edge 의 순환은 face 를 왼쪽에 두고 돌기 때문에, 유계 face 의 바깥 경계는 반시계(양수)이고 무한 face 의 경계와 구멍 둘레는 시계(음수)다. 그래서 양수 순환은 언제나 새로 생긴 방 쪽이다.",
+    "그림 2 는 남쪽 팔 KS 하나를 덧붙이는 세 번의 편집이다 [F2]. 앞의 두 번은 안테나(한 끝이 새 꼭짓점인 변)를 늘일 뿐이라 face 는 그대로이고, 안테나는 무한 face 의 경계 순환에 앞뒤로 한 번씩 들어간다. 셋째 변이 있던 꼭짓점 g21 에 닿으면 순환이 둘이 되고, 넓이 12.96 의 반시계 순환이 새 face(실 S2)가, 시계 순환이 무한 face 에 남는다. 세 편집은 각각 half-edge 4·4·6 개를 건드리고, 두 번 이상 건드린 것을 한 번으로 세면 모두 9개다 [C10].",
+    {"figure": "F2"},
+    "옛 face 에 다른 구멍이 있으면 점 하나로 새 face 쪽인지 판정해 옮긴다. 무한 face 의 구멍은 따로 선 다른 건물(다른 연결 성분)의 바깥 둘레다. #38 의 전체 계산도 같은 규칙으로, 다른 성분의 넓이 0 이하 순환을 그것을 담은 가장 작은 유계 face 의 구멍으로, 없으면 무한 face 에 둔다 [C17]. 국소 편집은 이 판정을 새 face 의 다각형에 대해서만 다시 하면 된다.",
+    "CGAL 의 평면 분할도 face 를 쪼갤 때 같은 구분을 알린다. #47 이 연 CGAL 문서에 따르면 after_split_face(f1, f2, is_hole) 는 f1 의 일부가 새 face f2 가 된 직후에 불리고, is_hole 은 f2 가 f1 안의 구멍인지를 알린다 [C11]. 우리 말로 바꾸면 splitOuter 는 '새 face 가 옛 face 의 구멍 둘레에서 떨어져 나온' 경우다. 이번 실행에서는 CGAL 페이지를 다시 열지 못해 이 대응은 #47 의 기록에 기댄다.",
+    {"table": {"caption": "표 1. 연산표: 여섯째 국소 편집과 그 역(제안, 스키마 아님). #47 표 1 의 다섯 가지(변 나누기, 변 넣기, 변 지우기, 꼭짓점 지우기, 꼭짓점 옮기기)에 이어 쓴다. 고치는 half-edge 는 프레리 팔·격자·중정에서 잰 값(표 2)",
+     "head": ["국소 편집", "공간 연산에서", "갈래를 정하는 것", "고치는 half-edge", "읽는 것", "바뀌는 face", "ID · 부모 (제안, 결정 요청 (가))", "기준점"],
+     "rows": [
+      ["변 넣기: 유계 face 쪼개기 (#47)", "벽·가상 경계로 실 쪼개기", "두 순환 모두 넓이 양수", "새 2, 고침 4 + face 칸", "두 순환", "f → f, f′", "둘 다 새 ID, 부모 = f (D-026)", "둘 다 새로 (D-027)"],
+      ["변 넣기: 바깥 face 쪼개기 splitOuter (여섯째)", "건물 밖에 방 덧붙이기, 안마당 닫기, 대지 안 덧붙이기", "한 순환만 넓이 양수", "닫는 변 3 (팔 전체 9, 끝 둘 나누기 포함 17), 옮긴 구멍만큼 face 칸", "두 순환 + 옛 face 의 다른 구멍(점 하나씩)", "f 그대로(바깥 경계 같음, 구멍만 바뀜) + 새 f′", "새 face 만 새 ID. f 는 유지. f 가 실이면 영역 부모, 외부면 부모 없음", "새 face 는 새로. f 는 기준점이 아직 f 안인지 검사 (결정 요청 (나))"],
+      ["변 지우기: 떼어내기 (splitOuter 의 역)", "덧붙인 방 지우기, 중정 다시 열기", "지우는 변의 한쪽 순환이 넓이 0 이하(또는 무한 face)", "지움 2, 고침 4 + 사라지는 face 의 순환", "지우는 변 양쪽 순환", "f′ 가 f 에 흡수", "f′ 의 ID 끝, f 유지", "f 는 그대로"]
+     ]}}
+   ]
+  },
+  {
+   "title": "프레리 덧붙이기를 끝까지 돌렸다",
+   "body": [
+    "#54 그림 3 의 장면이 이번에는 국소 편집만으로 끝까지 그려진다 [F1]. 거실 S1 에서 시작해 팔 넷을 하나씩 덧붙이고, 거실 벽을 가상 경계로 바꿔 트고 남쪽 팔에 문을 낸 뒤, 모서리 넷을 덧붙였다. 바깥 face 쪼개기는 여덟 번 일어났고, 새 실 S2~S9 는 모두 새 ID 를, 거실 S1 은 처음 ID 를 지켰다. 상태 11개 모두에서 국소 편집의 face·면적·인접·ID 가 원본에서 전체를 다시 계산한 결과와 같다 [C12].",
+    {"figure": "F1"},
+    "마지막 평면은 #54 가 원본에서 다시 계산한 K4 와 같다. face 아홉의 다각형이 모두 겹치고, 실 ID 아홉도 같은 자리에 붙는다 [C13]. 새 실의 기준점은 직사각형이라 ADR-0031 규칙에서 무게중심이 그대로 쓰였고, #54 가 손으로 놓은 칸 가운데와 같다. 같은 여덟 번의 덧붙이기와 중정 닫기를 #49 의 OLocal 로 돌려도 face 가 모두 같았다 [C22].",
+    "편집은 평면 크기와 상관없이 국소다. 팔 하나를 덧붙이는 편집은 전체 half-edge 가 14개일 때나 32개일 때나 9개를 고치고, 모서리는 8개를 고친다. 실 12개 격자의 동쪽에 방을 덧붙이면, 붙는 벽의 두 끝을 기존 벽 위에 나누는 것까지 17개를 고치고 전체는 72개다 [C21]. 다만 넓이 부호를 보려고 무한 face 의 경계 순환(프레리 마지막에 12개, 격자 17개)을 한 바퀴 읽는다. 엔진이 face 마다 구멍 목록을 두면 읽는 양은 '두 순환 + 그 face 의 구멍 수'로 묶인다고 본다 [C25].",
+    "프레리를 끝까지 돌리면서 #47 의 다른 빈틈 둘이 드러났다. 하나는 인접 계산이 문 자리를 숙주 경로의 첫·끝 꼭짓점을 잇는 직선 위에서 잰다는 것이다. 팔 KS 처럼 꺾인 경로 위 문은 엉뚱한 자리에 놓여, #47 의 인접 계산을 그대로 쓰면 트임 뒤 상태 여섯의 인접이 전체 재계산과 갈린다 [C23]. 다른 하나는 #38 의 전체 계산이 문을 통행으로 읽으려면 채움에 id 가 있어야 한다는 것이다 [C24]. 이 보고서의 스크립트는 문 자리를 경로를 따라 재도록 고치고, 장면의 문에 채움 id 를 달았다.",
+    {"gen": "cmp"}
+   ]
+  },
+  {
+   "title": "구멍 둘레를 쪼갤 때: 대지와 중정",
+   "body": [
+    "대지 경계가 있으면 덧붙이기는 무한 face 가 아니라 '대지 나머지' face 의 구멍 둘레를 쪼갠다 [F3]. 대지 경계 안에 홀 S1 이 있으면 S1 의 윤곽은 대지 나머지(기록 Y0)의 구멍이다. 남쪽에 방을 덧붙이면 그 구멍 둘레가 쪼개지고 새 face S2 가 생긴다. Y0 의 바깥 경계(대지 경계)는 그대로이고 구멍만 커진다. 이 장면에서 대지 경계는 가상 경계 고리 하나로 적었다. 실제 원본은 필지 목록이고 경계는 그 합집합(D-052)이다 [C16].",
+    {"figure": "F3"},
+    "이때 옛 face 의 기준점이 새 방에 덮일 수 있다. Y0 의 기준점이 건물 남쪽 (15, 4)에 있으면, 남쪽 방을 붙인 뒤 그 점은 새 방 안이다. 국소 편집은 위상을 따라가 대지 face 를 Y0 로 계속 보지만, 원본에서 다시 계산하면 새 방에 기준점이 둘 들어가 '충돌(Y0·S2)'이 되고 대지는 '이름 없음'이 된다 [C15]. ADR-0031 결정 3(D-028)은 꼭짓점을 옮긴 뒤 그 꼭짓점에 닿은 face 만 검사한다 [C6]. 덧붙이기는 꼭짓점을 옮기지 않으므로 이 검사가 닿지 않는다. 그래서 splitOuter 뒤에는 ID 를 지킨 옛 face 의 기준점을 검사하고, 넘어갔으면 ADR-0031 규칙으로 다시 놓고 알리게 했다. 그러면 전체 재계산과 같아진다.",
+    "덧붙이기가 안마당을 닫으면 무한 face 에 있던 다른 건물이 새 face 의 구멍으로 옮겨 간다 [F4]. ㄷ자 건물의 안마당에 정자가 따로 서 있으면, 정자의 바깥 둘레는 무한 face 의 구멍이다. 문벽 WG 로 안마당을 닫으면 중정 face 가 생기고, 국소 편집은 무한 face 의 다른 구멍 하나를 점 하나로 검사해 중정의 구멍으로 옮긴다. 결과는 전체 재계산과 같다 [C18]. 중정은 실 ID 를 받는다. #60 의 규칙으로는 바닥이 지반인 중정은 대지에 속하는 바깥 실이다 [C26].",
+    {"figure": "F4"},
+    "역인 떼어내기는 #47 의 변 지우기로는 안 된다. #47 의 변 지우기는 두 face 를 합칠 때 늘 지우는 half-edge 쪽 face 를 남긴다. 중정 쪽 half-edge 가 먼저 잡히면 무한 face 를 지우고 중정 face 를 남겨, 바깥 경계 없는 face 가 생긴다 [C19]. 이 보고서의 변 지우기는 지우는 변의 한쪽 순환이 넓이 0 이하이거나 무한 face 면 그 쪽을 남긴다. 그러면 다시 연 상태가 처음과 같다."
+   ]
+  },
+  {
+   "title": "ID 계보와 기준점",
+   "body": [
+    "바깥 face 쪼개기에서는 새 face 하나만 새 ID 를 받는 것이 우리 규칙들과 맞는다. ADR-0031 결정 1(D-026)은 face 가 생기거나 사라질 때 새 ID 를 주고 쪼개기는 둘 다 새 ID 로 한다 [C5]. ADR-0024 결정 5 는 바깥 경계가 바뀔 때만 새 ID 를 주고 구멍만 바뀌면 ID 를 유지한다 [C2]. 초안 ADR-0036 의 D-055 도 올리기에서 구멍만 생긴 아래 실의 ID 를 유지한다 [C7]. 바깥 face 쪼개기에서 옛 face 는 구멍만 바뀌므로, 우리 말로 바꾸면 D-026 의 '둘 다 새 ID'는 바깥 경계가 바뀐 쪽에만 걸린다.",
+    "부모는 옛 face 가 무엇이냐에 따라 갈린다. 옛 face 가 외부(무한 face)면 외부에는 ID 가 없으니 새 실은 계보의 뿌리가 된다. 옛 face 가 대지 나머지나 구멍을 가진 실이면, 새 실의 자리는 원래 그 face 의 일부였다. 초안 D-054 의 말로는 이름·용도를 물려주지 않고 자리만 내준 '영역 부모'다 [C7]. 그림 5 는 이 제안(가)을 D-026 을 글자대로 읽은 안(나), 덧붙인 경로가 닿은 이웃 실을 부모로 삼는 안(다)과 나란히 놓았다 [F5]. (나)는 대지 안에 방을 붙일 때마다 대지 ID 를 바꾸고, (다)는 면적을 내주지 않은 이웃을 부모로 만든다 [C20].",
+    {"figure": "F5"},
+    "기준점은 초안 D-057 대로 새 ID 를 받은 face 만 새로 놓고, ID 를 지킨 옛 face 는 옛 점을 쓴다 [C7]. 단 옛 점이 새 face 에 덮였는지는 검사해야 한다. 대지 장면이 보이듯 덮이면 저장본에서 이름을 되찾지 못한다. ADR-0031 결정 2 는 기준점을 '저장본에서 이름을 되찾는 좌표'로 두었으므로 [C6], 덮인 점은 결정 3 과 같은 방식(다시 놓고 알림)으로 다루는 것이 자연스럽다고 본다. 중정처럼 무게중심이 구멍(정자)에 가까우면 이번 스크립트는 가장 깊은 자리 근사로 점을 놓았고, ADR-0031 의 medial axis 규칙과는 다를 수 있다 [C6].",
+    "쟁점은 decisions.md 에 결정 요청 초안 셋으로 남겼다. (가) 바깥 face 쪼개기의 ID·부모(가장 중요), (나) 기준점 검사를 구멍이 바뀐 face 로 넓히기, (다) 덧붙이기가 닫은 face(중정)를 늘 실로 등록할지다 [C20, C26]."
+   ]
+  }
+ ],
+ "conclusion": [
+  "첫째, 덧붙이기는 국소 편집 하나(splitOuter)로 계산된다. 두 순환의 넓이 부호로 새 face 를 고르고 옛 face 의 다른 구멍만 점 하나로 옮기면, 프레리 덧붙이기 11상태를 포함해 시험 대상 {{nOps}}개 상태 중 {{nSame}}개가 전체 재계산과 같다. 그래서 우리에게는 쪼개기·합치기·덧붙이기·떼어내기가 같은 국소 편집 틀에 들어오고, #54 의 프레리 단계는 더 이상 원본을 다시 계산할 필요가 없다.",
+  "둘째, ID 는 새 face 만 새로 받는다. 옛 face(외부, 대지 나머지, 구멍 가진 실)는 구멍만 바뀌므로 ADR-0024 결정 5·D-055 대로 ID 를 지키고, 옛 face 가 실이면 영역 부모로 적는다. 그래서 우리에게 D-026 의 '둘 다 새 ID'는 바깥 경계가 바뀐 face 에만 걸린다는 단서가 필요하다(결정 요청 (가)).",
+  "셋째, 기준점 검사가 덧붙이기를 놓친다. D-028 은 꼭짓점을 옮긴 뒤만 검사하는데, 덧붙이기는 꼭짓점을 옮기지 않고도 옛 face 의 기준점을 덮는다. 그래서 우리에게는 'ID 를 지킨 옛 face 의 기준점이 새 face 에 덮이면 다시 놓고 알린다'는 한 줄이 실 정의서 기준점 칸에 필요하다(결정 요청 (나)).",
+  "남은 일: 원호·NURBS 변의 덧붙이기(넓이 부호를 곡선 적분으로), 엔진의 face 별 구멍 목록, #60 대지 경계(필지 합)와 바깥 실을 이 편집으로 실제로 잇는 시험, #47 의 두 빈틈(떼어내기, 꺾인 경로 위 문)을 다음 정의서·엔진 계약에 반영하는 일."
+ ],
+ "method": "edits.mjs(node ESM, 외부 의존성 없음)는 #47 research/reports/2026-12-12-dcel-local-edits/edits.mjs 의 Local 을 import 해 이어받은 Local6 을 둔다. #47 파일은 고치지 않았다. Local6 은 insertEdge 를 다시 써 두 순환의 넓이 부호로 splitBounded(#47 과 같음)와 splitOuter(여섯째)로 나누고, removeEdge 는 넓이 0 이하 순환 쪽 face 를 남기도록, adjacency 는 문 자리를 경로를 따라 재도록 고쳤으며, setKind(벽 ↔ 가상 경계)를 더했다. 장면은 다섯이다. 프레리 덧붙이기(#54 gen.mjs 의 prairieCoords·prairieModel 과 같은 좌표·경로), 대지 안 덧붙이기(알림만 / 고침), 중정 닫기와 다시 열기(Local6 / #47 변 지우기), 실 12개 격자에 덧붙이기(#47 chainD 평면), E3 쪼개기 되풀이. 연산마다 같은 변경을 DSL 원본에 적용하고 #38 build() 로 전체를 다시 계산해 face(바깥 경계와 구멍), 축 면적, 인접(실 쌍·경유 요소·통행), 실 ID 를 맞췄다. ID 는 제안 규칙(가)로 매기고 비교 읽기 (나)(다)를 적었다. 기준점은 #47 innerPoint(m 0.5, 격자 h 0.05, 대지 다시 놓기는 0.1)로 놓았다. 마지막 프레리 평면은 #54 results.json 의 K4 와 다각형·ID 를 대조했다. #49 의 OLocal(회의 브랜치 claude/secretary-meeting-20261215 의 overlay.mjs)과의 face 대조는 저장소 밖 임시 폴더에서 돌렸다. 시험 outer.test.mjs(8개)는 저장소 npm test(node --test 기본 패턴)가 함께 집는다. gen.mjs 가 results.json 과 data.json 의 그림 다섯·표 하나를 만든다. 저장소 문서(ADR-0012·0024·0031·0035, 초안 ADR-0036, 12-14·12-15 회의록, #38·#47·#49·#54·#60 자료)는 이번 실행에서 직접 읽었다. CGAL Arr_observer 페이지는 WebFetch 가 막혀 열지 못했다.",
+ "sources": [
+  {"id": "S1", "title": "ADR-0031 공간 ID 는 위상이 정하고, 기준점은 그 결과를 저장하는 좌표다 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0031-space-id-topology-and-ref-point.md", "kind": "해설"},
+  {"id": "S2", "title": "ADR-0012 창발은 액션의 결과로만 생긴다: 공간 연산, ID, 라벨 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0012-space-operations-and-ids.md", "kind": "해설"},
+  {"id": "S3", "title": "ADR-0024 실 ID 는 기준점으로 DCEL face 에 붙이고, 바깥 경계가 바뀔 때만 새 ID 를 준다 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0024-space-id-by-reference-point.md", "kind": "해설"},
+  {"id": "S4", "title": "ADR-0036 올리기 = DCEL 겹치기와 계보 역할 … (초안, 회의 브랜치 claude/secretary-meeting-20261215, 머지 전)", "url": "https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261215/docs/adr/ADR-0036-overlay-condition-requirement-circulation.md", "kind": "해설"},
+  {"id": "S5", "title": "#47 보고서 R-2026-12-12-dcel-local-edits (edits.mjs, data.json)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-12-dcel-local-edits", "kind": "해설"},
+  {"id": "S6", "title": "#54 보고서 R-2026-12-13-lineage-translation-1 (gen.mjs, results.json)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-13-lineage-translation-1", "kind": "해설"},
+  {"id": "S7", "title": "#49 보고서 R-2026-12-15-dcel-overlay (overlay.mjs, 회의 브랜치, 머지 전)", "url": "https://github.com/lvnovrthts/archlang/tree/claude/secretary-meeting-20261215/research/reports/2026-12-15-dcel-overlay", "kind": "해설"},
+  {"id": "S8", "title": "#60 보고서 R-2026-12-14-site (data.json)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-14-site", "kind": "해설"},
+  {"id": "S9", "title": "ADR-0035 새 원자: 대지·구역·점 질서·뷰 (초안)", "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0035-new-atoms-site-zone-point-view.md", "kind": "해설"},
+  {"id": "S10", "title": "이 보고서의 시험 스크립트·시험·결과 (edits.mjs, outer.test.mjs, results.json)", "url": "https://github.com/lvnovrthts/archlang/tree/claude/research-69-outer-face-split/research/reports/2026-12-16-outer-face-split", "kind": "해설"},
+  {"id": "S11", "title": "#38 보고서 R-2026-12-11-dcel-topology (dcel.mjs)", "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-11-dcel-topology", "kind": "해설"},
+  {"id": "S12", "title": "기억(작성자의 DCEL·평면 분할 구현 지식). 원문 확인 안 함", "url": "", "kind": "해설"}
+ ],
+ "claims": [
+  {"id": "C1", "claim": "ADR-0012 초안은 모양이 바뀐 공간은 항상 새 ID 를 받고 옛 ID 는 부모로만 남는다고 정한다.", "source": "S2", "locator": "결정 3", "quote": "모양이 바뀐 공간은 항상 새 ID 를 받는다", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C2", "claim": "ADR-0024 초안 결정 5 는 바깥 경계(outer CCB)가 바뀔 때만 새 ID 를 주고, 매달린 변·구멍(안쪽 순환)만 바뀌면 ID 를 유지한다.", "source": "S3", "locator": "결정 5", "quote": "매달린 변·구멍(안쪽 순환)만 바뀌면 ID 를 유지한다", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C3", "claim": "#54 는 프레리 확장 단계에서 #47 Local 로 팔 KS 를 넣다 오류를 기록했고, 그 단계는 원본에서 다시 계산해 그렸다.", "source": "S6", "locator": "gen.mjs 179~187행, results.json steps.prairie K3 localError", "quote": "KS: 이 스크립트는 유계 face 를 두 유계 face 로 쪼개는 경우만 다룬다", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C4", "claim": "#47 의 insertEdge 는 같은 순환을 이을 때 두 순환 넓이 중 하나라도 0 이하면 오류를 던지고, 한계에 바깥 face 를 쪼개는 변을 다루지 않았다고 적었다.", "source": "S5", "locator": "edits.mjs 167~168행, data.json limitations 2번째", "quote": "", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C5", "claim": "ADR-0031 초안 결정 1(D-026 A)은 face 가 생기거나 사라질 때(쪼개기·합치기)만 새 ID 를 주고, 둘 다 새 ID 로 하며 부모를 기록한다.", "source": "S1", "locator": "결정 1", "quote": "둘 다 새 ID 로 하며 부모를 기록한다", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C6", "claim": "ADR-0031 초안 결정 2 는 기준점을 무게중심 또는 medial axis 위 점으로 놓고(m 0.5), 결정 3 은 편집 뒤 옮긴 꼭짓점에 닿은 face 만 검사해 넘어간 기준점을 다시 놓고 알리며, 기준점을 저장본에서 이름을 되찾는 좌표로 둔다.", "source": "S1", "locator": "결정 2·3", "quote": "옮긴 꼭짓점에 닿은 face 만 검사한다", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C7", "claim": "초안 ADR-0036 은 부모 둘 이상 계보에 주 부모·영역 부모 역할을 달고(D-054), 올리기에서 구멍만 생긴 아래 실은 ID 를 유지하며(D-055), 새 ID 를 받은 자식만 기준점을 새로 놓는다(D-057).", "source": "S4", "locator": "결정 1·2·4", "quote": "구멍만 생기면 유지", "grade": "원문확인", "verifier": "research #69 (머지 전 초안)"},
+  {"id": "C8", "claim": "#49 의 overlay.mjs 는 #47 Local 을 이어받은 OLocal.insertEdge 에 넓이가 양수인 순환에 새 face 를 주는 바깥 face 쪼개기 갈래를 두었다.", "source": "S7", "locator": "overlay.mjs OLocal.insertEdge 주석과 newSide 갈래", "quote": "바깥 face F0 를 쪼개는 경우를 더했다", "grade": "원문확인", "verifier": "research #69 (머지 전 브랜치)"},
+  {"id": "C9", "claim": "이 보고서의 Local6.insertEdge 는 두 순환의 부호 있는 넓이가 모두 양수면 #47 과 같이 쪼개고, 하나만 양수면 splitOuter 로 양수 순환에만 새 face 를 준다.", "source": "S10", "locator": "edits.mjs Local6.insertEdge·splitOuter", "quote": "", "grade": "원문확인", "verifier": "research #69 (스크립트)"},
+  {"id": "C10", "claim": "남쪽 팔 KS 덧붙이기는 안테나 둘과 잇기 하나로 half-edge 를 각각 4·4·6 개(겹친 것을 한 번으로 세면 9개) 고치고, 넓이 12.96 의 새 face S2 를 만든다.", "source": "S10", "locator": "results.json chains.prairie states[1].touched, gen.mjs 그림 2", "quote": "", "grade": "원문확인", "verifier": "research #69 (스크립트 실행)"},
+  {"id": "C11", "claim": "#47 이 연 CGAL 문서에 따르면 after_split_face(f1, f2, is_hole) 는 f1 의 일부가 새 face f2 가 된 직후에 불리며 is_hole 은 f2 가 f1 안의 구멍인지를 알린다.", "source": "S5", "locator": "data.json claims C10 (원 출처 CGAL 5.5 Arr_observer)", "quote": "", "grade": "2차자료", "verifier": "research #69 (CGAL 페이지는 이번 실행에서 막힘)"},
+  {"id": "C12", "claim": "프레리 덧붙이기 11상태(처음, 팔 넷, 트임과 문, 모서리 넷, 문)에서 국소 편집의 face·면적·인접·ID 가 모두 전체 재계산과 같고, 바깥 face 쪼개기는 여덟 번이다.", "source": "S10", "locator": "results.json chains.prairie 의 cmp, outer.test.mjs 2번 시험", "quote": "", "grade": "원문확인", "verifier": "research #69 (시험 통과)"},
+  {"id": "C13", "claim": "국소 편집으로 만든 프레리 마지막 평면은 #54 results.json 의 K4 와 face 다각형 아홉과 실 ID 아홉이 모두 같다.", "source": "S10", "locator": "results.json vs54, outer.test.mjs 3번 시험", "quote": "", "grade": "원문확인", "verifier": "research #69 (시험 통과)"},
+  {"id": "C14", "claim": "#60 대지 보고서는 대지 경계가 들어오면 '경계 − 건물 윤곽'이 유한한 face 가 되고 바깥 실이 그 face 를 나누며, 이것이 #69 와 같은 연산이라고 적었다.", "source": "S8", "locator": "data.json '바깥 실은 바닥이 소속을 정한다' 절 다섯째 문단", "quote": "#69(바깥 face 쪼개기) 카드와 같은 연산이다", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C15", "claim": "대지 장면에서 Y0 기준점 (15, 4) 를 고치지 않으면 전체 재계산은 새 방을 '충돌(Y0·S2)', 대지를 '이름 없음'으로 내고, 다시 놓으면 국소 편집과 같아진다.", "source": "S10", "locator": "results.json chains.site·siteFix, outer.test.mjs 5번 시험", "quote": "", "grade": "원문확인", "verifier": "research #69 (시험 통과)"},
+  {"id": "C16", "claim": "ADR-0035 초안 D-052 는 대지 경계의 원본을 필지 목록으로 두고 경계를 합집합(파생)으로 둔다.", "source": "S9", "locator": "결정 7", "quote": "", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C17", "claim": "#38 build() 는 다른 연결 성분의 넓이 0 이하 순환을 그것을 담은 가장 작은 유계 face 의 구멍으로, 없으면 무한 face 의 구멍으로 둔다.", "source": "S11", "locator": "dcel.mjs faces() 142~146행", "quote": "", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C18", "claim": "중정 장면에서 문벽으로 안마당을 닫으면 정자의 둘레 순환이 무한 face 에서 새 중정 face 의 구멍으로 옮겨지고, 닫기·다시 열기 모두 전체 재계산과 같다.", "source": "S10", "locator": "results.json chains.court, outer.test.mjs 6번 시험", "quote": "", "grade": "원문확인", "verifier": "research #69 (시험 통과)"},
+  {"id": "C19", "claim": "#47 removeEdge 는 두 face 를 합칠 때 지우는 half-edge 쪽 face 를 남기므로, 중정을 다시 열면 무한 face F0 를 지워 국소 DCEL 이 깨진다.", "source": "S10", "locator": "#47 edits.mjs 204~208행, results.json chains.court47, outer.test.mjs 7번 시험", "quote": "", "grade": "원문확인", "verifier": "research #69 (시험 통과)"},
+  {"id": "C20", "claim": "D-026 을 글자대로 읽어 바깥 face 쪼개기에서도 옛 face 를 새 ID 로 하면 대지 안에 방을 붙일 때마다 대지 ID 가 바뀌고, 이웃을 부모로 삼으면 면적을 내주지 않은 실이 부모가 된다.", "source": "S10", "locator": "그림 5, results.json readings", "quote": "", "grade": "추정", "verifier": "research #69 (규칙 읽기, 결정 전)"},
+  {"id": "C21", "claim": "팔 하나의 덧붙이기는 전체 half-edge 14~32개에서 늘 9개를, 모서리는 8개를 고치고, 실 12개 격자의 덧붙이기는 끝 둘 나누기 포함 17개를 고치며 전체는 72개다.", "source": "S10", "locator": "results.json touched, outer.test.mjs 4번 시험", "quote": "", "grade": "원문확인", "verifier": "research #69 (시험 통과)"},
+  {"id": "C22", "claim": "같은 덧붙이기 여덟 번과 중정 닫기를 #49 의 OLocal 로 돌리면 face 다각형과 구멍 수가 Local6 과 모두 같다.", "source": "S7", "locator": "overlay.mjs OLocal 과 edits.mjs Local6 의 faces() 대조(저장소 밖 임시 실행)", "quote": "", "grade": "원문확인", "verifier": "research #69 (임시 실행, 결과 파일 없음)"},
+  {"id": "C23", "claim": "#47 의 인접 계산은 문 자리를 숙주 경로 첫·끝 꼭짓점의 직선 위에서 재므로, 그대로 쓰면 프레리의 트임 뒤 상태 여섯에서 인접이 전체 재계산과 갈린다.", "source": "S5", "locator": "edits.mjs openingPoints 269~275행, Local6.adjacency 를 #47 것으로 바꾼 임시 실행", "quote": "", "grade": "원문확인", "verifier": "research #69 (임시 실행)"},
+  {"id": "C24", "claim": "#38 build() 의 인접은 개구부의 채움 종류가 door 이고 채움 id 가 있을 때 통행으로 읽는다.", "source": "S11", "locator": "dcel.mjs adjacency() 184·187행", "quote": "", "grade": "원문확인", "verifier": "research #69"},
+  {"id": "C25", "claim": "엔진이 face 마다 구멍(안쪽 순환) 목록을 두면 splitOuter 가 읽는 양은 두 순환과 그 face 의 구멍 수로 묶인다.", "source": "S12", "locator": "", "quote": "", "grade": "추정", "verifier": ""},
+  {"id": "C26", "claim": "#60 대지 보고서는 바깥 실의 소속을 바닥이 정한다고 보고, 마당·중정은 대지에, 노대·옥상광장은 층에 둔다.", "source": "S8", "locator": "data.json summary 3번째 줄", "quote": "마당·중정 → 대지", "grade": "원문확인", "verifier": "research #69"}
+ ],
+ "limitations": [
+  "엔진 코드가 아니다. edits.mjs·gen.mjs 는 이 보고서의 표와 그림을 재현하는 시험 스크립트다. 넓이 부호는 직선 변의 신발끈 공식이고, 원호·NURBS 변은 다루지 않았다.",
+  "무한 face 의 경계 순환을 한 바퀴 읽어 넓이 부호를 본다. 구멍 판정은 face 의 모든 half-edge 를 훑어 찾는다(엔진은 face 별 구멍 목록을 둔다, C25 추정).",
+  "대지 경계는 가상 경계 고리 하나로 적었다(실제 원본은 필지 목록, D-052). face 면적은 바깥 경계의 넓이이고 구멍을 빼지 않았다(#38 과 같은 약속).",
+  "기준점은 #47 innerPoint(무게중심, 아니면 격자로 찾은 가장 깊은 자리) 근사이고 ADR-0031 결정 2 의 medial axis 규칙이 아니다. 중정·대지 다시 놓기 점은 규칙에 따라 다를 수 있다.",
+  "#49 OLocal 과의 대조(C22)와 #47 인접 계산 재현(C23)은 저장소 밖 임시 실행이다. #49 는 아직 main 에 없다. CGAL Arr_observer 페이지는 이번 실행에서 열지 못했다(C11 은 #47 기록)."
+ ],
+ "next": [
+  "결정 요청 (가)(나)(다)가 정해지면 실 정의서 ID·기준점 칸과 #78(변환 계약)에 반영한다.",
+  "#60 대지 경계(필지 합)와 바깥 실을 splitOuter 로 잇는 시험: 대지 face 를 마당·주차 마당으로 나누기.",
+  "원호·NURBS 변의 덧붙이기와 떼어내기(넓이 부호를 곡선 적분으로).",
+  "#47 의 두 빈틈(떼어내기의 남는 face, 꺾인 경로 위 문 자리)을 엔진 계약의 시험으로 옮긴다."
+ ]
+}
