@@ -1,9 +1,9 @@
 ---
 id: EL-IfcColumn-column
-version: 0.5.0
+version: 0.6.0
 status: draft
 owner: research
-updated: 2026-12-14
+updated: 2026-12-17
 category: physical
 ---
 
@@ -14,6 +14,15 @@ category: physical
 
 파일 경로: `research/elements/EL-IfcColumn-column.md`
 근거 보고서: `research/reports/2026-12-08-axis-grid-level-column/` (R-2026-12-08-axis-grid-level-column, 이슈 #14)
+
+## v0.6 변경 (#79 일괄, 2026-12-17) — composite 행 미룸 확정, 규칙표 참조
+근거 보고서: `research/reports/2026-12-17-definitions-v06/` (R-2026-12-17-definitions-v06, 이슈 #79). 12-14 회의 결정 D-041~D-053(ADR-0035 초안, 머지 전)과 12-15 회의 문장 결정(D-059 A '기준점' 넷, D-069 B 난간 line)을 기둥 정의서에 넣었다. 근거의 Cn 은 그 보고서의 주장 번호다. "작업 가설 H-79-n" 은 그 보고서 `decisions.md` 의 추천안이고, 다르게 정해지면 그 칸만 고친다.
+
+| 칸 | v0.5 | v0.6 | 결정 | 근거 |
+|---|---|---|---|---|
+| 쌍 표 v0.5 수직 composite 행 | 행 없음(#72 에서 다시 봄, 결정 요청) | 행 없이 동작(수평이 이김). 필요하면 pass_through 참. 행은 #72(쌍 표 v1) | D-049 C (ADR-0035 결정 2) | C39 |
+| §3 도면 표현 | 표 6행. 단면 절단은 '아래 슬래브 윗면에서 위 슬래브 아랫면까지' | 규칙표 T07~T12 참조 + 메모. 관통이면 수평 부재를 지나 top_level 까지(T10). v0.5 §3 은 관통을 적지 않아 T10 과 어긋났다 | D-048 A | C13, C22 |
+| 문장: cardinal | 기준점 | **단면 기준점** | D-059 A | C4 |
 
 ## v0.5 변경 (#58 일괄, 2026-12-14) — 쌍 표 v0.5, joins, 0점 선 (12-12·12-13 회의 결정 반영)
 근거 보고서: `research/reports/2026-12-14-definitions-v05/` (R-2026-12-14-definitions-v05, 이슈 #58). 기둥 정의서는 12-13 카드 어느 것도 고치지 않았다. #53 의 제안(`research/reports/2026-12-13-top-penetration-frame/`, R-2026-12-13-top-penetration-frame)과 #51 의 0점 선(`research/reports/2026-12-13-slab-adds-v05/`)이 기둥 칸을 읽으므로, 12-12 회의 D-029 B(ADR-0032 결정 1)와 12-13 회의 D-035·D-036·D-037(ADR-0033 결정 3~5, 초안, 머지 전)을 이 판에 넣었다. 앞 판의 작업 가설 H-46-4 는 D-029 B 로 바뀌었다. 근거의 Cn 은 #58 보고서의 주장 번호다.
@@ -30,7 +39,7 @@ category: physical
 | 수직 \ 수평 | steel (보·판) | composite (데크 판) | concrete · masonry · wood · 그 밖 |
 |---|---|---|---|
 | steel | 관통 (D-029 B) | 관통 (D-037 B) | 수평이 이김: 위끝 = 그 아랫면 |
-| composite (SRC·CFT) | 수평이 이김(행 없음, #72) | 수평이 이김(행 없음, #72) | 수평이 이김 |
+| composite (SRC·CFT) | 수평이 이김(행 없음, #72, D-049 C) | 수평이 이김(행 없음, #72, D-049 C) | 수평이 이김 |
 | concrete · masonry · wood · 그 밖 | 수평이 이김 | 수평이 이김 | 수평이 이김 |
 
 - v0.4 시험 장면 다시 계산(#58 보고서 표 3): #53 철골 한 칸은 v0.4 기본값(데크 concrete)이면 기둥 위끝이 데크 아랫면 +3.45 에서 멈추고, v0.5(데크 composite)에서는 L3 까지 관통하며 판에 joins 넷(홈 4)이 생긴다. RC 한 칸과 #34 곡선 장면(RC 기둥 12)은 v0.4 와 같다(C26~C28, C20).
@@ -68,7 +77,7 @@ category: physical
 - 엔터티: `IfcColumn` (IFC 4.3.2, 6.1.3.10). 구조 격자 교점에 정렬되는 경우가 많은 수직 구조·건축 부재다. 근거: R-2026-12-08-axis-grid-level-column C16
 - PredefinedType: `IfcColumnTypeEnum` — COLUMN, PILASTER(벽 안에 묻힌 기둥), PIERSTEM, PIERSTEM_SEGMENT, STANDCOLUMN, USERDEFINED, NOTDEFINED. 근거: C23(#4 C50 재인용)
 - 배치: `IfcGridPlacement` — 원점 = `IfcVirtualGridIntersection`(두 축 + 오프셋), x축 = 첫째 축의 접선(따로 주지 않으면). IfcColumn 페이지의 "Product Grid Placement" 칸 자체는 설명이 비어 있다. 근거: C11, C12, C20
-- 형상: Axis(객체 z축, 단면 기준점을 지남) + Body(단면 돌출 SweptSolid). 기준점(IfcCardinalPointEnum)은 돌출 배치와 맞아야 한다. 근거: C18, C19
+- 형상: Axis(객체 z축, 단면 기준점을 지남) + Body(단면 돌출 SweptSolid). 단면 기준점(IfcCardinalPointEnum)은 돌출 배치와 맞아야 한다. 근거: C18, C19
 - 속성 집합: `Pset_ColumnCommon`(Reference, Status, Slope, Roll, IsExternal, ThermalTransmittance, LoadBearing, FireRating). 내력 여부는 LoadBearing. 근거: C17
 - 수량: `Qto_ColumnBaseQuantities`(Length, CrossSectionArea, …). 높이라는 이름의 수량은 없다(Length 가 그 역할). 근거: C22
 - 공간 구조: 층에 포함(IfcRelContainedInSpatialStructure), 여러 층에 걸치면 다른 층에서 참조(IfcRelReferencedInSpatialStructure). 포함과 요소 합성 중 하나만. 근거: C21, C27
@@ -79,16 +88,10 @@ category: physical
 벽(일정 두께의 판), 벽에 묻힌 기둥형 돌출(PILASTER: 이번 계약에서는 kind 값으로만 둔다), 경사 기둥, 단면이 높이에 따라 변하는 기둥은 이 정의에 들지 않는다.
 
 ## 3. 도면 표현 규칙
-근거: #5 보고서 R-2026-12-07-line-hierarchy `[표 · 기둥]`(C4~C6, C27), 12-07 회의 D-002(숨은선 그리지 않음).
-
-| 뷰 | 절단 여부 | 표현 | 선 두께 등급 |
-|---|---|---|---|
-| 평면 | 절단(일반: 절단 높이가 기둥을 지난다) | 단면 윤곽(사각·원) 굵은 실선 + 포셰. 중심이 축선 교점 위 | 굵은(0.5) · role `cut` |
-| 평면 | 비절단(너머: 절단면 아래에서 끝나는 낮은 기둥) | 윤곽 가는 실선 | 가는~중간 · role `beyond` |
-| 평면 | 가려짐(바닥 아래, 위층 기둥) | 그리지 않는다(D-002) | - |
-| 단면 | 절단(절단면이 기둥 축을 지난다) | 아래 슬래브 윗면에서 위 슬래브 아랫면까지 수직 띠 + 포셰. 같은 재료의 슬래브와 만나면 윤곽을 합친다(#5) | 굵은 · `cut` |
-| 단면 | 너머 | 윤곽 실선 | 가는~중간 · `beyond` |
-| 입면 | - | 외곽 실선 | 중간 · `beyond` |
+**정의서 v0.6 일괄(#79): 표현 규칙의 원본은 뷰 정의서 3-1절 표현 규칙표다(D-048 A, ADR-0035 결정 13).** 이 요소의 행은 **T07~T12** 이다(`research/elements/EL-X-view.md` 3-1절). 이 절에는 요소에만 있는 메모만 남긴다. 표와 메모가 다르면 표를 따르고, 표를 고칠 때는 행을 지우지 않고 끝에 덧붙인다. 바꾸기 전 표는 git 이력(main 5842383)에 있다.
+- 평면 절단 윤곽의 중심(또는 cardinal 이 가리키는 단면 기준점)이 축선 교점 위에 온다.
+- 단면 절단 띠는 관통이 아니면 아래 판 윗면에서 위 수평 부재 아랫면까지, 관통(쌍 표 또는 pass_through)이면 수평 부재 띠를 지나 top_level 까지 간다(T10). 관통한 판에는 joins 자리가 빠진다(슬래브 정의서).
+- 가려진 기둥(바닥 아래, 위층 기둥)은 그리지 않는다(D-002). 재료군별 포셰는 빈칸 V7.
 
 ## 4. 3D 표현
 - 기하: 단면 윤곽(사각 b×d 또는 원 지름 D)을, 교점(+오프셋)에서 단면 기준점에 맞춰 놓고, 아래 끝 높이에서 위 끝 높이까지 z 방향으로 돌출한 솔리드. IFC 의 Axis + SweptSolid 와 같다(C18, C19).
@@ -100,7 +103,7 @@ category: physical
 | at (위치) | 셋 중 하나 | {grid, u, v}: 격자 교점(예: {G1, "2", "B"}) / {path, s, d}: 경로 좌표(s = 경로 시작점에서 경로를 따라 잰 거리, d = 진행 방향 왼쪽 +, IFC IfcPointByDistanceExpression 의 DistanceAlong·OffsetLateral 과 같음) / {point: [x, y]}: 좌표 | 없음(필수) (v0.3, #34 G20·G21, 경로 규약은 작업 가설 H-39-2) |
 | offset (오프셋) | m, (du, dv) | 격자 교점일 때 각 축에서의 거리. IfcVirtualGridIntersection.OffsetDistances 와 같다(C11) | (0, 0) |
 | rotation (회전) | 도 | 0 = 기준 방향: 격자는 첫째 축(u)의 접선(C12), 경로는 그 자리 경로 접선(단면이 경로를 따라 돈다), 점은 전역 x | 0 (v0.3, 작업 가설 H-39-3) |
-| cardinal (기준점) | 열거 | 중심 / 모서리 4 / 변 중점 4. 교점에 단면의 어느 점을 맞추나(C18) | 중심 |
+| cardinal (단면 기준점) | 열거 | 중심 / 모서리 4 / 변 중점 4. 교점에 단면의 어느 점을 맞추나(C18) | 중심 |
 | profile (단면) | 열거 | 사각 / 원 | 사각 |
 | b, depth (사각 단면) | m | 0.2~1.5 (추정, C41). v0.2 의 d 를 depth 로 바꿈(경로 d 와 겹침) | 0.6 × 0.6 (추정) |
 | diameter (원 단면) | m | 0.2~1.5 (추정) | 0.6 (추정) |
@@ -167,8 +170,9 @@ category: physical
 - (초안, 승인 전) 격자 G1(EL-X-grid 8절)의 열두 교점에 0.6×0.6m 기둥, base_level = L1, top_level = L2(EL-X-level 8절). 평면 절단 결과가 F1 (b)와 같아야 하고, G1 의 축 3을 2m 옮기면 축 3 위 기둥 셋의 x 좌표만 2m 바뀌어야 하며, L2 를 +4.50 으로 바꾸면 기둥 높이가 4.50 − (위 슬래브 처리)로 바뀌어야 한다. 기준 예제는 `spec/golden/`(A등급)에 사람이 승인해 넣는다.
 
 ## 9. 열린 질문
+- (v0.6, #62, 결정 요청 #79-라) at 칸이 점 질서의 점({order, point})을 받을지. 점 질서는 실체를 통제하는 원본인데(D-045 A) 기둥 at 은 교점·좌표만 받는다. 근거: C31, C32.
 - (v0.5 에서 닫힘: D-029 B, ADR-0032 결정 1 / D-036 B, ADR-0033 결정 4) 위끝 관통 판정의 자리 → 재료군 쌍 표(이 정의서). 관통한 기둥 자리의 위 슬래브 구멍 → 판의 파생 칸 joins.
-- (v0.5, #58) 수직 composite(SRC·CFT) 행: 쌍 표 v0.5 에는 없어 수평이 이긴다. SRC 심재·CFT 강관이 층을 지나 이어지는 관행(추정, C37)과 어긋난다. #72(쌍 표 v1)에서 정한다(#58 결정 요청 2).
+- (v0.6: D-049 C 로 #72 에 미룸이 정해졌다. 그때까지 행 없이 동작, 필요하면 pass_through 참) (v0.5, #58) 수직 composite(SRC·CFT) 행: 쌍 표 v0.5 에는 없어 수평이 이긴다. SRC 심재·CFT 강관이 층을 지나 이어지는 관행(추정, C37)과 어긋난다. #72(쌍 표 v1)에서 정한다(#58 결정 요청 2).
 - (v0.5, #58) 섞인 단면 열에서 작은 관통 기둥이 판 끝 옆에 남기는 가는 띠(H-400·H-300 열에서 0.05 m, R-2026-12-14-definitions-v05 C30). #58 결정 요청 1, #70.
 - (v0.4) 철골 기둥의 이음 높이(보 위 약 1.5m 관행, #41)를 칸으로 둘지. 시공 단위는 지금 언어 밖(D-019 A)이라 두지 않는다.
 - 격자 밖 기둥(자유 기둥)과 기둥 위치의 원본: 교점 참조만 허용하나, 좌표도 허용하나, 축을 지우면 기둥은 어떻게 되나(결정 요청 2).
