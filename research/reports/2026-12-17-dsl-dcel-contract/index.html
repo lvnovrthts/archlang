@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSL↔DCEL 변환 계약 v0: 원본·파생, 계산 순서, 왕복 시험, 실패 상태와 오차</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>DSL↔DCEL 변환 계약 v0: 원본·파생, 계산 순서, 왕복 시험, 실패 상태와 오차</h1>
+<p class="meta">2026-12-17 · research · 이슈 #78 · R-2026-12-17-dsl-dcel-contract</p>
+<div class="abstract"><b>초록</b>12-13 계획 회의에서 책임자는 DSL 과 DCEL 사이 변환의 계약을 세심하게 짜자고 했다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>. 이 보고서는 지금까지 ADR 여섯과 정의서 v0.5, 시험 스크립트 넷에 흩어진 조항을 한 계약으로 모으고, 지난 시험 장면 다섯을 DSL → DCEL → DSL 로 돌려 그 계약이 지켜지는지 보았다. 원본은 벽·개구부·기준점·판의 세 연산·기둥처럼 사람이 쓰는 칸이고, 실 경계·윤곽·인접·관통 구멍·판 링은 열두 단계의 계산이 만든다. 왕복 시험에서 DCEL 저장본으로 다시 읽은 DSL 은 &#39;정규형&#39;(벽 path 는 끝과 꺾인 점만, 개구부는 정해진 끝에서, 기준점은 같은 face 면 같음)으로는 원래와 같았지만, 실 부모·기둥·기준점 좌표는 DCEL 이 계산하지 못해 원본에서 실어 날라야 했다. 기하만 보는 역설계에서는 가상 경계와 관통 구멍이 사라지거나 다른 원본으로 굳었다. 같은 DSL 이 교점 이름을 다르게 내는 결정성 위반도 하나 찾았다. 실패는 오류·보류·알림·미지원 넷으로 가르고, 위상은 맞춤 허용 오차 1 mm 하나로만 정하자고 제안한다. 모두 제안이고, 스키마는 바꾸지 않았다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 37</span><span class="badge g-2차자료">2차자료 0</span><span class="badge g-추정">추정 1</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>DSL 의 칸마다 원본인가 파생인가, 파생이면 어떤 계산이 어떤 순서로 만드나(결정성: 같은 DSL → 같은 DCEL).</li><li>DCEL 에서 DSL 로 다시 읽으면(역설계) 같은 DSL 이 나오나. 어디서 정보가 빠지나.</li><li>실패 상태(보류·경고·오류)를 나누는 기준과, 오차·곡선 근사를 어디서 하고 무엇을 정확히 지키나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 왜 계약인가: 조항이 카드마다 흩어져 있다</a><a href="#s2">2. 원본과 파생: 사람이 쓰는 칸과 계산이 만드는 칸</a><a href="#s3">3. 계산 순서와 결정성</a><a href="#s4">4. 왕복 시험: 다시 읽으면 무엇이 빠지나</a><a href="#s5">5. 실패 상태와 오차 규약</a><a href="#s6">6. 계약 위반 목록</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 왜 계약인가: 조항이 카드마다 흩어져 있다</h2>
+<p>지금 DSL 과 DCEL 의 관계는 한 문서가 아니라 여러 결정의 조각으로 정해져 있다. ADR-0020 은 실 경계를 저장하지 않고 계산한다고 했고 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, ADR-0024 는 기준점이 든 face 에 실 ID 를 붙인다고 했으며 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>, ADR-0033 은 관통 기둥 자리 구멍을 파생 칸 joins 로 두었다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 실패는 #51 의 &quot;받침이 사라지면 보류 + 경고&quot; 와 ADR-0031 의 &quot;기준점이 넘어가면 다시 놓고 알림&quot; 처럼 카드마다 따로 생겼다 <sup class="refs"><a class="ref" href="#C6">C6</a>, <a class="ref" href="#C23">C23</a></sup>.</p>
+<p><strong>변환 계약</strong>, 곧 DSL 을 DCEL 로 바꾸고 다시 DSL 로 읽을 때 무엇을 보장하고 무엇을 보장하지 않는지 적은 약속이 이 조각들을 묶는다. 계약에는 네 조항이 든다: 칸마다 원본인지 파생인지(다음 절), 파생을 만드는 계산 순서(셋째 절), 왕복 시험으로 확인한 보장의 범위(넷째 절), 실패와 오차의 규약(다섯째 절). 끝에 지금 정의서와 스크립트가 이 계약과 어긋나는 곳을 모았다(마지막 절).</p>
+<p>비교할 기준으로 CGAL 의 배치(arrangement) 패키지를 함께 읽었다. CGAL 의 DCEL 은 꼭짓점·half-edge·face 세 묶음이고, face 는 바깥 경계 순환과 구멍 순환을 가지며, 무한 face 가 하나 있다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>. 이것은 우리 #38 dcel.mjs 의 구조와 같다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. CGAL 은 구조가 바뀌기 직전과 직후에 관찰자에게 알림을 보내고 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>, 우리 #47 국소 편집도 face 가 생기거나 사라지는 지점에 알림과 ID 부여를 둔다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. 우리 말로 바꾸면 계약의 뼈대는 이미 표준적인 꼴이고, 빠진 것은 &quot;어느 칸이 원본인가&quot; 라는 건축 쪽 약속이다.</p>
+</section>
+<section id="s2"><h2>2. 원본과 파생: 사람이 쓰는 칸과 계산이 만드는 칸</h2>
+<p>원칙은 하나다. 같은 사실은 한 곳에만 원본으로 적고, 나머지는 계산한다. 그래서 실 경계·윤곽·인접은 파생이고 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>, 판의 holes 와 관통 구멍도 파생이다 <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C8">C8</a></sup>. 표 1 은 지금 결정된 칸을 모두 이 기준으로 적은 것이다.</p>
+<div class="table-wrap"><table><caption>표 1. 원본/파생 표(제안). 계산 단계 번호는 그림 1 과 같다. &quot;실어 나름&quot;은 DCEL 이 계산하지 못하고 원본에서 그대로 옮겨 실어야 하는 칸이다</caption><thead><tr><th>칸</th><th>원본·파생</th><th>계산 단계</th><th>근거</th></tr></thead><tbody><tr><td>꼭짓점 좌표(축 교점·경로 좌표 {s, d}·점 질서)</td><td>원본(질서 참조)</td><td>1 질서 풀기 → 2 맞춤</td><td>ADR-0017, #40, ADR-0035</td></tr><tr><td>평면화가 만든 꼭짓점(X·T 교점)</td><td>파생(DSL 에 쓰지 않음)</td><td>4 평면화</td><td>#38 dcel.mjs <sup class="refs"><a class="ref" href="#C9">C9</a></sup></td></tr><tr><td>벽 path·두께·kind, 가상 경계</td><td>원본</td><td>-</td><td>ADR-0020 결정 3·6 <sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>벽 geom arc 의 mid</td><td>경로 위 벽: 파생 / 경로 없는 곡선 벽: 원본 + mid_rule</td><td>3 변 기하</td><td>ADR-0033 결정 2 <sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>개구부 host·from·s·width·채움</td><td>원본</td><td>-(4 에서 조각에 붙임)</td><td>ADR-0011, ADR-0020 결정 3</td></tr><tr><td>실 ID</td><td>원본(이름표). 어느 face 인가는 파생</td><td>6 실 라벨</td><td>ADR-0024 결정 1, ADR-0031 결정 1 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a></sup></td></tr><tr><td><strong>기준점</strong></td><td>원본(저장 좌표, 실어 나름). 값은 같은 face 안이면 동치. 새로 놓을 때만 D-027 규칙</td><td>6 검사, 편집 뒤 다시 놓기</td><td>ADR-0031 결정 2·3 <sup class="refs"><a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a></sup></td></tr><tr><td>실 이름·use·stair_grade</td><td>원본(실어 나름)</td><td>-</td><td>ADR-0033 결정 1</td></tr><tr><td>실 부모(parents)와 역할</td><td>원본(편집 사건이 씀, 실어 나름)</td><td>편집 알림 지점</td><td>ADR-0036 결정 1, ADR-0037 결정 5 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C15">C15</a></sup></td></tr><tr><td><strong>실 경계</strong>(half-edge = 2차 공간 경계), 짝</td><td>파생</td><td>7 경계·인접</td><td>ADR-0020 결정 4 <sup class="refs"><a class="ref" href="#C2">C2</a></sup></td></tr><tr><td>실 축 윤곽, 구멍</td><td>파생</td><td>5 face 짜기</td><td>ADR-0024 결정 4</td></tr><tr><td>안목 윤곽, 면적</td><td>파생</td><td>7</td><td>정의서 v0.5 실 <sup class="refs"><a class="ref" href="#C18">C18</a></sup></td></tr><tr><td>인접, 통행 가능</td><td>파생</td><td>7</td><td>ADR-0020 결정 4</td></tr><tr><td>기둥 위치·단면·재료군, pass_through</td><td>원본(DCEL 밖)</td><td>-</td><td>ADR-0032 결정 1</td></tr><tr><td>기둥·벽 위끝(top_ref)</td><td>파생</td><td>8 위끝</td><td>ADR-0027, ADR-0032 결정 1</td></tr><tr><td>판 base {from, d}, adds {ref, d, interp, span}</td><td>원본</td><td>9 판 링</td><td>ADR-0026, ADR-0032 결정 2 <sup class="refs"><a class="ref" href="#C7">C7</a></sup></td></tr><tr><td>판 0점 선</td><td>파생</td><td>9</td><td>ADR-0033 결정 3</td></tr><tr><td>판 cuts(뚫기)</td><td>파생(원본은 슬래브 숙주 개구부)</td><td>9</td><td>ADR-0026 결정 3 <sup class="refs"><a class="ref" href="#C7">C7</a></sup></td></tr><tr><td><strong>관통 구멍</strong>(판 joins)</td><td>파생(원본은 기둥 위치 하나)</td><td>8 위끝 판정 → 9 빼기</td><td>ADR-0033 결정 4 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C19">C19</a></sup></td></tr><tr><td>판 outline·holes·홈</td><td>파생</td><td>9 (빼기 뒤 계산)</td><td>ADR-0033 결정 4, 정의서 v0.5 판 <sup class="refs"><a class="ref" href="#C19">C19</a></sup></td></tr><tr><td>부분 구성 기록</td><td>색인(액션 기록 + 정의로 다시 만듦)</td><td>편집 사건</td><td>ADR-0037 결정 1 <sup class="refs"><a class="ref" href="#C15">C15</a></sup></td></tr><tr><td>동선 기술자(깊이, 고리 유형, μ)</td><td>파생(저장 안 함, 술어만 원본)</td><td>10 기술자</td><td>ADR-0036 결정 13 <sup class="refs"><a class="ref" href="#C14">C14</a></sup></td></tr><tr><td>IFC 2차 공간 경계 행, IfcArcIndex</td><td>파생(내보내기)</td><td>11 내보내기</td><td>#38, #50 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C20">C20</a></sup></td></tr></tbody></table></div>
+<p>확인 방법이 지목한 세 줄을 풀어 쓴다. <strong>관통 구멍</strong>(판 joins)은 파생이다. 원본은 기둥 위치 하나이고, 위끝 판정(8단계)이 이 판을 관통한다고 돌려준 기둥의 단면을 9단계에서 뺀다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C21">C21</a></sup>. <strong>실 경계</strong>도 파생이다. 벽·가상 경계가 원본이고, half-edge 가 곧 IFC 2차 공간 경계다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>.</p>
+<p><strong>기준점</strong>은 세 줄 가운데 가장 미묘하다. ADR-0031 은 이름을 위상이 정하고 기준점은 저장본에서 이름을 되찾는 좌표라고 했다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 우리 말로 바꾸면 기준점은 원본이지만 값 하나가 아니라 &quot;같은 face 안의 아무 점&quot; 이라는 동치류다. 그래서 왕복에서는 좌표가 아니라 같은 face 인지를 본다. 다만 규칙(D-027)으로 늘 다시 계산하면 사용자가 놓은 자리가 바뀌므로(왕복 시험 절, 그림 2), 계약은 기준점 좌표를 DCEL 이 실어 날라야 한다고 적는다.</p>
+<p>표 1 에는 DCEL 이 계산하지 못하는 원본, 곧 <strong>실어 나르는 칸</strong>이 있다. 실 이름·용도·부모, 기둥, 기준점 좌표다. 실 부모는 편집 사건이 쓰는 기록이라 face 모양에서 나오지 않는다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C15">C15</a>, <a class="ref" href="#C18">C18</a></sup>. 기술자는 반대로 계산만 하고 저장하지 않는다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>.</p>
+</section>
+<section id="s3"><h2>3. 계산 순서와 결정성</h2>
+<p>파생 칸은 정해진 순서로 계산해야 같은 DSL 이 늘 같은 DCEL 을 낸다. 그림 1 과 표 2 는 #38·#40·#47·#53 스크립트가 실제로 밟는 순서를 열두 단계로 모은 것이다 (<a class="fref" href="#F1">F1</a>). 질서를 먼저 풀어 좌표를 얻고, 평면화와 face 짜기로 위상을 정한 뒤, 실 라벨과 판 링을 얹는다 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C21">C21</a></sup>.</p>
+<figure id="F1">
+<svg viewBox="0 0 640 382" role="img" aria-label="그림 1. 변환 계약 v0 의 계산 순서(제안). 왼쪽 위 0 단계에서 시작해 지그재그로 11 단계까지 간다. 파란 칸 넷이 위상을 정하는 단계다: 평면화(4), face 짜기(5), 실 라벨(6)은 같은 DSL 에서 늘 같은 DCEL 을 내야 하는 결정성 구간이고, 위끝·joins(8)와 판 링(9)은 관통 구멍 같은 파생 빼기가 생기는 곳이다. 단계마다 입력은 앞 단계 결과와 DSL 원본뿐이다. #38 dcel.mjs, #47·#69 edits.mjs, #53 figures.mjs 의 실제 순서를 모아 재구성했다 [C9, C12, C17, C21]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="34.03,110.96 154.44,110.96 154.44,67.48 34.03,67.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 0 정규화</title></polygon>
+    <polygon points="184.54,110.96 304.95,110.96 304.95,67.48 184.54,67.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 1 질서 풀기</title></polygon>
+    <polygon points="335.05,110.96 455.46,110.96 455.46,67.48 335.05,67.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 2 꼭짓점 맞춤</title></polygon>
+    <polygon points="485.56,110.96 605.97,110.96 605.97,67.48 485.56,67.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 3 변 기하</title></polygon>
+    <polygon points="34.03,207.95 154.44,207.95 154.44,164.47 34.03,164.47" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 7 경계·인접</title></polygon>
+    <polygon points="335.05,304.95 455.46,304.95 455.46,261.47 335.05,261.47" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 10 기술자</title></polygon>
+    <polygon points="485.56,304.95 605.97,304.95 605.97,261.47 485.56,261.47" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 11 내보내기</title></polygon>
+    <polygon points="485.56,207.95 605.97,207.95 605.97,164.47 485.56,164.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 4 평면화</title></polygon>
+    <polygon points="335.05,207.95 455.46,207.95 455.46,164.47 335.05,164.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 5 face 짜기</title></polygon>
+    <polygon points="184.54,207.95 304.95,207.95 304.95,164.47 184.54,164.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 6 실 라벨</title></polygon>
+    <polygon points="34.03,304.95 154.44,304.95 154.44,261.47 34.03,261.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 8 위끝·joins</title></polygon>
+    <polygon points="184.54,304.95 304.95,304.95 304.95,261.47 184.54,261.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 9 판 링</title></polygon>
+    <text x="94.24" y="89.22" text-anchor="middle" dominant-baseline="central" class="fig-label">0 정규화</text>
+    <text x="244.75" y="89.22" text-anchor="middle" dominant-baseline="central" class="fig-label">1 질서 풀기</text>
+    <text x="395.25" y="89.22" text-anchor="middle" dominant-baseline="central" class="fig-label">2 꼭짓점 맞춤</text>
+    <text x="545.76" y="89.22" text-anchor="middle" dominant-baseline="central" class="fig-label">3 변 기하</text>
+    <text x="545.76" y="186.21" text-anchor="middle" dominant-baseline="central" class="fig-label">4 평면화</text>
+    <text x="395.25" y="186.21" text-anchor="middle" dominant-baseline="central" class="fig-label">5 face 짜기</text>
+    <text x="244.75" y="186.21" text-anchor="middle" dominant-baseline="central" class="fig-label">6 실 라벨</text>
+    <text x="94.24" y="186.21" text-anchor="middle" dominant-baseline="central" class="fig-label">7 경계·인접</text>
+    <text x="94.24" y="283.21" text-anchor="middle" dominant-baseline="central" class="fig-label">8 위끝·joins</text>
+    <text x="244.75" y="283.21" text-anchor="middle" dominant-baseline="central" class="fig-label">9 판 링</text>
+    <text x="395.25" y="283.21" text-anchor="middle" dominant-baseline="central" class="fig-label">10 기술자</text>
+    <text x="545.76" y="283.21" text-anchor="middle" dominant-baseline="central" class="fig-label">11 내보내기</text>
+    <g><polyline points="154.44,89.22 184.54,89.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="173.54,84.22 184.54,89.22 173.54,94.22" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="304.95,89.22 335.05,89.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="324.05,84.22 335.05,89.22 324.05,94.22" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="455.46,89.22 485.56,89.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="474.56,84.22 485.56,89.22 474.56,94.22" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="545.76,110.96 545.76,164.47" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="550.76,153.47 545.76,164.47 540.76,153.47" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="485.56,186.21 455.46,186.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="466.46,191.21 455.46,186.21 466.46,181.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="335.05,186.21 304.95,186.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="315.95,191.21 304.95,186.21 315.95,181.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="184.54,186.21 154.44,186.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="165.44,191.21 154.44,186.21 165.44,181.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="94.24,207.95 94.24,261.47" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="99.24,250.47 94.24,261.47 89.24,250.47" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="154.44,283.21 184.54,283.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="173.54,278.21 184.54,283.21 173.54,288.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="304.95,283.21 335.05,283.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="324.05,278.21 335.05,283.21 324.05,288.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="455.46,283.21 485.56,283.21" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="474.56,278.21 485.56,283.21 474.56,288.21" style="fill:var(--text-secondary)" /></g>
+    <text x="34.03" y="44.07" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">DSL 원본</text>
+    <text x="605.97" y="338.4" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">DCEL·판·IFC (파생)</text>
+    
+  </svg>
+<figcaption><b>F1</b> 그림 1. 변환 계약 v0 의 계산 순서(제안). 왼쪽 위 0 단계에서 시작해 지그재그로 11 단계까지 간다. 파란 칸 넷이 위상을 정하는 단계다: 평면화(4), face 짜기(5), 실 라벨(6)은 같은 DSL 에서 늘 같은 DCEL 을 내야 하는 결정성 구간이고, 위끝·joins(8)와 판 링(9)은 관통 구멍 같은 파생 빼기가 생기는 곳이다. 단계마다 입력은 앞 단계 결과와 DSL 원본뿐이다. #38 dcel.mjs, #47·#69 edits.mjs, #53 figures.mjs 의 실제 순서를 모아 재구성했다 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C12">C12</a>, <a class="ref" href="#C17">C17</a>, <a class="ref" href="#C21">C21</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 2. 계산 순서와 결정성 조건(제안). &quot;같은 DSL → 같은 DCEL&quot; 은 단계마다 아래 조건이 지켜질 때 성립한다</caption><thead><tr><th>단계</th><th>하는 일</th><th>결정성 조건</th></tr></thead><tbody><tr><td>0 정규화</td><td>단위 m, 벽 path = 끝 + 꺾인 꼭짓점, 개구부 from = 정규 path 첫 꼭짓점</td><td>목록 순서에 기대지 않는다(이름 순 정렬)</td></tr><tr><td>1 질서 풀기</td><td>레벨·축·격자·경로·점 질서와 {ref, d} 를 좌표로</td><td>ref 순환 금지(D-061), 액션 기록 순서로 푼다</td></tr><tr><td>2 꼭짓점 맞춤</td><td>1 mm 안의 점을 하나로</td><td>맞춤은 원본 좌표에만, 근사 폴리라인에는 하지 않는다</td></tr><tr><td>3 변 기하</td><td>line / arc{mid}, 편집 뒤 mid_rule 재투영</td><td>반원 넘김·한 직선은 알림(D-034)</td></tr><tr><td>4 평면화</td><td>T·X 에서 변 나누기, 생성 꼭짓점</td><td>생성 꼭짓점 이름은 두 요소 ID 로(결정 요청 3)</td></tr><tr><td>5 face 짜기</td><td>half-edge·twin·next, 순환, face, 구멍 배정</td><td>각도 정렬은 접선, 같으면 곡률(#40)</td></tr><tr><td>6 실 라벨</td><td>기준점 → face, 0개·2개 이상 판정</td><td>한 face 에 기준점 하나</td></tr><tr><td>7 경계·인접</td><td>2차 공간 경계, 인접, 통행, 안목, 면적</td><td>-</td></tr><tr><td>8 위끝·joins</td><td>보 → 판 → top_level, 재료군 쌍 표</td><td>판 링(9)보다 먼저. 판의 존재만 본다</td></tr><tr><td>9 판 링</td><td>base ∪ adds − cuts − joins → outline·holes·홈</td><td>빼기 순서와 상관없게 한꺼번에 뺀다</td></tr><tr><td>10 기술자</td><td>깊이, 고리, μ, 요구 그래프 검사</td><td>저장하지 않는다</td></tr><tr><td>11 내보내기</td><td>IFC 행, IfcArcIndex(mid = 호 가운데)</td><td>-</td></tr></tbody></table></div>
+<p>순서에서 두 자리가 중요하다. 위끝 판정(8)은 판 링(9)보다 먼저 와야 한다. joins 가 판 빼기의 입력이기 때문이다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 그리고 판 링은 빼기를 한꺼번에 해야 한다. cuts 와 joins 를 어느 순서로 빼도 같은 링이 나와야 하고, 홈인지 구멍인지는 다 뺀 뒤에 판정한다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>.</p>
+<p><strong>결정성</strong>, 곧 같은 DSL 이 같은 결과를 낸다는 성질은 목록 순서에서 깨진다. 변 목록은 순서에 뜻이 없는데, #38 dcel.mjs 는 교점 이름을 변을 훑는 순서대로 X1, X2 로 붙인다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 순서만 바꾼 두 DSL 은 face·면적·인접은 같지만 교점 (6, 2) 의 이름이 X1 과 X2 로 갈렸다(그림 3) (<a class="fref" href="#F3">F3</a>, <a class="fref" href="#C29">C29</a>). 지금은 교점 이름이 DSL 로 돌아가지 않아 겉으로 드러나지 않지만, 국소 편집이 교점을 참조하거나(D-061 의 교점 ref) 저장본에 남기면 같은 설계가 다른 글자가 된다. 그래서 생성 꼭짓점의 이름을 두 요소 ID 로 짓자고 제안한다(결정 요청 3).</p>
+<figure id="F3">
+<div class="panels"><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 232" role="img" aria-label="변 순서 …W5, WA, WB" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,216.87 317.77,216.87 317.77,222.98 12,222.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="314.71,219.92 314.71,36.46 320.83,36.46 320.83,219.92" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="317.77,39.52 12,39.52 12,33.4 317.77,33.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.06,36.46 15.06,219.92 8.94,219.92 8.94,36.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="192.4,219.92 192.4,36.46 198.52,36.46 198.52,219.92" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,155.71 317.77,155.71 317.77,161.83 12,161.83" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="12,94.56 317.77,94.56 317.77,100.67 12,100.67" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    
+    <g><circle cx="195.46" cy="158.77" r="4" style="fill:var(--fig-accent)" /><text x="203.46" y="150.77" class="fig-text-s" style="fill:var(--fig-accent)">X1</text></g>
+    <g><circle cx="195.46" cy="97.62" r="4" style="fill:var(--fig-accent)" /><text x="203.46" y="89.62" class="fig-text-s" style="fill:var(--fig-accent)">X2</text></g>
+    
+  </svg><div class="panel-title">(a) 변 순서 …W5, WA, WB</div></div><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 232" role="img" aria-label="변 순서 …WB, WA, W5" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,216.87 317.77,216.87 317.77,222.98 12,222.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="314.71,219.92 314.71,36.46 320.83,36.46 320.83,219.92" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="317.77,39.52 12,39.52 12,33.4 317.77,33.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="15.06,36.46 15.06,219.92 8.94,219.92 8.94,36.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="192.4,219.92 192.4,36.46 198.52,36.46 198.52,219.92" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,155.71 317.77,155.71 317.77,161.83 12,161.83" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="12,94.56 317.77,94.56 317.77,100.67 12,100.67" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    
+    <g><circle cx="195.46" cy="97.62" r="4" style="fill:var(--fig-accent)" /><text x="203.46" y="89.62" class="fig-text-s" style="fill:var(--fig-accent)">X1</text></g>
+    <g><circle cx="195.46" cy="158.77" r="4" style="fill:var(--fig-accent)" /><text x="203.46" y="150.77" class="fig-text-s" style="fill:var(--fig-accent)">X2</text></g>
+    <g class="fig-scale"><line x1="12" y1="224" x2="73.15" y2="224" /><text x="79.15" y="224" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(b) 변 순서 …WB, WA, W5</div></div></div>
+<figcaption><b>F3</b> 그림 3. 결정성 시험. 외벽 안에 세로 칸막이 W5 와 가로 칸막이 WA·WB 가 교차하는 같은 평면을, 변 목록의 순서만 바꿔 두 번 적었다. DCEL 의 face 여섯, 면적, 인접은 두 번 모두 같았다(같음). 그러나 평면화가 만든 교점 이름이 (a) 에서는 (6, 2) 가 X1 인데 (b) 에서는 X2 다. DSL 의 변 목록은 순서에 뜻이 없는 집합이므로, 같은 DSL 이 다른 이름을 낳은 셈이다. #38 dcel.mjs 로 계산 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+</section>
+<section id="s4"><h2>4. 왕복 시험: 다시 읽으면 무엇이 빠지나</h2>
+<p>지난 시험 장면 다섯을 DSL → DCEL → DSL 로 돌렸다. 장면 1 은 #38 세 자리 (다)(매달린 벽, 혼자 선 벽, 가상 경계, 부모), 장면 2 는 #32 엇갈린 칸막이에 같은 벽·같은 창을 다른 글자로 적은 판, 장면 3 은 교차 칸막이, 장면 4 는 #40 곡선 벽 실, 장면 5 는 #53 철골 라멘 한 칸의 판이다. 다시 읽기는 둘로 했다. 읽기 A 는 DCEL 저장본(좌표·이름, 변 조각의 요소 ID, 개구부 구간, face 의 실 ID)만 쓰고, 읽기 B 는 도면처럼 이름 없는 기하만 쓴다.</p>
+<p>결과를 두 층으로 판정했다. 글자 그대로 같은가, 그리고 <strong>정규형</strong>, 곧 같은 설계를 한 가지 글자로 적는 규칙(벽 path 는 끝과 꺾인 꼭짓점만, 개구부 from 은 정규 path 의 첫 꼭짓점, 기준점은 같은 face 면 같음, 생성 꼭짓점은 뺌)으로 바꾼 뒤 같은가. 표 5 가 결과다.</p>
+<div class="table-wrap"><table><caption>표 5. 왕복 시험 결과. &quot;읽기 A&quot; 는 DCEL 저장본에서, &quot;읽기 B&quot; 는 이름 없는 기하에서 다시 쓴 DSL 이다. 원래와 다른 줄이 확인할 곳이다(roundtrip.mjs, results.json)</caption><thead><tr><th>장면</th><th>칸</th><th>원래</th><th>읽기 A 결과</th><th>판정 A</th><th>판정 B</th></tr></thead><tbody><tr><td>1 #38 세 자리</td><td>꼭짓점 이름</td><td>9개</td><td>9개</td><td>같음</td><td>빠짐</td></tr><tr><td>1 #38 세 자리</td><td>벽 path</td><td>7개</td><td>글자 다름 W1·W3</td><td>정규형 같음</td><td>기하 같음, ID 빠짐</td></tr><tr><td>1 #38 세 자리</td><td>가상 경계</td><td>VB1</td><td>VB1</td><td>같음</td><td>빠짐(face 1개로 읽힘)</td></tr><tr><td>1 #38 세 자리</td><td>개구부 from·s</td><td>1개</td><td>글자 같음</td><td>같음</td><td>ID·채움 빠짐</td></tr><tr><td>1 #38 세 자리</td><td>실 ID</td><td>S1·S2</td><td>S1·S2</td><td>같음</td><td>빠짐(새로 매김)</td></tr><tr><td>1 #38 세 자리</td><td>실 이름</td><td>거실·주방</td><td>거실·주방</td><td>같음</td><td>빠짐</td></tr><tr><td>1 #38 세 자리</td><td>실 기준점</td><td>S1(3, 2) S2(8, 2)</td><td>S1(3, 3) S2(8, 3)</td><td>좌표 다름, 같은 face(동치)</td><td>규칙으로 새로 놓음</td></tr><tr><td>1 #38 세 자리</td><td>실 부모</td><td>S1←S0 S2←S0</td><td>없음</td><td>빠짐</td><td>빠짐</td></tr><tr><td>2 #32 엇갈린 칸막이</td><td>꼭짓점 이름</td><td>10개</td><td>10개</td><td>같음</td><td>빠짐</td></tr><tr><td>2 #32 엇갈린 칸막이</td><td>벽 path</td><td>7개</td><td>글자 다름 W1·W2·W3·W4</td><td>정규형 같음</td><td>기하 같음, ID 빠짐</td></tr><tr><td>2 #32 엇갈린 칸막이</td><td>개구부 from·s</td><td>3개</td><td>글자 다름 O3</td><td>정규형 같음</td><td>ID·채움 빠짐</td></tr><tr><td>2 #32 엇갈린 칸막이</td><td>실 ID</td><td>S1a·S1b·S2a·S2b</td><td>S1a·S2a·S2b·S1b</td><td>같음</td><td>빠짐(새로 매김)</td></tr><tr><td>2 #32 엇갈린 칸막이</td><td>실 기준점</td><td>S1a(3, 0.75) S1b(3, 3.25) S2a(8, 1.75) S2b(8, 4.25)</td><td>S1a(3, 0.75) S1b(3, 3.25) S2a(8, 1.75) S2b(8, 4.25)</td><td>같음</td><td>규칙으로 새로 놓음</td></tr><tr><td>2 #32 엇갈린 칸막이</td><td>기둥</td><td>C1A·C3A·C3B·C1B</td><td>없음(DCEL 밖)</td><td>빠짐</td><td>빠짐(DCEL 밖)</td></tr><tr><td>3 교차 칸막이</td><td>생성 꼭짓점 이름</td><td>(6, 2)</td><td>X2(순서만 바꾼 판)</td><td>X1 → X2 바뀜</td><td>이름 없음</td></tr><tr><td>3 교차 칸막이</td><td>face·면적·인접</td><td>6 face</td><td>같음</td><td>같음</td><td>기하 같음</td></tr><tr><td>4 #40 곡선 벽 실</td><td>꼭짓점 {s, d}</td><td>6개</td><td>xy 만, P1 투영으로 6/6 되찾음</td><td>경로를 알 때만 같음</td><td>빠짐(경로 안 보임)</td></tr><tr><td>4 #40 곡선 벽 실</td><td>원호 mid(경로 위)</td><td>(0, 23)</td><td>0, 23</td><td>같음(파생)</td><td>호 가운데로 같음</td></tr><tr><td>4 #40 곡선 벽 실</td><td>원호 mid(입력, fixed 가정)</td><td>1/4 점</td><td>호 가운데</td><td>지금 같은 호, 편집 뒤 r 0.707 m 차</td><td>같음(A 와 같음)</td></tr><tr><td>5 #53 철골 판</td><td>관통 구멍(d 1.0)</td><td>joins 4(파생)</td><td>joins 를 실으면 같음</td><td>같음</td><td>cuts 4개로 읽힘(원본 둘)</td></tr><tr><td>5 #53 철골 판</td><td>관통 홈(d 0)</td><td>joins 4(파생)</td><td>같음</td><td>같음</td><td>바깥 윤곽 12각형, base d 잃음</td></tr></tbody></table></div>
+<p>읽기 A 의 기하와 ID 는 정규형으로 모두 같았다. 다만 글자로는 달랐다. 장면 2 의 외벽 넷은 다시 읽으면 T 꼭짓점을 끼운 path 가 되고, 반대 끝에서 잰 창 O3 는 다른 끝에서 잰 값으로 돌아왔다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 우리 해석으로는 이것이 오류가 아니라 정규형이 필요하다는 신호다. 같은 벽을 두 글자로 쓸 수 있는 한 &quot;글자 그대로 왕복&quot; 은 보장할 수 없다.</p>
+<p>읽기 A 에서 정말로 빠진 것은 DCEL 밖의 원본이다. 장면 1 의 실 부모 S0 와 장면 2 의 기둥 넷은 DCEL 저장본에 없어 사라졌다 <sup class="refs"><a class="ref" href="#C26">C26</a>, <a class="ref" href="#C27">C27</a></sup>. 기준점은 규칙으로 다시 놓으면 S1 이 (3, 2) 에서 (3, 3) 으로 옮겨 갔다. 같은 face 라 ID 는 지켰지만 사용자가 놓은 자리는 잃었다(그림 2) (<a class="fref" href="#F2">F2</a>, <a class="fref" href="#C26">C26</a>).</p>
+<figure id="F2">
+<div class="panels"><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 156" role="img" aria-label="DSL 원본" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,141.86 189.88,141.86 189.88,145.41 12,145.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="188.11,143.63 188.11,36.9 191.66,36.9 191.66,143.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="189.88,38.68 12,38.68 12,35.13 189.88,35.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.78,36.9 13.78,143.63 10.22,143.63 10.22,36.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="116.95,143.63 116.95,81.38 120.51,81.38 120.51,143.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="38.68,67.14 74.26,67.14 74.26,70.7 38.68,70.7" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="118.73,81.38 118.73,36.9" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <g><circle cx="65.37" cy="108.06" r="4" style="fill:var(--fig-accent)" /><text x="73.37" y="100.06" class="fig-text-s" style="fill:var(--fig-accent)">S1</text></g>
+    <g><circle cx="154.31" cy="108.06" r="4" style="fill:var(--fig-accent)" /><text x="162.31" y="100.06" class="fig-text-s" style="fill:var(--fig-accent)">S2</text></g>
+    <text x="100.94" y="20.89" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">부모 S0</text>
+    
+  </svg><div class="panel-title">(a) DSL 원본</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 156" role="img" aria-label="읽기 A: DCEL 저장본" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,141.86 189.88,141.86 189.88,145.41 12,145.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="188.11,143.63 188.11,36.9 191.66,36.9 191.66,143.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="189.88,38.68 12,38.68 12,35.13 189.88,35.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.78,36.9 13.78,143.63 10.22,143.63 10.22,36.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="116.95,143.63 116.95,81.38 120.51,81.38 120.51,143.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="38.68,67.14 74.26,67.14 74.26,70.7 38.68,70.7" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="118.73,81.38 118.73,36.9" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <g><circle cx="65.37" cy="108.06" r="4" style="fill:var(--text-muted)" /></g>
+    <g><circle cx="154.31" cy="108.06" r="4" style="fill:var(--text-muted)" /></g>
+    <g><circle cx="65.37" cy="90.27" r="4" style="fill:var(--fig-accent)" /><text x="73.37" y="82.27" class="fig-text-s" style="fill:var(--fig-accent)">S1</text></g>
+    <g><circle cx="154.31" cy="90.27" r="4" style="fill:var(--fig-accent)" /><text x="162.31" y="82.27" class="fig-text-s" style="fill:var(--fig-accent)">S2</text></g>
+    <text x="100.94" y="20.89" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">부모 빠짐</text>
+    
+  </svg><div class="panel-title">(b) 읽기 A: DCEL 저장본</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 156" role="img" aria-label="읽기 B: 기하만" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,143.63 118.73,143.63 118.73,81.38 118.73,143.63 189.88,143.63 189.88,36.9 118.73,36.9 12,36.9" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="118.73,81.38 118.73,36.9" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polygon points="12,141.86 189.88,141.86 189.88,145.41 12,145.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="188.11,143.63 188.11,36.9 191.66,36.9 191.66,143.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="189.88,38.68 12,38.68 12,35.13 189.88,35.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.78,36.9 13.78,143.63 10.22,143.63 10.22,36.9" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="116.95,143.63 116.95,81.38 120.51,81.38 120.51,143.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="38.68,67.14 74.26,67.14 74.26,70.7 38.68,70.7" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="100.94" cy="90.27" r="4" style="fill:var(--fig-accent)" /><text x="108.94" y="82.27" class="fig-text-s" style="fill:var(--fig-accent)">s1</text></g>
+    <text x="100.94" y="20.89" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">face 하나</text>
+    <g class="fig-scale"><line x1="12" y1="148" x2="47.58" y2="148" /><text x="53.58" y="148" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 읽기 B: 기하만</div></div></div>
+<figcaption><b>F2</b> 그림 2. 장면 1(#38 세 자리 (다): 매달린 벽 W5, 혼자 선 벽 W8, 가상 경계 VB1)을 DSL → DCEL → DSL 로 돌렸다. (a) 원본의 기준점은 S1 (3, 2), S2 (8, 2) 이고 두 실의 부모는 S0 이다. (b) DCEL 저장본에서 다시 읽으면 벽·가상 경계·실 ID·이름은 돌아오지만, 기준점을 규칙(D-027)으로 다시 놓으면 S1 (3, 3), S2 (8, 3) 이 되어 좌표가 바뀐다(옅은 점이 원래 자리). 같은 face 안이므로 ID 는 같다. 부모 S0 는 DCEL 에 없어 빠진다. (c) 도면처럼 기하만 보면 가상 경계가 안 보여 거실과 주방이 face 하나로 읽힌다. roundtrip.mjs 계산 <sup class="refs"><a class="ref" href="#C26">C26</a>, <a class="ref" href="#C27">C27</a>, <a class="ref" href="#C28">C28</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>읽기 B, 곧 도면에서 DSL 을 되찾는 역설계는 훨씬 많이 잃는다. 가상 경계는 도면에 그려지지 않으므로 장면 1 의 거실과 주방이 face 하나로 읽혔고, 실 ID·이름·부모는 모두 새로 매겨졌다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>. 이것은 계약이 지킬 수 있는 일이 아니라 역설계 단서(정의서의 역설계 칸)가 채울 일이다.</p>
+<p>곡선에서는 지금의 기하가 아니라 다음 편집이 흔들린다. 장면 4 의 꼭짓점 여섯은 DCEL 에 xy 로만 남지만 경로 P1 을 알면 {s, d} 가 모두 돌아왔고, 경로 위 벽의 mid 도 같았다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>. 그러나 경로 없는 곡선 벽처럼 mid 가 입력이라면, DCEL 과 IFC 는 호만 실어 나르므로 다시 읽은 mid 는 호 가운데 점이 된다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 지금은 같은 호지만, 한 끝을 1.0 옮기고 mid 고정으로 다시 그리면 반지름이 0.7 m 넘게 갈렸다(그림 4) (<a class="fref" href="#F4">F4</a>, <a class="fref" href="#C31">C31</a>). 그래서 입력 mid 도 실어 나르는 칸이다.</p>
+<figure id="F4">
+<div class="panels"><div class="panel" style="flex:0 1 225px"><svg viewBox="0 0 225 99" role="img" aria-label="원본 mid = 1/4 점" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="19.66,65.89 23.56,62.75 27.58,59.67 31.72,56.79 35.93,54.02 40.27,51.45 44.66,49 49.19,46.74 53.77,44.6 58.36,42.59 63.07,40.83 67.84,39.2 72.68,37.69 77.58,36.37 82.48,35.24 87.44,34.3 92.4,33.48 97.42,32.92 102.45,32.48 107.47,32.16 112.5,32.1 117.53,32.16 122.55,32.48 127.57,32.92 132.6,33.48 137.56,34.3 142.52,35.24 147.42,36.37 152.32,37.69 157.16,39.2 161.93,40.83 166.64,42.59 171.23,44.6 175.81,46.74 180.34,49 184.73,51.45 189.07,54.02 193.28,56.79 197.42,59.67 201.44,62.75 205.34,65.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="35.81,85.18 39.01,82.54 42.34,80.03 45.79,77.64 49.25,75.38 52.83,73.24 56.47,71.17 60.18,69.28 63.95,67.53 67.78,65.89 71.67,64.45 75.63,63.07 79.59,61.87 83.61,60.74 87.69,59.86 91.77,59.05 95.92,58.36 100,57.85 104.15,57.54 108.35,57.29 112.5,57.23 116.65,57.29 120.85,57.54 125,57.85 129.08,58.36 133.23,59.05 137.31,59.86 141.39,60.74 145.41,61.87 149.37,63.07 153.33,64.45 157.22,65.89 161.05,67.53 164.82,69.28 168.53,71.17 172.17,73.24 175.75,75.38 179.21,77.64 182.66,80.03 185.99,82.54 189.19,85.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="35.81,85.18 19.66,65.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="189.19,85.18 205.34,65.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    <g><circle cx="63.07" cy="40.83" r="4" style="fill:var(--fig-accent)" /><text x="71.07" y="32.83" class="fig-text-s" style="fill:var(--fig-accent)">mid</text></g>
+    
+  </svg><div class="panel-title">(a) 원본 mid = 1/4 점</div></div><div class="panel" style="flex:0 1 225px"><svg viewBox="0 0 225 99" role="img" aria-label="다시 읽은 mid = 호 가운데" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="19.66,65.89 23.56,62.75 27.58,59.67 31.72,56.79 35.93,54.02 40.27,51.45 44.66,49 49.19,46.74 53.77,44.6 58.36,42.59 63.07,40.83 67.84,39.2 72.68,37.69 77.58,36.37 82.48,35.24 87.44,34.3 92.4,33.48 97.42,32.92 102.45,32.48 107.47,32.16 112.5,32.1 117.53,32.16 122.55,32.48 127.57,32.92 132.6,33.48 137.56,34.3 142.52,35.24 147.42,36.37 152.32,37.69 157.16,39.2 161.93,40.83 166.64,42.59 171.23,44.6 175.81,46.74 180.34,49 184.73,51.45 189.07,54.02 193.28,56.79 197.42,59.67 201.44,62.75 205.34,65.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="35.81,85.18 39.01,82.54 42.34,80.03 45.79,77.64 49.25,75.38 52.83,73.24 56.47,71.17 60.18,69.28 63.95,67.53 67.78,65.89 71.67,64.45 75.63,63.07 79.59,61.87 83.61,60.74 87.69,59.86 91.77,59.05 95.92,58.36 100,57.85 104.15,57.54 108.35,57.29 112.5,57.23 116.65,57.29 120.85,57.54 125,57.85 129.08,58.36 133.23,59.05 137.31,59.86 141.39,60.74 145.41,61.87 149.37,63.07 153.33,64.45 157.22,65.89 161.05,67.53 164.82,69.28 168.53,71.17 172.17,73.24 175.75,75.38 179.21,77.64 182.66,80.03 185.99,82.54 189.19,85.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="35.81,85.18 19.66,65.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="189.19,85.18 205.34,65.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    <g><circle cx="112.5" cy="32.1" r="4" style="fill:var(--fig-accent)" /><text x="120.5" y="24.1" class="fig-text-s" style="fill:var(--fig-accent)">mid</text></g>
+    
+  </svg><div class="panel-title">(b) 다시 읽은 mid = 호 가운데</div></div><div class="panel" style="flex:0 1 225px"><svg viewBox="0 0 225 99" role="img" aria-label="동쪽 끝 1.0 밖으로, mid 고정" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="19.66,65.89 23.56,62.75 27.58,59.67 31.72,56.79 35.93,54.02 40.27,51.45 44.66,49 49.19,46.74 53.77,44.6 58.36,42.59 63.07,40.83 67.84,39.2 72.68,37.69 77.58,36.37 82.48,35.24 87.44,34.3 92.4,33.48 97.42,32.92 102.45,32.48 107.47,32.16 112.5,32.1 117.53,32.16 122.55,32.48 127.57,32.92 132.6,33.48 137.56,34.3 142.52,35.24 147.42,36.37 152.32,37.69 157.16,39.2 161.93,40.83 166.64,42.59 171.23,44.6 175.81,46.74 180.34,49 184.73,51.45 189.07,54.02 193.28,56.79 197.42,59.67 201.44,62.75 205.34,65.89" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="19.66,65.89 23.68,62.69 27.77,59.67 31.97,56.79 36.31,54.02 40.64,51.38 45.16,48.93 49.69,46.61 54.34,44.41 58.98,42.4 63.76,40.58 68.59,38.88 73.43,37.31 78.39,35.93 83.35,34.74 88.32,33.67 93.41,32.79 98.43,32.1 103.52,31.53 108.61,31.16 113.69,30.91 118.84,30.91 123.93,31.03 129.02,31.28 134.11,31.72 139.2,32.35 144.22,33.17 149.25,34.11 154.21,35.24 159.17,36.56 164.07,38 168.91,39.64 173.74,41.4 178.45,43.34 183.1,45.42 187.69,47.68 192.21,50.06 196.67,52.58 201,55.28 205.27,58.1 209.42,61.06" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단: 원본</title></polyline>
+    <polyline points="19.66,65.89 23.68,62.82 27.89,59.86 32.1,57.1 36.43,54.4 40.83,51.89 45.35,49.5 49.88,47.24 54.52,45.16 59.23,43.22 63.95,41.4 68.78,39.76 73.62,38.26 78.58,36.94 83.48,35.74 88.51,34.74 93.47,33.86 98.56,33.17 103.58,32.67 108.67,32.29 113.76,32.04 118.84,32.04 123.93,32.1 128.96,32.41 134.04,32.85 139.07,33.42 144.16,34.24 149.12,35.11 154.08,36.18 159.04,37.44 163.94,38.82 168.78,40.39 173.55,42.09 178.26,43.97 182.98,45.98 187.56,48.12 192.08,50.44 196.54,52.89 200.94,55.47 205.21,58.17 209.42,61.06" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 다시 읽음</title></polyline>
+    <text x="49.69" y="10.74" text-anchor="middle" dominant-baseline="central" class="fig-label">원본</text>
+    <text x="162.75" y="47.17" text-anchor="middle" dominant-baseline="central" class="fig-label">다시 읽음</text>
+    <g class="fig-scale"><line x1="12" y1="91" x2="49.69" y2="91" /><text x="55.69" y="91" dominant-baseline="central">6m</text></g>
+  </svg><div class="panel-title">(c) 동쪽 끝 1.0 밖으로, mid 고정</div></div></div>
+<figcaption><b>F4</b> 그림 4. 장면 4(#40 곡선 벽 실)의 원호. 경로 P1 위 벽은 mid 가 파생이라 왕복 뒤에도 호 가운데 점 (0, 23) 그대로였다(꼭짓점 여섯도 P1 에 투영하면 {s, d} 가 모두 돌아옴). 여기서는 경로 없는 곡선 벽(mid 입력, mid_rule = fixed)이라고 가정해 바깥 벽을 다시 돌렸다. (a) 원본 mid 가 호의 1/4 점이면 (b) DCEL·IFC 는 호만 실어 나르므로 다시 읽은 mid 는 호 가운데 점이 된다. 지금은 같은 호다. (c) 그러나 동쪽 끝을 바깥으로 1.0 옮기고 mid 고정으로 다시 그리면 반지름이 24.604 와 25.311 로 0.707 m 갈린다. 왕복이 지금 기하는 지키지만 다음 편집의 결과를 바꾼다. roundtrip.mjs 계산 <sup class="refs"><a class="ref" href="#C30">C30</a>, <a class="ref" href="#C31">C31</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>관통 구멍은 원본이 둘로 굳는 자리다. 장면 5 의 판 링만 보고 다시 읽으면 joins 구멍 넷이 슬래브 숙주 개구부(cuts)로 읽혔다. 그 뒤 축 2 를 옮기면 기둥은 따라가고 구멍은 제자리에 남아 어긋났다(그림 5) (<a class="fref" href="#F5">F5</a>, <a class="fref" href="#C32">C32</a>). 판 끝을 0점에 두면 같은 기둥이 홈이 되어, 바깥 윤곽이 12각형으로 읽히고 base 오프셋 d 를 잃었다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. &quot;관통 판정이 참인 기둥 단면과 같은 구멍·홈은 joins&quot; 라는 알아보기 규칙을 두면 둘 다 원본 하나로 돌아왔다.</p>
+<figure id="F5">
+<div class="panels"><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 229" role="img" aria-label="원본: 기둥 넷, joins 는 파생" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.59,175.35 45.46,175.35 45.46,167.48 37.59,167.48" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="155.67,175.35 163.54,175.35 163.54,167.48 155.67,167.48" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="155.67,57.27 163.54,57.27 163.54,49.39 155.67,49.39" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="37.59,57.27 45.46,57.27 45.46,49.39 37.59,49.39" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="18.89,194.05 182.24,194.05 182.24,30.7 18.89,30.7" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="38.57,174.37 44.47,174.37 44.47,168.46 38.57,168.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.65,174.37 162.56,174.37 162.56,168.46 156.65,168.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.65,56.28 162.56,56.28 162.56,50.38 156.65,50.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="38.57,56.28 44.47,56.28 44.47,50.38 38.57,50.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="41.52,202.9 41.52,21.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="159.61,202.9 159.61,21.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축: 축 2</title></polyline>
+    <text x="159.61" y="208.81" text-anchor="middle" dominant-baseline="central" class="fig-label">축 2</text>
+    <text x="100.56" y="112.37" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">joins 4</text>
+    
+  </svg><div class="panel-title">(a) 원본: 기둥 넷, joins 는 파생</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 229" role="img" aria-label="기하만 읽고 축 2 이동: cuts 로 굳음" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.59,175.35 45.46,175.35 45.46,167.48 37.59,167.48" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="155.67,175.35 163.54,175.35 163.54,167.48 155.67,167.48" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="155.67,57.27 163.54,57.27 163.54,49.39 155.67,49.39" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="37.59,57.27 45.46,57.27 45.46,49.39 37.59,49.39" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="18.89,194.05 182.24,194.05 182.24,30.7 18.89,30.7" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="41.52,202.9 41.52,21.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="169.45,202.9 169.45,21.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축: 축 2 +0.5</title></polyline>
+    <polygon points="38.57,174.37 44.47,174.37 44.47,168.46 38.57,168.46" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="166.49,174.37 172.4,174.37 172.4,168.46 166.49,168.46" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="166.49,56.28 172.4,56.28 172.4,50.38 166.49,50.38" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="38.57,56.28 44.47,56.28 44.47,50.38 38.57,50.38" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <text x="169.45" y="208.81" text-anchor="middle" dominant-baseline="central" class="fig-label">축 2 +0.5</text>
+    <text x="100.56" y="112.37" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">구멍 제자리</text>
+    
+  </svg><div class="panel-title">(b) 기하만 읽고 축 2 이동: cuts 로 굳음</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 229" role="img" aria-label="joins 로 알아보면 따라감" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.59,175.35 45.46,175.35 45.46,167.48 37.59,167.48" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="165.51,175.35 173.38,175.35 173.38,167.48 165.51,167.48" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="165.51,57.27 173.38,57.27 173.38,49.39 165.51,49.39" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="37.59,57.27 45.46,57.27 45.46,49.39 37.59,49.39" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="18.89,194.05 182.24,194.05 182.24,30.7 18.89,30.7" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="38.57,174.37 44.47,174.37 44.47,168.46 38.57,168.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="166.49,174.37 172.4,174.37 172.4,168.46 166.49,168.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="166.49,56.28 172.4,56.28 172.4,50.38 166.49,50.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="38.57,56.28 44.47,56.28 44.47,50.38 38.57,50.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="41.52,202.9 41.52,21.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="169.45,202.9 169.45,21.84" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축: 축 2 +0.5</title></polyline>
+    <text x="169.45" y="208.81" text-anchor="middle" dominant-baseline="central" class="fig-label">축 2 +0.5</text>
+    <text x="100.56" y="112.37" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">joins 4</text>
+    <g class="fig-scale"><line x1="12" y1="221" x2="51.36" y2="221" /><text x="57.36" y="221" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) joins 로 알아보면 따라감</div></div></div>
+<figcaption><b>F5</b> 그림 5. 장면 5(#53 철골 라멘 한 칸, 판 둘레 d 1.0)의 관통 구멍. (a) 원본에는 기둥 위치만 있고 판 구멍 넷은 위끝 판정이 만든 파생 joins 다(ADR-0033 결정 4). (b) 판 링만 보고 다시 읽으면 구멍 넷이 슬래브 숙주 개구부(cuts)로 읽혀 원본이 둘이 된다. 그 뒤 축 2 를 +0.5 옮기면 기둥은 따라가고 구멍은 제자리에 남아 기둥 단면과 어긋난 면적이 0.18 m² 다(옅은 사각형). (c) &#39;관통 판정이 참인 기둥 단면과 같은 구멍은 joins&#39; 규칙으로 알아보면 원본이 하나로 돌아오고 구멍이 따라간다. d 0 판에서는 같은 기둥이 구멍 대신 홈 넷이 되어 바깥 윤곽이 12 각형으로 읽힌다. roundtrip.mjs 계산 <sup class="refs"><a class="ref" href="#C32">C32</a>, <a class="ref" href="#C33">C33</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+</section>
+<section id="s5"><h2>5. 실패 상태와 오차 규약</h2>
+<p>지금 실패는 네 가지가 섞여 있다. 원본이 모순인 경우(숙주 없는 개구부), 기댄 대상이 사라진 경우(받침 없는 덧붙이기), 계산은 했지만 자동으로 고친 경우(기준점 다시 놓기), 엔진이 아직 못 하는 경우(호–호 교점)다. #38·#40 스크립트는 첫째와 넷째를 같은 예외로 던지고, 기준점 없는 face 는 조용히 &quot;이름 없음&quot; 으로 둔다 <sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C11">C11</a></sup>. 표 3 은 이 넷을 두 질문으로 가른다. 원본이 스스로 일관한가, 그리고 파생을 계산했는가.</p>
+<div class="table-wrap"><table><caption>표 3. 실패 상태(제안). 두 질문으로 가른다: 원본이 스스로 일관한가, 그리고 파생을 계산했는가</caption><thead><tr><th>상태</th><th>기준</th><th>원본</th><th>파생</th><th>지금 있는 예</th></tr></thead><tbody><tr><td>오류</td><td>원본이 모순이라 어떤 결과도 하나로 정할 수 없다</td><td>편집은 받지 않음, 불러오기는 그대로 둠</td><td>직전 결과 유지</td><td>숙주 없는 개구부, from 이 끝 꼭짓점 아님, 한 face 에 기준점 둘, 새로 만들 때 기준점이 face 밖, ref 순환(D-061)</td></tr><tr><td>보류</td><td>원본은 맞지만 기댄 대상이 사라져 그 요소의 파생만 못 만든다</td><td>그대로 둠</td><td>그 요소만 비움 + 경고</td><td>받침이 사라진 덧붙이는 영역(#51, ADR-0033 결정 3)</td></tr><tr><td>알림</td><td>계산했고, 원본을 자동으로 고쳤거나 사람이 볼 것이 있다</td><td>자동 수정 + 기록</td><td>계산함</td><td>기준점 다시 놓기(D-028, D-079), 덮기로 지운 개구부(D-056), 이름 없는 닫힌 face(D-080), 부분 자동 풀기(D-075), mid 반원 넘김(D-034), 요구에 없는 통행(D-065)</td></tr><tr><td>미지원</td><td>원본은 맞지만 엔진이 아직 그 계산을 못 한다</td><td>그대로 둠</td><td>그 요소만 비움 + 미지원 표시</td><td>호–호·호–선 교점(#40), nurbs 변(ADR-0020 결정 2), 꼭짓점 걸친 개구부, 원호 겹치기(#49)</td></tr></tbody></table></div>
+<p><strong>보류</strong>와 <strong>미지원</strong>을 오류와 떼어 두는 까닭은 원본을 지키기 위해서다. 둘 다 원본은 옳으므로 저장과 편집을 막지 않고 그 요소의 파생만 비운다. #51 이 받침 삭제 때 오류(지우기를 막음)를 버리고 보류를 고른 것과 같은 판단이다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 오류는 같은 원본이 두 뜻을 갖거나 아무 뜻도 없을 때만 쓴다.</p>
+<p>오차는 위상을 정하는 값을 하나로 좁히는 것이 핵심이다. 지금 저장소에는 1e-6, 1 mm, 5 mm, 0.05~0.5 m 가 서로 다른 이름 없이 흩어져 있다(그림 6) (<a class="fref" href="#F6">F6</a>, <a class="fref" href="#C22">C22~C25</a>). 이 가운데 위상(점이 같은가, 점이 변 위인가, 교점이 있는가)을 정하는 것은 맞춤 허용 오차 1 mm 하나여야 하고, 맞춤은 원본 좌표에만 한다. 곡선 근사 ε 5 mm 는 도면과 medial axis 계산에만 쓰고 면적은 곡선에서 적분한다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>.</p>
+<figure id="F6">
+<svg viewBox="0 0 640 270" role="img" aria-label="그림 6. 지금 저장소에 흩어진 허용 오차를 한 눈금(m, 로그)에 놓았다. 위상을 정하는 값은 맞춤·저장 1 mm 하나이고(파란 선), 곡선 근사 ε 5 mm 는 그보다 다섯 배 커서 근사 폴리라인의 이웃 꼭짓점이 맞춤에서 붙지 않는다. 1e-6 은 시험 비교용, 0.1~0.5 m 는 길이 허용이 아니라 설계 규칙(기준점 여유, 역설계 띠)이다. Rhino 의 0 허용 2⁻³² 은 좌표 비교용 상수다. 오른쪽 셋은 글자가 왼쪽으로 붙는다 [C22~C25, C36]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="44.85,212.36 44.85,192.18" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="252.73,212.36 252.73,155.18" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="538.64,212.36 538.64,173.68" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="565.88,212.36 565.88,136.68" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="578.66,212.36 578.66,99.68" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="424.27,212.36 424.27,118.18" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="464.3,212.36 464.3,81.18" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="24,212.36 602.55,212.36" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="24,219.09 24,205.64" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="138.36,219.09 138.36,205.64" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="252.73,219.09 252.73,205.64" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="367.09,219.09 367.09,205.64" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="481.45,219.09 481.45,205.64" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="595.82,219.09 595.82,205.64" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="24" y="235.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1e-10</text>
+    <text x="138.36" y="235.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1e-8</text>
+    <text x="252.73" y="235.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1e-6</text>
+    <text x="367.09" y="235.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1e-4</text>
+    <text x="481.45" y="235.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1e-2</text>
+    <text x="595.82" y="235.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1e0</text>
+    <g><circle cx="44.85" cy="212.36" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="49.9" y="185.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">Rhino 0 허용 2⁻³²</text>
+    <g><circle cx="252.73" cy="212.36" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="257.77" y="148.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">시험 비교 1e-6</text>
+    <g><circle cx="424.27" cy="212.36" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="429.32" y="111.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">맞춤·저장 1 mm</text>
+    <g><circle cx="464.3" cy="212.36" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="469.35" y="74.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">곡선 근사 ε 5 mm</text>
+    <g><circle cx="538.64" cy="212.36" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="533.59" y="166.95" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기준점 격자 h</text>
+    <g><circle cx="565.88" cy="212.36" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="560.84" y="129.95" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">축 읽기 띠</text>
+    <g><circle cx="578.66" cy="212.36" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="573.62" y="92.95" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기준점 여유 m</text>
+    
+  </svg>
+<figcaption><b>F6</b> 그림 6. 지금 저장소에 흩어진 허용 오차를 한 눈금(m, 로그)에 놓았다. 위상을 정하는 값은 맞춤·저장 1 mm 하나이고(파란 선), 곡선 근사 ε 5 mm 는 그보다 다섯 배 커서 근사 폴리라인의 이웃 꼭짓점이 맞춤에서 붙지 않는다. 1e-6 은 시험 비교용, 0.1~0.5 m 는 길이 허용이 아니라 설계 규칙(기준점 여유, 역설계 띠)이다. Rhino 의 0 허용 2⁻³² 은 좌표 비교용 상수다. 오른쪽 셋은 글자가 왼쪽으로 붙는다 <sup class="refs"><a class="ref" href="#C22">C22~C25</a>, <a class="ref" href="#C36">C36</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 4. 오차 규약(제안). 값은 지금 저장소에서 쓰는 값이고, 바꾸지 않았다</caption><thead><tr><th>이름</th><th>값</th><th>쓰는 곳</th><th>지키는 것</th></tr></thead><tbody><tr><td>맞춤 허용 tol</td><td>0.001 m</td><td>점 같음, 점이 변 위, 교점, 평면화(dcel.mjs model.tol)</td><td>위상. 이 값만 위상을 정한다</td></tr><tr><td>저장 정밀도</td><td>0.001 m 반올림</td><td>DCEL 출력 좌표(r3)</td><td>저장본 좌표 = 맞춤 격자</td></tr><tr><td>넓이 문턱</td><td>tol² = 1e-6 m²</td><td>순환이 유계 face 의 바깥 경계인가</td><td>0 넓이 순환(매달린 변) 가르기</td></tr><tr><td>곡선 근사 ε</td><td>0.005 m</td><td>도면·DCEL 용 폴리라인(#51)</td><td>면적은 근사하지 않는다(곡선 적분). ε &gt; 5·tol</td></tr><tr><td>기준점 여유 m, 격자 h</td><td>0.5 m, 0.05~0.1 m</td><td>기준점 규칙(D-027)</td><td>설계 규칙이지 길이 오차가 아니다</td></tr><tr><td>역설계 띠</td><td>±0.3 m(추정)</td><td>기둥 열에서 축 읽기</td><td>읽기 규칙. 원본에 들어가지 않는다</td></tr><tr><td>시험 비교</td><td>1e-6</td><td>samePolygon, 국소 = 전체 대조</td><td>시험만</td></tr></tbody></table></div>
+<p>비교하면 CGAL 은 선분 배치의 기본 커널에서 좌표를 정확한 유리수로 계산해 허용 오차 자체를 피한다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>. Rhino 는 좌표 비교용 0 허용(2⁻³²)과 문서마다의 절대 허용 오차를 따로 둔다 <sup class="refs"><a class="ref" href="#C36">C36</a>, <a class="ref" href="#C37">C37</a></sup>. 우리 해석으로는 0단계 시험에는 Rhino 식(문서 허용 오차 하나 + 원본 좌표 맞춤)이 맞고, 엔진 단계에서 정확 계산으로 갈지는 그때 정할 일이다. Rhino 허용 오차 문서는 이번에 열지 못해 기본값은 추정으로 남겼다.</p>
+</section>
+<section id="s6"><h2>6. 계약 위반 목록</h2>
+<p>이 계약(제안)과 이미 정한 ADR 에 비추어, 지금 정의서와 스크립트가 어긋나는 곳이 아홉이다. 정의서 둘은 결정이 칸에 아직 옮겨지지 않은 경우이고 <sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>, 스크립트는 결정성·실패 구분·정규형이 없는 경우다 <sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C11">C11</a>, <a class="ref" href="#C29">C29</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 6. 계약 위반 목록. 지금 정의서·스크립트가 이 계약 v0(제안)이나 이미 정한 ADR 과 어긋나는 곳</caption><thead><tr><th>#</th><th>어디</th><th>무엇이 어긋나나</th><th>맞출 곳</th></tr></thead><tbody><tr><td>V1</td><td>EL-IfcSpace-space v0.5 §4 ref_point</td><td>&quot;기준점이 다른 face 로 넘어가면 오류&quot; 와 &quot;규칙은 #47&quot; 이 남아 있다. ADR-0031 결정 2·3 은 D-027 규칙과 &quot;다시 놓고 알림&quot; 으로 정했다 <sup class="refs"><a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a>, <a class="ref" href="#C16">C16</a></sup></td><td>#79 정의서 v0.6</td></tr><tr><td>V2</td><td>#38 dcel.mjs planarize</td><td>생성 꼭짓점 이름(X1, X2)이 변 목록 순서에 기댄다. 같은 DSL 이 다른 이름을 낸다(그림 3) <sup class="refs"><a class="ref" href="#C29">C29</a></sup></td><td>엔진 계약: 이름 = 두 요소 ID</td></tr><tr><td>V3</td><td>#38 dcel.mjs, #40 dcel-arc.mjs</td><td>원본 모순과 미지원 계산을 모두 같은 예외(throw)로 낸다. 기준점 없는 face 는 &quot;이름 없음&quot;, 둘이면 &quot;충돌&quot; 문자열로 조용히 남아 D-080 알림이 없다 <sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C11">C11</a></sup></td><td>표 3 의 네 상태</td></tr><tr><td>V4</td><td>#38 dcel.mjs ↔ #40 dcel-arc.mjs</td><td>dcel.mjs 는 벽 path 에 꼭짓점 여럿을 받고 dcel-arc.mjs 는 둘만 받는다. ADR-0020 결정 3 은 &quot;두 꼭짓점 사이의 변&quot;. 장면 2 의 W5 처럼 같은 벽이 두 글자로 적힌다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C11">C11</a></sup></td><td>정규형(결정 요청 1)</td></tr><tr><td>V5</td><td>정의서 개구부·벽</td><td>개구부 from 이 두 끝 어느 쪽이든 된다. 같은 창이 두 글자(장면 2 O3: 3A 에서 1.9 = 3B 에서 1.9) <sup class="refs"><a class="ref" href="#C27">C27</a></sup></td><td>정규형(결정 요청 1)</td></tr><tr><td>V6</td><td>EL-IfcOpeningElement-opening v0.4 §9</td><td>관통 기둥 자리 구멍을 아직 열린 질문으로 둔다. ADR-0033 결정 4 로 joins(파생)로 닫혔다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C17">C17</a></sup></td><td>#79 정의서 v0.6</td></tr><tr><td>V7</td><td>ADR-0024 결정 3</td><td>&quot;기준점이 다른 face 로 넘어가면 오류로 알린다&quot; 가 ADR-0031 결정 3 과 다르다. ADR 은 고치지 않으므로 대체 관계 표시가 필요하다 <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C6">C6</a></sup></td><td>ADR 색인(사람)</td></tr><tr><td>V8</td><td>#38 build() 출력</td><td>실 부모·기둥·기준점 좌표를 싣지 않는다. DCEL 저장본만으로 DSL 을 되찾을 수 없다(표 5 장면 1·2) <sup class="refs"><a class="ref" href="#C26">C26</a>, <a class="ref" href="#C28">C28</a></sup></td><td>&quot;실어 나르는 칸&quot; 목록(표 1)</td></tr><tr><td>V9</td><td>여러 스크립트</td><td>같은 이름 tol·h 가 다른 값(기준점 격자 0.05 / 0.1, 비교 1e-6 / 맞춤 1e-3)이고 한 표에 없다 <sup class="refs"><a class="ref" href="#C22">C22~C25</a></sup></td><td>표 4 오차 규약</td></tr></tbody></table></div>
+<p>V1·V6 은 정의서 개정(#79)이 바로 고칠 수 있다. V2~V5·V8·V9 는 엔진 계약이고 결정 요청 1~4 로 올렸다. V7 은 ADR 을 고치지 않고 대체 관계만 표시하면 된다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>첫째, 왕복은 글자가 아니라 정규형까지만 보장할 수 있다. 같은 벽과 같은 창을 두 글자로 쓸 수 있는 한 글자 그대로의 왕복은 없다(장면 2). 그래서 우리에게는 정규형 규칙 넷(벽 path, 개구부 from, 기준점 동치, 생성 꼭짓점 뺌)이 DSL 문법의 일부로 필요하다(결정 요청 1).</p>
+<p>둘째, DCEL 은 DSL 의 저장본이 아니라 파생 색인이다. 실 부모, 기둥, 기준점 좌표, 입력 mid 처럼 DCEL 이 계산하지 못하는 원본은 실어 날라야 하고, 실어 나르지 않으면 지금 기하는 같아도 다음 편집이 달라진다(장면 1·4). 그래서 엔진은 DCEL 에서 DSL 을 다시 쓰는 대신 원본을 그대로 두고 파생만 다시 계산해야 한다.</p>
+<p>셋째, 실패는 오류·보류·알림·미지원 넷으로 가르고, 위상은 1 mm 하나로만 정한다. 이 구분은 원본을 지키는 쪽으로 기운다. 원본이 옳으면 저장을 막지 않는다.</p>
+<p>남은 일: 정규형과 왕복 시험을 npm test 에 넣어 정의서 개정마다 돌리는 것, 도면에서 가상 경계·관통 구멍·경로 좌표를 되찾는 역설계 단서를 정하는 것, 그리고 원호 겹치기와 nurbs 변이 들어올 때 오차 규약을 다시 보는 것이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>ADR-0020 결정 3 은 DSL 원본에서 벽을 두 꼭짓점 사이의 방향 없는 변으로 적고, 경로 방향에 뜻이 없다고 정한다.<br><q>경로 방향에는 뜻이 없고</q></td><td><a href="#src-S1">S1</a></td><td>결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>ADR-0020 결정 4 는 실 경계를 저장하지 않고 계산하며, 원본에는 벽·가상 경계와 실 ID 만 둔다고 정한다.<br><q>실 경계는 저장하지 않고 계산한다</q></td><td><a href="#src-S1">S1</a></td><td>결정 4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>ADR-0024 결정 1 은 실마다 기준점 하나를 원본에 두고 기준점이 든 face 에 실 ID 를 붙인다.<br><q>기준점이 든 face 에 실 ID 가 붙는다</q></td><td><a href="#src-S2">S2</a></td><td>결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>ADR-0024 결정 3 은 벽을 옮겨 기준점이 다른 face 로 넘어가면 오류로 알린다고 적었다.<br><q>오류로 알린다</q></td><td><a href="#src-S2">S2</a></td><td>결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>ADR-0031 결정 2 는 기준점 규칙을 무게중심 → medial axis(여유 m 0.5) → 가장 깊은 자리 순으로 정했다.<br><q>m = 0.5(제안값)</q></td><td><a href="#src-S4">S4</a></td><td>결정 2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>ADR-0031 결정 3 은 기준점이 넘어가면 따라간 face 안에 다시 놓고 알리며, 이름은 위상이 정하고 기준점은 저장본에서 이름을 되찾는 좌표라고 정했다.<br><q>기준점은 저장본에서 이름을 되찾는 좌표다</q></td><td><a href="#src-S4">S4</a></td><td>결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>ADR-0026 은 판 = 기본 오프셋 ∪ 덧붙이는 영역 − 뚫기로 정하고 슬래브 holes 를 파생으로 둔다.<br><q>슬래브 holes 는 파생이다</q></td><td><a href="#src-S3">S3</a></td><td>결정 3·4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>ADR-0033 결정 4 는 관통 기둥 자리의 판 구멍을 원본 cuts 가 아니라 파생 칸 joins 로 두고 판 = base ∪ adds − cuts − joins 로 정했다.<br><q>판 = base ∪ adds − cuts − joins</q></td><td><a href="#src-S6">S6</a></td><td>결정 4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>#38 dcel.mjs 는 평면화 → half-edge·twin → 각도 정렬로 next → 순환 → face → 기준점으로 실 ID → 인접 → IFC 2차 공간 경계 행 순으로 계산하고, 교점에 X1, X2 … 이름을 만들어 붙인다.</td><td><a href="#src-S9">S9</a></td><td>머리 주석, planarize()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>#38 dcel.mjs 는 기준점이 없는 face 에 &quot;이름 없음&quot;, 둘 이상이면 &quot;충돌(…)&quot; 문자열을 실 칸에 넣고, 기준점이 어느 face 에도 없으면 예외를 던진다.</td><td><a href="#src-S9">S9</a></td><td>faces()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>#40 dcel-arc.mjs 는 두 꼭짓점 변만 받고, nurbs 변과 꼭짓점을 걸친 개구부는 예외로 거절한다.</td><td><a href="#src-S10">S10</a></td><td>planarize, 66·85·101 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>#47 국소 편집은 face 가 생기거나 사라지는 지점(after_split_face·after_merge_face)에 알림을 두고 그곳에서 ID 를 준다.</td><td><a href="#src-S4">S4</a></td><td>결과</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>ADR-0036 결정 1 은 부모가 둘 이상인 자식에 주 부모·영역 부모 역할과 겹친 면적을 적는다.</td><td><a href="#src-S7">S7</a></td><td>결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>ADR-0036 결정 13 은 평균 깊이·통합도 등을 계산값으로 두고 DSL 에 저장하지 않으며, 원본에는 기술자를 쓴 술어만 남긴다고 정했다.<br><q>DSL 에 저장하지 않는다</q></td><td><a href="#src-S7">S7</a></td><td>결정 13</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>ADR-0037 은 구성 기록을 액션 기록 한 줄 + 정의로 다시 만들 수 있는 색인으로 두고, 바깥 face 쪼개기에서 새 face 만 새 ID 를 준다고 정했다.<br><q>원본은 여전히 DSL 이다</q></td><td><a href="#src-S8">S8</a></td><td>결정 1·5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>정의서 v0.5 실의 ref_point 칸은 아직 &quot;기준점이 다른 face 로 넘어가면 오류&quot;, 기본값 &quot;규칙은 #47&quot; 로 적혀 있다.<br><q>기준점이 다른 face 로 넘어가면 오류</q></td><td><a href="#src-S14">S14</a></td><td>EL-IfcSpace-space §4 ref_point 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>정의서 v0.4 개구부의 열린 질문은 관통 철골 기둥 자리 구멍을 개구부로 적을지 파생으로 둘지를 아직 묻는다.</td><td><a href="#src-S15">S15</a></td><td>§9 열린 질문 첫 줄</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>정의서 v0.5 실은 축 윤곽·경계 목록·안목 윤곽·면적·인접을 파생 칸으로, 부모를 ID 목록 칸으로 둔다.</td><td><a href="#src-S14">S14</a></td><td>EL-IfcSpace-space §4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>정의서 v0.5 판은 holes 를 빼기 뒤 결과에서 계산하고, 바깥 윤곽에 닿는 빼기는 홈이 되어 바깥 윤곽에 든다고 적는다.</td><td><a href="#src-S14">S14</a></td><td>EL-IfcSlab-slab §4 holes 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>ADR-0033 결정 2 는 경로 없는 세 점 호 벽의 mid 재투영 기본값을 auto 로 두고 mid_rule 칸을 더했다. 정의서 v0.5 벽은 IfcArcIndex 둘째 점이 원본 mid 가 아니라 같은 호의 가운데 점이라고 적는다.</td><td><a href="#src-S6">S6</a></td><td>결정 2, EL-IfcWall-wall §1 변경표</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>#53 figures.mjs 는 위끝을 보 → 판 → top_level 순으로 찾고, 관통이면 그 판의 joins 에 기둥 단면을 넣으며 축 2 를 +0.5 옮기면 cuts 원본의 구멍은 제자리에 남는다고 계산했다(K5).</td><td><a href="#src-S13">S13</a></td><td>columnTop(), slab(), K5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>#38 dcel.mjs 의 맞춤 허용 오차는 model.tol = 0.001 m 이고, 출력 좌표는 1 mm 로 반올림하며, 유계 face 판정 넓이 문턱은 tol² 이다.</td><td><a href="#src-S9">S9</a></td><td>planarize(), faces(), r3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>#51 은 곡선의 면적을 곡선에서 바로 적분하고, DCEL·도면용 폴리라인에 ε 0.005 m 를 제안했다. 맞춤 허용 오차(1 mm)보다 다섯 배 커서 이웃 꼭짓점이 붙지 않는다는 이유다.<br><q>ε 0.005 m</q></td><td><a href="#src-S12">S12</a></td><td>요약, 본문 표 2 뒤 문단</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>#38 samePolygon 과 #47 compare 는 비교 허용 오차 1e-6 을 쓴다.</td><td><a href="#src-S9">S9</a></td><td>samePolygon()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>기준점 규칙의 격자 h 는 #49 overlay.mjs 에서 0.1, #47 edits.mjs innerPoint 에서 0.05 이고, 정의서의 축 읽기 띠 ±0.3 m 는 추정값으로 적혀 있다.</td><td><a href="#src-S11">S11</a></td><td>refPoint(), innerPoint(), EL-X-axis §역설계</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>왕복 시험 장면 1 에서 DCEL 저장본으로 다시 읽은 DSL 은 벽·가상 경계·실 ID·이름이 같고, 실 부모(S0)가 빠지며, 규칙으로 다시 놓은 기준점이 (3, 2)·(8, 2) 에서 (3, 3)·(8, 3) 으로 바뀐다(같은 face).</td><td><a href="#src-S19">S19</a></td><td>results.json E3c</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>왕복 시험 장면 2 에서 다시 읽은 벽 path 는 T 꼭짓점을 끼워 W1~W4 가 글자로 다르고, O3 의 from 이 3B 에서 3A 로 바뀌지만, 정규형으로는 모두 같다. 기둥 넷은 DCEL 에 없어 빠진다.</td><td><a href="#src-S19">S19</a></td><td>results.json E2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>기하만 읽으면(읽기 B) 장면 1 의 가상 경계가 보이지 않아 거실·주방이 face 하나로 읽히고, 실 ID·이름·부모가 모두 새로 매겨진다.</td><td><a href="#src-S19">S19</a></td><td>results.json E3c 읽기 B</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>변 목록 순서만 바꾼 두 DSL 은 face·면적·인접이 같지만 교점 (6, 2) 의 이름이 X1 과 X2 로 갈린다.</td><td><a href="#src-S19">S19</a></td><td>results.json X</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>#40 장면의 꼭짓점 여섯은 DCEL 에 xy 로만 남지만 경로 P1 에 투영하면 {s, d} 가 1 mm 안에서 모두 돌아오고, 경로 위 원호 벽의 mid 는 왕복 뒤에도 같다.</td><td><a href="#src-S19">S19</a></td><td>results.json T2.back, T2.arcs</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>mid 입력 곡선 벽이라고 가정하면, 원본 mid(1/4 점)와 다시 읽은 mid(가운데 점)는 지금 같은 호를 그리지만 동쪽 끝을 1.0 옮긴 뒤 mid 고정으로 다시 그리면 반지름이 24.604 와 25.311 로 갈린다.</td><td><a href="#src-S19">S19</a></td><td>results.json T2.midRule</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>#53 판(d 1.0)을 링만 보고 다시 읽으면 관통 구멍 넷이 cuts 넷으로 읽히고, 축 2 를 +0.5 옮기면 구멍과 기둥 단면이 0.18 m² 어긋난다. joins 로 알아보면 0 이다.</td><td><a href="#src-S19">S19</a></td><td>results.json F53.d1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>같은 판을 d 0 으로 두면 관통 기둥이 홈 넷이 되어, 링만 읽은 바깥 윤곽은 12 각형이고 base 오프셋 d 는 홈을 joins 로 알아본 뒤에야 되찾는다.</td><td><a href="#src-S19">S19</a></td><td>results.json F53.d0</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>CGAL 2D Arrangements 의 DCEL 은 꼭짓점·half-edge·face 세 묶음을 담고, 유계 face 는 바깥 경계 순환(outer CCB)과 구멍(inner CCB), 외딴 꼭짓점을 가지며, 유계 곡선의 배치에는 바깥 경계 없는 무한 face 가 하나 있다.</td><td><a href="#src-S16">S16</a></td><td>Introduction, Traversing the Arrangement</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>CGAL 은 선분 배치의 기본 커널에서 끝점 좌표를 정확한 유리수로 표현하고, 관찰자(observer)가 구조 변경 직전·직후 알림(before_split_face, after_split_face 등)을 받으며, 겹치기(overlay) 결과 face 의 데이터를 두 입력 face 의 데이터에서 계산하는 함수를 받는다.<br><q>just before a structural change occurs</q></td><td><a href="#src-S16">S16</a></td><td>Traits Classes for Line Segments; The Notification Mechanism; Overlaying Arrangements</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>RhinoCommon 의 ZeroTolerance 는 2⁻³² 이고 모델 공간 좌표 비교에 쓰는 절대 0 허용 오차이며 openNURBS ON_ZERO_TOLERANCE 와 같다.</td><td><a href="#src-S17">S17</a></td><td>RhinoMath.ZeroTolerance 설명</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>Rhino 문서의 절대 허용 오차는 문서마다 저장되고 기본값이 0.001 단위이며, 곡선·교차 계산이 이 값 안에서 근사한다.</td><td><a href="#src-S18">S18</a></td><td>접속 불가, 기억</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>#78 카드는 12-13 계획 회의 끝에 책임자가 &quot;dsl과 dcel 사이에서 발생하는 변환에 있어서도 계약을 세심하게&quot; 짜자고 제기해 만들어졌다.<br><q>계약을 세심하게 잘 짜야 할 것 같은</q></td><td><a href="#src-S20">S20</a></td><td>논의 5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드 #78 본문, 12-13·12-14·12-15·12-16 회의록, ADR-0020·0024·0026·0031·0032·0033·0036·0037, 정의서 v0.4~0.5(실·판·벽·개구부·기둥), #38 dcel.mjs·models.json, #40 dcel-arc.mjs·calc.mjs, #47·#69 edits.mjs, #49 overlay.mjs, #51 data.json, #53 figures.mjs 를 읽었다. 왕복 시험은 roundtrip.mjs 가 앞 카드 스크립트를 고치지 않고 가져와 다섯 장면을 돌렸다(장면 2·3 은 #32·#38 장면을 글자만 바꾸거나 칸막이를 더한 판, 장면 5 는 #53 치수를 옮긴 사각형 계산). CGAL 5.1 2D Arrangements 설명서와 RhinoCommon ZeroTolerance 쪽은 웹에서 직접 열었다. Rhino 허용 오차 FAQ 는 접속 승인 시간 초과로 열지 못했다.</p>
+<h3>한계</h3><ul><li>왕복 시험의 읽기 A 는 #38 dcel.mjs 의 build() 출력이 저장본이라고 가정했다. 실제 엔진 저장본이 원본을 함께 싣는다면 빠지는 칸은 줄어든다.</li><li>읽기 B(기하만)는 최대 직선 잇기만 한다. 두께가 다른 벽의 이음, 원호의 기하만 읽기, 문짝 기호 알아보기는 하지 않았다.</li><li>장면 4 의 mid 시험은 경로 위 벽을 경로 없는 곡선 벽으로 가정해 돌렸다. 실제 #40 벽은 mid 가 파생이라 왕복에서 같았다.</li><li>장면 5 는 사각형 판의 해석 계산이고 DCEL 링 연산은 쓰지 않았다(#53 과 같은 수준). 판 링과 실 DCEL 의 관계(같은 평면인가)는 다루지 않았다.</li><li>CGAL 설명서는 긴 한 쪽을 나눠 읽었고, 관찰자·겹치기 부분은 요약 도구가 보여 준 문장으로 확인했다. Rhino 허용 오차 FAQ 는 접속 불가.</li><li>부분 구성 기록(ADR-0037)과 요구 그래프 대응 키(#82)는 표 1 에 줄만 두고 왕복 시험은 하지 않았다.</li></ul>
+<h3>다음 질문</h3><ul><li>정규형 v0 를 정의서 문법으로 적고, 왕복 시험 다섯 장면을 npm test 에 넣어 정의서 개정마다 돌릴 수 있나.</li><li>도면(기하만)에서 가상 경계, 관통 구멍(joins), 경로 좌표, 입력 mid 를 되찾는 역설계 단서는 무엇인가.</li><li>판 링과 실 DCEL 은 같은 평면 배치에 들어가나, 따로인가(겹치기로 묶을 때의 순서).</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0020-dcel-topology-and-space-boundaries.md" rel="noopener">ADR-0020 엔진은 평면 위상에 DCEL 을 쓰고, 실 경계는 half-edge 로 계산한다 (초안)</a> · 해설</li><li id="src-S2">S2. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0024-space-id-by-reference-point.md" rel="noopener">ADR-0024 실 ID 는 기준점으로 DCEL face 에 붙인다 (초안)</a> · 해설</li><li id="src-S3">S3. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0026-slab-offset-add-subtract.md" rel="noopener">ADR-0026 판 = 질서선 오프셋 + 덧붙이는 영역 − 뚫기 (초안)</a> · 해설</li><li id="src-S4">S4. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0031-space-id-topology-and-ref-point.md" rel="noopener">ADR-0031 공간 ID 는 위상이 정하고, 기준점은 그 결과를 저장하는 좌표다 (초안)</a> · 해설</li><li id="src-S5">S5. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0032-slab-top-rule-gl-fields.md" rel="noopener">ADR-0032 칸 규약: 수직 관통·덧붙이는 영역·GL (초안)</a> · 해설</li><li id="src-S6">S6. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0033-definitions-v05-fields.md" rel="noopener">ADR-0033 정의서 v0.5 칸 (초안)</a> · 해설</li><li id="src-S7">S7. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0036-overlay-condition-requirement-circulation.md" rel="noopener">ADR-0036 올리기 = DCEL 겹치기와 계보 역할 … (초안)</a> · 해설</li><li id="src-S8">S8. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0037-part-form-outer-split.md" rel="noopener">ADR-0037 부분 형식 v0 과 바깥 face 쪼개기의 ID·기준점 (초안)</a> · 해설</li><li id="src-S9">S9. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-11-dcel-topology/dcel.mjs" rel="noopener">#38 DCEL 위상 모델 보고서와 dcel.mjs, models.json</a> · 해설</li><li id="src-S10">S10. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-11-curved-wall-room/dcel-arc.mjs" rel="noopener">#40 생성 시험 T2 곡선 벽 실, dcel-arc.mjs·calc.mjs</a> · 해설</li><li id="src-S11">S11. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-16-outer-face-split/edits.mjs" rel="noopener">#47·#69 DCEL 국소 편집 edits.mjs</a> · 해설</li><li id="src-S12">S12. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-13-slab-adds-v05/data.json" rel="noopener">#51 덧붙이는 영역 칸 v0.5 보고서(data.json)</a> · 해설</li><li id="src-S13">S13. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-13-top-penetration-frame/figures.mjs" rel="noopener">#53 위끝 관통 시험 figures.mjs</a> · 해설</li><li id="src-S14">S14. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/elements/EL-IfcSpace-space.md" rel="noopener">정의서 v0.5: EL-IfcSpace-space, EL-IfcSlab-slab, EL-IfcWall-wall</a> · 해설</li><li id="src-S15">S15. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/elements/EL-IfcOpeningElement-opening.md" rel="noopener">정의서 v0.4: EL-IfcOpeningElement-opening</a> · 해설</li><li id="src-S16">S16. <a href="https://doc.cgal.org/5.1/Arrangement_on_surface_2/index.html" rel="noopener">CGAL 5.1 Manual, 2D Arrangements</a> · 표준</li><li id="src-S17">S17. <a href="https://developer.rhino3d.com/api/rhinocommon/rhino.rhinomath/zerotolerance" rel="noopener">RhinoCommon API, RhinoMath.ZeroTolerance</a> · 표준</li><li id="src-S18">S18. <a href="https://www.rhino3d.com/kb/rhino-faqtolerances/" rel="noopener">Rhino FAQ: Tolerances (접속 승인 시간 초과로 열지 못함)</a> · 해설</li><li id="src-S19">S19. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-17-dsl-dcel-contract/roundtrip.mjs" rel="noopener">이 보고서의 왕복 시험 roundtrip.mjs 와 results.json</a> · 해설</li><li id="src-S20">S20. <a href="https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-13-planning.md" rel="noopener">12-13 계획 회의록</a> · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
