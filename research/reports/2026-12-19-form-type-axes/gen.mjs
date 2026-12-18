@@ -241,7 +241,7 @@ const PW = 68;
   const sh = []; let y = 0;
   const row = (list) => { let x = 0.5; let h = 0; for (const n of list) { sh.push(...fin(drawPlan(n, x, y + 0.2))); const t = y + n.r.m.short + 0.2; const nm = n.p.id === '홀형' ? '홀형' : `계단실 ${n.r.m.nMain}`; sh.push(text([x, t + 7.6], nm, 'l', { anchor: 'start' }), text([x, t + 4.8], `긴 변 ÷ 짧은 변 ${n.r.m.boxRatio}`, 'l', { anchor: 'start', role: 'note' }), text([x, t + 2], `가 ${n.a} · 나 ${n.b} · 우리 ${n.ours}`, 'l', { anchor: 'start', role: n.a !== n.b ? 'accent' : 'note' })); h = Math.max(h, t); x += n.r.m.long + (n.r.m.long < 20 ? 8 : 4); } y = h + 11; };
   row([N[3]]); row([N[2]]); row([N[1], N[4]]); row([N[0]]);
-  figures.push({ id: 'F5', view: 'plan', width: PW, height: y - 1, units: 'm', caption: `같은 계단실 조각(두 세대 + 코어)을 하나에서 넷까지 이은 기준층과 홀형. 가 = 최두성·조균형(2010)의 탑상형 정의에서 층수 조건을 뺀 것(긴 변이 짧은 변의 4배 이하이고 코어 하나에서 세대로 바로 들어감), 나 = 성윤복 외(2004)의 정의(짧은 변 대 긴 변 1:4 미만), 우리 = 윤곽 축의 점·판. 파란 줄은 가와 나가 갈리는 안이다. 계산은 gen.mjs.`, shapes: sh });
+  figures.push({ id: 'F5', view: 'plan', width: PW, height: y - 1, units: 'm', caption: `같은 계단실 조각(두 세대 + 코어)을 하나에서 넷까지 이은 기준층과 홀형. 가 = 최두성·조균형(2010)의 탑상형 정의에서 층수 조건과 이차 기준(높이 ÷ 폭)을 뺀 것(긴 변이 짧은 변의 4배 이하이고 코어 하나에서 세대로 바로 들어감), 나 = 성윤복 외(2004)의 정의(짧은 변 대 긴 변 1:4 미만), 우리 = 윤곽 축의 점·판. 파란 줄은 가와 나가 갈리는 안이다. 계산은 gen.mjs.`, shapes: sh });
 }
 // F6 사무실 코어
 {
