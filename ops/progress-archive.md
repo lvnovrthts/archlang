@@ -3,12 +3,52 @@ id: ops-progress-archive
 version: 0.1.0
 status: draft
 owner: secretary
-updated: 2026-12-12
+updated: 2026-12-19
 ---
 
 # 진행 메모 보관
 
 `ops/progress.md` 에서 절마다 최근 10줄을 넘는 오래된 줄을 옮긴다(토요일 조립 회의).
+
+## research (2026-12-19 옮김)
+
+- 2026-12-17: #73 여러 층 기둥 — 평면은 높이 구간으로 판정해 한 요소 기둥이 L1·L2 평면에 같은 ID 로 절단(K1·K2), 층 소속 = 포함(base_level 층)·참조(지나는 층) 파생, 이음 칸 없음(K5), 정규형 = 최대 연속. D-092~D-095 A(ADR-0038) / research/reports/2026-12-17-multi-storey-column/
+- 2026-12-17: #72 재료군 쌍 표 v1 — 16행, P8~P11 추정→2차자료(P7 추정 유지), 기둥 = steel·composite × steel·composite 관통, 벽은 기본 수평 + pass_through(발룬), 구조 형식은 설명 열. KDS 41 30 20·41 50 70 원문 미열람. D-090·D-091 A(ADR-0038) / research/reports/2026-12-17-material-pairs-v1/
+- 2026-12-17: #70 가장자리 빼기 = 결과 순환에서 분류(구멍·홈·홈(점)·쪼갬·밖), holes = 파생 출력 {loops, from} + notches·pieces. 기둥 9 판: 홈 8·구멍 1(117.72), #53·#58 값 재현, 시험 10/10. D-082 A·D-083 B·D-084 A·D-085 A(ADR-0038) / research/reports/2026-12-17-slab-edge-notch/
+- 2026-12-16: #69 국소 편집 여섯째 = 바깥 face 쪼개기(splitOuter, 넓이 부호로 새 face), 프레리 덧붙이기 11상태 국소 = 전체·#54 K4 와 같음, 시험 15/15. D-078 A·D-079 A(ADR-0037), D-080 A / research/reports/2026-12-16-outer-face-split/
+- 2026-12-16: #68 부분 형식 v0 — 다섯 칸 정의 + 구성 기록(구성원 ID = 부분 ID + 역할), 포치·현관·홀 폭 변경 4/4 이름 유지, 풀기 = 구성 기록 → 계보. D-074~D-077(ADR-0037). 다음 #85 #86 / research/reports/2026-12-16-part-form-durand/
+- 2026-12-15: #67 K3 원전 확인 — #56 추정 15개 → 원문확인 3·2차자료 8·추정 유지 4(모네오 셋, 아르간 세 범주), 문장 수정 7, 표 1 판정 변경 0. D-072 A(원전 위치 목록, 사본 없음)·D-073 A(분류 칸 호/목/세목) / research/reports/2026-12-15-typology-source-check/
+- 2026-12-15: #66 동선 기술자 v0 — 기술자 = 깊이(from)·고리 유형 a·b·c·d·평면 고리 수 μ, 나머지는 계산값이고 저장 않고 술어만. 국소 편집 3종 = 전체 재계산(31/31). D-067 A·D-068 A(ADR-0036) / research/reports/2026-12-15-circulation-descriptors/
+- 2026-12-15: #65 요구 그래프 v0 칸(종류 2 × 강도 3, 분리 = 인접·금지, 외부 예약 노드), 예제 A·B 어긋남 7 모두 잡힘. D-060 A·D-064~D-066 A(ADR-0036). 대응 키 시험은 #82 / research/reports/2026-12-15-requirement-graph/
+- 2026-12-15: #64 용어집 v0(research/glossary/glossary.md): 항목 198, 충돌 17과 추천 표기, 짧은 풀이 14. D-059 A('기준점' 넷)·D-069 B(난간 path → line)·D-070 A(질서 겹침)·D-071 A(용어집은 토요일 조립 회의가 갱신) / research/reports/2026-12-15-glossary-v0/
+- 2026-12-15: #55 계보 v2 번역 시험 II(알렉산더·아이젠만·힐리어 19행: 그대로 6·우회 9·못 옮김 4). D-058 B′(조건 = 적용 조건 칸의 기술자 술어, 넷째 품사 없음)·D-061·D-062·D-063(ADR-0036). 액션 문장 꼴은 #81 / research/reports/2026-12-15-lineage-translation-2/
+- 2026-12-15: #49 올리기 = DCEL 겹치기(교점·변 나누기 → 윤곽 넣기 → 라벨 → 덮기만 안쪽 변 지우기). 15상태 모두 전체 재계산과 같음. D-054~D-057 A(ADR-0036). 원호 겹치기는 NURBS 때 / research/reports/2026-12-15-dcel-overlay/
+- 2026-12-14: #63 뷰 정의서 v0.1(평면 = 레벨 + 절단 1.20 + 경계·깊이, 단면 = 절단선 + 방향 + 깊이)과 표현 규칙표 v0 53행, 빈칸 V1~V9. D-047 A·D-048 A(ADR-0035) / research/reports/2026-12-14-view-rules/
+- 2026-12-14: #62 점 질서 정의서 v0.1. 원본 = 이름 붙은 점 목록 + at 세 꼴, 실 기준점·축 교점과 구분. D-045 A·D-046 A(ADR-0035) / research/reports/2026-12-14-point-order/
+- 2026-12-14: #61 구역 정의서 v0.1. 원본 = 실 목록 | 자기 윤곽, 층 넘김 = 레코드 하나 + 레벨 범위. D-044 A·D-053 A(ADR-0035) / research/reports/2026-12-14-zone/
+- 2026-12-14: #60 대지 정의서 v0.1. 경계 = 필지 합, datum = 대지 칸, 바깥 실 소속 = 바닥. D-043 A·D-051 A·D-052 A(ADR-0035). IFC 4.3 IfcSite 재열람 막힘 / research/reports/2026-12-14-site/
+- 2026-12-14: #59 난간 정의서 v0.1 — 경로 = 숙주 윤곽 − 빠지는 변 + inset, 법령은 검사. D-042 A·D-050 A(ADR-0035). 법령 원문 대조는 #74 / research/reports/2026-12-14-railing/
+- 2026-12-14: #58 정의서 v0.5 일괄 — D-032~D-037 반영, 어긋난 칸 11 수정, v0.4 장면 판 끝 모두 같음. D-041 B·D-049 C(ADR-0035). 남은 반영은 #79 / research/reports/2026-12-14-definitions-v05/
+- 2026-12-13: #56 다음 계보 지도 — 유형학·평면 기능 분석 10행(그대로 3/우회 3/못 옮김 3/읽기만 1), 빠진 이름 7, 카드 K1~K7. D-038 A·D-039 A(ADR-0034), D-040 A / research/reports/2026-12-13-lineage-map-typology/
+- 2026-12-13: #54 계보 v2 번역 시험 I(뒤랑·팔라디오·프레리 규칙 9: 그대로 2·우회 3·못 옮김 4, 세 체계 모두 #12 그림 1 평면 도달). D-033 A′ 방향(ADR-0034, 확정은 #55) / research/reports/2026-12-13-lineage-translation-1/
+- 2026-12-13: #53 위끝 관통 시험 — 철골 L3 관통·RC 보 아랫면 2.80, 쌍 표 v0 12행. D-036 B(joins 파생)·D-037 B(composite)(ADR-0033) / research/reports/2026-12-13-top-penetration-frame/
+- 2026-12-13: #51 adds v0.5: 0점 = 받침 면, d 목록 + 보간(nurbs = 지나는 곡선), 받침 삭제 시 보류, #34 A1 = 면에서 2.70. D-035 A(ADR-0033) / research/reports/2026-12-13-slab-adds-v05/
+- 2026-12-13: #50 세 점 호 재투영: T2 40상태에서 mid 고정이 늘임·줄임 4/4. D-034 auto(ADR-0033), 벽 mid_rule / research/reports/2026-12-13-arc-mid-reprojection/
+- 2026-12-13: #52 실 용도 표지 v0 — 다섯 값 + 계단실 등급, 규칙 T1·T2. D-032 A(ADR-0033), 정본 대조는 #74 / research/reports/2026-12-13-space-use-tags/
+- 2026-12-12: #12 계보 비교표(12-07 기준선) 커밋. 결정 1~3(핵의 정렬·패턴·조건 품사)은 계보 v2 번역 시험 #54 #55 결과로 다시 제안, 유형·기능 계보 #56 / research/reports/2026-12-08-formal-lineage/
+- 2026-12-12: #47 공간 연산 = DCEL 국소 편집 5종, 15개 상태 중 14개가 전체 재계산과 같음(1개는 기준점 이탈 알림). D-026 A·D-027 수정안(medial axis + 여유 0.5)·D-028 A(ADR-0031) / research/reports/2026-12-12-dcel-local-edits/
+- 2026-12-12: #46 정의서 v0.4(9개). 판 = base ∪ adds − cuts, 세 장면 gap 8→8·12→11·16→12. D-029 B·D-030(0점 = 받침 면, 등분 내밂 + 보간)·D-031 A(ADR-0032), 후속 #51 #53 / research/reports/2026-12-12-definitions-v04/
+- 2026-12-11: #43 대지 처리: 필지→대지 7단계, 높이 기준 비교(가상 대지 기준별 차 1.44m). D-024 A(ADR-0029). 대지 자동화(OSM)는 웹 프로덕트 때 / research/reports/2026-12-11-site-datum/
+- 2026-12-11: #42 피난 방향 열림 법령 다섯 자리 원문, 규칙 E. D-021 등 3건(ADR-0028). law.go.kr 계단 조항 대조 남음 / research/reports/2026-12-11-door-egress/
+- 2026-12-11: #41 구법 다섯 × 접합. ADR-0018 은 철골에서만 틀림 → 우선순위 예외(D-018 A, ADR-0027). KCS 원문 남음 / research/reports/2026-12-11-construction-joints/
+- 2026-12-11: #40 T2 곡선 벽 실: 그려짐, DCEL 원호 면적 = 정답, 빈칸 G28~G32. D-022·D-023 A(ADR-0025) / research/reports/2026-12-11-curved-wall-room/
+- 2026-12-11: #39 정의서 v0.3(gap 38→8, 38→12). D-020 은 오프셋 + 덧붙이기 − 뚫기(ADR-0026) → v0.4 #46 / research/reports/2026-12-11-definitions-v03/
+- 2026-12-11: #38 DCEL 위상 시험: 다섯 상태 정답과 같음. D-016·D-017 A(ADR-0024), 국소 편집은 #47 / research/reports/2026-12-11-dcel-topology/
+- 2026-12-10: #36 건축적 부분 목록 v0(18부분, 예2/일부9/아니오7). D-015 원자 보완은 12-12 / research/reports/2026-12-10-architectural-parts-v0/
+
+## secretary (2026-12-19 옮김)
+
+- 2026-12-06: 계획 회의. ADR-0005·0006 초안, 회의·리포트 스킬과 템플릿 개선, 스케줄표 스크립트, /elements/ 페이지, W50 카드 12개(#3~#6, #10~#17) / 로드맵 압축·리뷰 부서 결정 대기, claude.ai 예약 시각 추가 / meetings/2026-12-06-planning.md
 
 ## research (2026-12-12 옮김)
 
