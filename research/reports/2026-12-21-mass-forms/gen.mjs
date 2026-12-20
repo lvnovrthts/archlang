@@ -139,7 +139,7 @@ tfig('F10', ['나란히 놓기', '둘러 놓기', '직각 섞어 놓기', '흩�
   const wrap = (s) => ({ width: D + 5, height: 39, shapes: mv(s, 2.5, 0.8) });
   const fa = Array.from({ length: N }, (_, k) => D - set((k + 1) * FT)), fb = t.flatMap(([a, b, x]) => Array(b - a + 1).fill(D - x)), sum = (a) => r1(a.reduce((s, x) => s + x, 0));
   globalThis.env = { a: sum(fa), b: sum(fb), na: new Set(fa.map(r1)).size - 1, nb: new Set(fb.map(r1)).size - 1, lose: Math.round((1 - sum(fb) / sum(fa)) * 100) };
-  figures.push({ id: 'F11', view: 'section', units: 'm', panels: [{ title: '층마다 면에 맞춘다', ...wrap(sh1) }, { title: '두 번만 물러난다', ...wrap(sh2) }], caption: `2026년 11월에 바뀐 정북 방향 높이 제한으로 깎은 단면. 굵은 파란 선이 넘을 수 없는 선이다. 높이 10 m 까지는 경계선에서 1.5 m, 17 m 까지는 5 m, 그 위는 그 높이의 절반을 띄운다. (a) 층마다 선에 맞추면 바닥 길이 합이 ${env.a} m, (b) 두 번만 물러나면 ${env.b} m 다. 층 높이 3.6 m, 깊이 24 m 는 예시다 [C31, C32, C56].` });
+  figures.push({ id: 'F11', view: 'section', units: 'm', panels: [{ title: '층마다 면에 맞춘다', ...wrap(sh1) }, { title: '두 번만 물러난다', ...wrap(sh2) }], caption: `2026년 11월에 바뀐 정북 방향 높이 제한으로 깎은 단면. 굵은 파란 선이 넘을 수 없는 선이다. 높이 10 m 까지는 경계선에서 1.5 m, 17 m 까지는 5 m, 그 위는 그 높이의 절반을 띄운다(법이 정한 가장 작은 거리이고, 실제 거리는 조례가 정한다). (a) 층마다 선에 맞추면 바닥 길이 합이 ${env.a} m, (b) 두 번만 물러나면 ${env.b} m 다. 층 높이 3.6 m, 깊이 24 m 는 예시다 [C31, C32, C56].` });
 }
 // F12 겹침 표
 {
