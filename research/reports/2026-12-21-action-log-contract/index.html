@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>변환 계약 v0.1: 원본을 액션 기록으로 다시 적기, 직접 편집의 액션 꼴과 캐시·스냅숏 규칙</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>변환 계약 v0.1: 원본을 액션 기록으로 다시 적기, 직접 편집의 액션 꼴과 캐시·스냅숏 규칙</h1>
+<p class="meta">2026-12-21 · research · 이슈 #105 · R-2026-12-21-action-log-contract</p>
+<div class="abstract"><b>초록</b>12-19 조립 회의는 저장하는 원본을 액션 기록으로, 요소 목록을 거기서 계산하는 캐시로 정했다(ADR-0040). 그런데 변환 계약 v0(#78)은 요소 칸을 원본으로 적었다. 이 보고서는 그 계약의 원본 칸 하나하나를 &quot;어느 액션이 어떤 인자로 적나&quot; 로 다시 적고, #78 의 시험 장면 다섯을 액션 기록으로 적어 다시 펼쳐 보았다. 다섯 장면 모두 펼친 요소 목록이 정규형으로 원래와 같았고, #78 이 DCEL 밖에서 &quot;실어 날라야&quot; 했던 실 부모·기둥·기준점·입력 mid 는 기록이 처음부터 들고 있었다. 적는 액션이 없는 칸은 셋(실 level, 실 req, 허용 오차·기본 두께)이었다. 사람이 하는 직접 편집 넷을 기록 끝에 붙이는 방식과 앞 기록의 인자를 고치는 방식으로 각각 적어 보니, 문 옮기기와 이름 바꾸기는 같았지만 벽 끌기는 그 사이의 &quot;~마다&quot; 기록이 다시 평가되어 결과가 갈렸고, 지우기는 방 ID 와 보류된 기록까지 달라졌다. 그래서 직접 편집은 끝에 붙이고, 앞 기록 고치기는 사람이 기록을 골라 할 때만 쓰자고 제안한다. 앞 기록을 고칠 때는 그 앞을 스냅숏으로 두고 뒤만 다시 펼치며, 새 ID 는 기록의 결과 칸대로 쪽(위상)으로 맞춰야 방 이름이 산다. 모두 제안이고 계약·스키마·정의서는 바꾸지 않았다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 32</span><span class="badge g-2차자료">2차자료 0</span><span class="badge g-추정">추정 3</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>#78 표 1 의 원본 칸 하나하나는 어느 액션이 적나. 적는 액션이 없는 칸이 있나.</li><li>사람이 벽을 끌거나 문을 옮기는 편집은 기록 끝에 새 액션으로 붙나, 앞 액션의 인자를 고치나. 같은 편집을 두 방식으로 적으면 다시 펼친 결과와 다음 편집이 갈리나.</li><li>앞 기록 하나를 고치면 캐시의 어디까지 버려야 하나. 긴 기록은 언제, 무엇을 남기고 스냅숏으로 줄이나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 원본이 바뀌었다: 요소 칸에서 액션 기록으로</a><a href="#s2">2. 계약 v0.1: 원본 칸마다 적는 액션</a><a href="#s3">3. 다시 펼치기 시험: #78 의 다섯 장면</a><a href="#s4">4. 직접 편집: 끝에 붙이나, 앞 인자를 고치나</a><a href="#s5">5. 앞 기록을 고칠 때: 이름을 무엇으로 맞추나</a><a href="#s6">6. 캐시 무효화와 스냅숏</a><a href="#s7">7. 들여오기로 시작하는 기록</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 원본이 바뀌었다: 요소 칸에서 액션 기록으로</h2>
+<p>ADR-0040 은 원본의 자리를 옮겼다. 저장하는 것은 액션 기록이고, 벽·방·DCEL 은 그 기록을 차례로 펼쳐 계산한 값이며, 저장하더라도 캐시다. 둘이 어긋나면 기록이 이긴다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 같은 결정은 사람이 벽을 끄는 직접 편집도 액션 하나로 남기라고 했고, 계약의 &quot;원본 칸&quot; 을 &quot;액션이 적는 칸&quot; 으로 읽으라고 했다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>.</p>
+<p>#78 의 계약은 이 전환 전에 쓰였다. 표 1 은 23행의 칸을 원본과 파생으로 나눴고, DCEL 이 계산하지 못하는 실 부모·기둥·기준점 좌표·입력 mid 를 <strong>실어 나르는 칸</strong>, 곧 원본에서 그대로 옮겨 실어야 하는 칸으로 표시했다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>. 왕복은 정규형까지 같음을 보장한다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 원본이 기록이 되면 이 칸들은 &quot;어느 액션이 적었나&quot; 로 설명되어야 한다.</p>
+<figure id="F1">
+<svg viewBox="0 0 640 303" role="img" aria-label="원본은 액션 기록 하나다(ADR-0040). 기록을 차례로 펼친 요소 목록은 캐시이고, DCEL·기술자·IFC 행은 그 뒤의 파생이다. 직접 편집도 기록 끝에 붙는 액션이다(추천안). 스냅숏은 기록 k 번까지 펼친 요소 목록을 기록 번호·앞 기록 지문·엔진 판과 함께 둔 캐시로, 앞 기록을 고치면 k 뒤만 다시 펼친다. 이 보고서의 제안 그림이다 [C1, C2, C24, C25]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="183.14,176.77 297.72,176.77 297.72,125.85 183.14,125.85" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="342.28,176.77 456.86,176.77 456.86,125.85 342.28,125.85" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="501.42,176.77 609.63,176.77 609.63,125.85 501.42,125.85" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,81.29 138.58,81.29 138.58,36.73 24,36.73" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,176.77 138.58,176.77 138.58,125.85 24,125.85" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="183.14,272.26 297.72,272.26 297.72,221.33 183.14,221.33" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="81.29" y="143.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">액션 기록</text>
+    <text x="81.29" y="165.63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">원본, 저장</text>
+    <text x="240.43" y="143.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">요소 목록</text>
+    <text x="240.43" y="165.63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">캐시, 버려도 됨</text>
+    <text x="399.57" y="143.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">DCEL·기술자</text>
+    <text x="399.57" y="165.63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">파생</text>
+    <text x="555.53" y="143.35" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">내보내기</text>
+    <text x="555.53" y="165.63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">IFC 행</text>
+    <text x="240.43" y="238.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">스냅숏 k</text>
+    <text x="240.43" y="261.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기록 번호·지문·판</text>
+    <text x="81.29" y="51.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">직접 편집</text>
+    <text x="81.29" y="73.33" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">끌기·옮기기·지우기</text>
+    <g><polyline points="138.58,151.31 183.14,151.31" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="172.14,146.31 183.14,151.31 172.14,156.31" style="fill:var(--fig-accent)" /><text x="160.86" y="138.58" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">펼치기</text></g>
+    <g><polyline points="297.72,151.31 342.28,151.31" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="331.28,146.31 342.28,151.31 331.28,156.31" style="fill:var(--text-secondary)" /><text x="320" y="138.58" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1~9단계</text></g>
+    <g><polyline points="456.86,151.31 501.42,151.31" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="490.42,146.31 501.42,151.31 490.42,156.31" style="fill:var(--text-secondary)" /><text x="479.14" y="138.58" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">11</text></g>
+    <g><polyline points="81.29,81.29 81.29,125.85" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="86.29,114.85 81.29,125.85 76.29,114.85" style="fill:var(--fig-accent)" /><text x="116.3" y="103.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">끝에 붙임</text></g>
+    <g><polyline points="240.43,176.77 240.43,221.33" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="245.43,210.33 240.43,221.33 235.43,210.33" style="fill:var(--text-muted)" /></g>
+    <g><polyline points="183.14,246.8 81.29,246.8 81.29,176.77" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="76.29,187.77 81.29,176.77 86.29,187.77" style="fill:var(--text-secondary)" /><text x="132.22" y="259.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">k 뒤만 다시</text></g>
+    
+  </svg>
+<figcaption><b>F1</b> 원본은 액션 기록 하나다(ADR-0040). 기록을 차례로 펼친 요소 목록은 캐시이고, DCEL·기술자·IFC 행은 그 뒤의 파생이다. 직접 편집도 기록 끝에 붙는 액션이다(추천안). 스냅숏은 기록 k 번까지 펼친 요소 목록을 기록 번호·앞 기록 지문·엔진 판과 함께 둔 캐시로, 앞 기록을 고치면 k 뒤만 다시 펼친다. 이 보고서의 제안 그림이다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C2">C2</a>, <a class="ref" href="#C24">C24</a>, <a class="ref" href="#C25">C25</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>그림 1 이 이 보고서가 쓰는 그림이다. 기록 한 줄은 동사와 <strong>인자</strong>, 곧 사람이 준 값과, <strong>결과 칸</strong>, 곧 그 액션을 처음 걸 때 엔진이 정해 기록에 남긴 값(새 실 ID, 쪼갠 변의 어느 쪽인가)으로 적는다. 다시 펼칠 때 인자는 다시 계산하고 결과 칸은 이름을 맞추는 데만 쓴다. 이것은 이벤트 소싱이 외부 조회의 응답을 처음에 기록해 두었다가 다시 펼칠 때 그대로 쓰는 것과 같은 장치다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. 동사와 칸 이름은 #94 의 액션 객체 스키마가 나오기 전의 시험 표기다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>.</p>
+</section>
+<section id="s2"><h2>2. 계약 v0.1: 원본 칸마다 적는 액션</h2>
+<p>표 1 은 #78 표 1 의 행에 &quot;적는 액션&quot;, &quot;인자·결과&quot;, &quot;다시 펼칠 때 계산 단계&quot; 를 붙이고, #78 뒤에 정해진 칸(실 level, req, 형식 기록)과 표에 없던 칸(허용 오차, IfcOwnerHistory)을 더한 것이다. 파생 칸은 적는 액션이 없는 것이 정상이다. 문제는 원본인데 적는 액션이 없는 칸이다.</p>
+<div class="table-wrap"><table><caption>표 1. 변환 계약 v0.1 제안. &quot;적는 액션&quot; 열이 이 보고서의 추가다. 굵은 글씨는 적는 액션이 없거나 새 동사가 필요한 곳. 계산 단계 번호는 #78 표 2 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a>, <a class="ref" href="#C7">C7</a>, <a class="ref" href="#C8">C8</a></sup></caption><thead><tr><th>칸</th><th>v0 판정</th><th>적는 액션(시험 표기)</th><th>인자·결과</th><th>다시 펼칠 때</th><th>비고</th></tr></thead><tbody><tr><td>꼭짓점 좌표(축 교점·경로 좌표·점 질서)</td><td>원본(질서 참조)</td><td>격자 놓기·경로 놓기 + 벽 그리기의 점</td><td>인자: 축 이름·값, 점 = {ref, d} 또는 {path, s, d} 또는 좌표</td><td>1 질서 풀기 → 2 맞춤</td><td>끌기·옮기기는 d 만 바꾼다(D-076)</td></tr><tr><td>평면화가 만든 꼭짓점(X·T)</td><td>파생</td><td>없음(계산)</td><td>-</td><td>4 평면화</td><td>이름은 D-102(두 요소 ID)</td></tr><tr><td>벽 path·두께·kind, 가상 경계</td><td>원본</td><td>벽 그리기, 경계 긋기</td><td>인자: 벽 ID, 점 목록, 두께(없으면 설정값)</td><td>-</td><td>지우기·끌기가 뒤에서 바꿈</td></tr><tr><td>벽 arc 의 mid</td><td>경로 위: 파생 / 경로 없는: 원본</td><td>벽 그리기(곡선)</td><td>인자: mid, mid_rule</td><td>3 변 기하</td><td>기록이 mid 를 들고 있어 흔들림 0(장면 4)</td></tr><tr><td>개구부 host·from·s·width·채움</td><td>원본</td><td>뚫기, 옮기기(개구부)</td><td>인자</td><td>-(4 에서 조각에 붙임)</td><td>숙주가 없으면 보류(D-111)</td></tr><tr><td>실 ID</td><td>원본(이름표)</td><td>실 놓기(인자) / 쪼갬·합침·덧붙이기·올리기(결과 칸)</td><td>결과: 새 ID + 쪽(왼쪽·오른쪽)</td><td>6 실 라벨</td><td><strong>다시 펼칠 때 새로 매기지 않는다</strong></td></tr><tr><td>기준점</td><td>원본(실어 나름)</td><td>실 놓기(사람이 찍은 좌표) / 쪼갬 결과(규칙이면 좌표 안 적음)</td><td>인자 또는 결과</td><td>6, 이탈 검사(D-028)</td><td>실어 나를 필요 없음: 기록이 들고 있다</td></tr><tr><td>실 이름·use·stair_grade 덮어쓰기</td><td>원본(실어 나름)</td><td><strong>정하기(대상, 칸, 값)</strong> — #81 동사에 없음</td><td>인자</td><td>-</td><td>이름 바꾸기 = 정하기</td></tr><tr><td>실 부모와 역할</td><td>원본(편집 사건이 씀)</td><td>쪼갬·합침·덧붙이기·올리기·지우기의 결과 칸</td><td>결과: 부모 목록</td><td>편집 알림 지점</td><td>장면 1·4 에서 기록이 되살림</td></tr><tr><td>실 경계·짝, 축 윤곽·구멍, 안목·면적, 인접·통행</td><td>파생</td><td>없음(계산)</td><td>-</td><td>5 face → 7 경계·인접</td><td></td></tr><tr><td>기둥 위치·단면·재료군, pass_through</td><td>원본(DCEL 밖)</td><td>기둥 놓기, 정하기</td><td>인자</td><td>-</td><td>장면 2 에서 기록이 들고 있음</td></tr><tr><td>기둥·벽 위끝</td><td>파생</td><td>없음</td><td>-</td><td>8 위끝</td><td></td></tr><tr><td>판 base·adds</td><td>원본</td><td>판 놓기, 덧붙이기(판)</td><td>인자</td><td>9 판 링</td><td></td></tr><tr><td>판 cuts</td><td>파생(원본은 판 숙주 개구부)</td><td>뚫기(숙주 = 판)</td><td>인자</td><td>9</td><td></td></tr><tr><td>관통 구멍(joins), 판 outline·holes·홈</td><td>파생</td><td>없음(기둥 놓기·판 놓기에서 계산)</td><td>-</td><td>8 → 9</td><td>축을 옮기면 따라감(장면 5)</td></tr><tr><td>부분 구성 기록</td><td>색인</td><td>부분 놓기(정의@판 + 인자), 풀기</td><td>결과: 구성원 ID(부분 ID + 역할)</td><td>다시 만듦</td><td>ADR-0037 결정 1 과 같음</td></tr><tr><td>동선 기술자</td><td>파생(술어만 원본)</td><td>문장의 조건구·결과구</td><td>인자</td><td>10 기술자</td><td></td></tr><tr><td>IFC 행, IfcOwnerHistory</td><td>파생(내보내기)</td><td>없음</td><td>요소마다 마지막으로 쓴 기록에서</td><td>11 내보내기</td><td>새 행(이 보고서)</td></tr><tr><td>실 level (D-104)</td><td>원본</td><td><strong>적는 액션 없음</strong> — 지금은 &quot;현재 레벨&quot; 화면 상태</td><td>제안: 실 놓기의 인자</td><td>6 뒤 container 파생</td><td>v0 표 뒤에 생긴 칸</td></tr><tr><td>실 req (D-112)</td><td>원본</td><td><strong>적는 액션 없음</strong> — 물림만 쪼갬·합침 결과</td><td>제안: 요구 잇기(새 동사)</td><td>-</td><td>v0 표 뒤에 생긴 칸</td></tr><tr><td>형식 기록 (D-117)</td><td>원본</td><td>형식 걸기(이름 + 범위 + 문장)</td><td>인자</td><td>-</td><td>v0 표 뒤에 생긴 칸</td></tr><tr><td>맞춤 허용 오차·기본 두께·단위</td><td>(표에 없음)</td><td><strong>적는 액션 없음</strong></td><td>제안: 설정(기록 첫 줄)</td><td>2 맞춤</td><td>장면 1 에서 빼면 tol 이 빈다</td></tr></tbody></table></div>
+<p><strong>실어 나르는 칸</strong>은 사라진다. 실 부모는 쪼갬·합침의 결과 칸이, 기둥은 기둥 놓기의 인자가, 사람이 찍은 기준점은 실 놓기의 인자가, 입력 mid 는 곡선 벽 그리기의 인자가 적는다. 우리 말로 바꾸면 DCEL 이 계산하지 못하는 원본을 DCEL 옆에 따로 싣던 일은, 원본이 기록이 되면서 기록이 늘 들고 있는 일이 되었다. 다만 쪼갬에서 규칙(D-027)으로 놓은 기준점은 좌표를 적지 않고 펼칠 때마다 규칙으로 다시 놓는 편이 낫다. 아래 질문 3 의 시험에서 보듯 적어 둔 좌표는 앞 기록을 고치면 낡는다.</p>
+<figure id="F2">
+<svg viewBox="0 0 640 567" role="img" aria-label="변환 계약 v0.1 의 뼈대(표 1 을 줄여 그림). 왼쪽은 시험 표기의 동사, 오른쪽은 #78 표 1 과 그 뒤 결정(D-104 level, D-112 req)이 만든 원본 칸이다. 실 ID·기준점·부모는 쪼갬·합침 같은 편집의 결과 칸이 적는다. 파란 칸 셋(실 level, 실 req, 맞춤 허용 오차·기본 두께)은 #81 의 동사로는 적을 곳이 없어 새 동사 &quot;정하기&quot;·&quot;설정&quot; 이나 새 인자가 필요하다 [C3, C5, C6, C10]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,125.1 233.48,125.1 233.48,86.84 24,86.84" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,177.46 233.48,177.46 233.48,139.21 24,139.21" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,229.83 233.48,229.83 233.48,191.58 24,191.58" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,282.2 233.48,282.2 233.48,243.95 24,243.95" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,334.57 233.48,334.57 233.48,296.32 24,296.32" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,386.94 233.48,386.94 233.48,348.69 24,348.69" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,439.31 233.48,439.31 233.48,401.06 24,401.06" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="406.52,114.17 606.89,114.17 606.89,79.56 406.52,79.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="406.52,161.98 606.89,161.98 606.89,127.37 406.52,127.37" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="406.52,209.8 606.89,209.8 606.89,175.19 406.52,175.19" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="406.52,257.61 606.89,257.61 606.89,223 406.52,223" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="406.52,305.43 606.89,305.43 606.89,270.82 406.52,270.82" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="406.52,353.24 606.89,353.24 606.89,318.63 406.52,318.63" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="406.52,401.06 606.89,401.06 606.89,366.45 406.52,366.45" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="24,491.68 233.48,491.68 233.48,453.43 24,453.43" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,544.05 233.48,544.05 233.48,505.8 24,505.8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="406.52,448.87 606.89,448.87 606.89,414.26 406.52,414.26" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="406.52,496.69 606.89,496.69 606.89,462.08 406.52,462.08" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="406.52,544.5 606.89,544.5 606.89,509.9 406.52,509.9" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="233.48,472.55 406.52,335.94" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="233.48,472.55 406.52,383.75" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="233.48,524.92 406.52,527.2" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="233.48,105.97 406.52,96.86" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,105.97 406.52,144.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,158.34 406.52,144.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,420.18 406.52,96.86" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,420.18 406.52,144.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,210.71 406.52,192.49" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,263.08 406.52,240.31" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,367.82 406.52,240.31" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,367.82 406.52,288.12" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="233.48,315.45 406.52,383.75" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="128.74" y="111.43" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">격자·경로 놓기</text>
+    <text x="128.74" y="163.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">벽 그리기·경계 긋기</text>
+    <text x="128.74" y="216.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">뚫기</text>
+    <text x="128.74" y="268.54" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실 놓기</text>
+    <text x="128.74" y="320.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기둥·판 놓기</text>
+    <text x="128.74" y="373.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">쪼갬·합침의 결과</text>
+    <text x="128.74" y="425.65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">끌기·옮기기</text>
+    <text x="128.74" y="478.02" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">정하기(새)</text>
+    <text x="128.74" y="530.39" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">설정(새)</text>
+    <text x="506.71" y="102.33" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">꼭짓점 좌표</text>
+    <text x="506.71" y="150.14" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">벽 path·두께·mid</text>
+    <text x="506.71" y="197.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">개구부</text>
+    <text x="506.71" y="245.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실 ID·기준점</text>
+    <text x="506.71" y="293.59" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실 부모</text>
+    <text x="506.71" y="341.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실 이름·use</text>
+    <text x="506.71" y="389.22" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기둥·판 base</text>
+    <text x="506.71" y="437.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실 level</text>
+    <text x="506.71" y="484.85" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실 req</text>
+    <text x="506.71" y="532.66" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">tol·기본 두께</text>
+    <text x="506.71" y="53.6" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">파란 칸: 지금 동사로는 적을 곳이 없음</text>
+    
+  </svg>
+<figcaption><b>F2</b> 변환 계약 v0.1 의 뼈대(표 1 을 줄여 그림). 왼쪽은 시험 표기의 동사, 오른쪽은 #78 표 1 과 그 뒤 결정(D-104 level, D-112 req)이 만든 원본 칸이다. 실 ID·기준점·부모는 쪼갬·합침 같은 편집의 결과 칸이 적는다. 파란 칸 셋(실 level, 실 req, 맞춤 허용 오차·기본 두께)은 #81 의 동사로는 적을 곳이 없어 새 동사 &quot;정하기&quot;·&quot;설정&quot; 이나 새 인자가 필요하다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a>, <a class="ref" href="#C10">C10</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>적는 액션이 없는 칸은 셋이다(그림 2). 첫째, 맞춤 허용 오차·기본 두께·단위는 어떤 액션도 적지 않는다. 장면 1 의 기록에서 첫 줄 설정을 빼고 펼치면 요소 목록의 tol 이 비고 벽 두께는 엔진 기본값에 기댄다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>. 둘째, 실 level 은 원본·필수 칸인데 <sup class="refs"><a class="ref" href="#C6">C6</a></sup> 시험 표기의 실 놓기에는 이 인자가 없어 &quot;지금 보고 있는 레벨&quot; 이라는 화면 상태에 기댄다. 셋째, 실 req 는 쪼갬·합침이 물려주는 규칙은 있지만 처음 잇는 동사가 없다. 여기에 더해 실 이름·use·stair_grade 덮어쓰기·pass_through 같은 값 칸은 #81 의 동사 여덟 가운데 맞는 것이 없다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. 그래서 새 동사 둘, 곧 기록 첫 줄의 <strong>설정</strong>과 값 칸 하나를 바꾸는 <strong>정하기</strong>를 제안하고, level 은 실 놓기의 인자로 둔다. 형식 기록은 이미 문장을 담는 칸이라 형식 걸기 액션으로 적힌다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>.</p>
+</section>
+<section id="s3"><h2>3. 다시 펼치기 시험: #78 의 다섯 장면</h2>
+<p>#78 의 장면 다섯을 액션 기록으로 적고 replay.mjs 로 펼쳐, #78 의 정규형 함수로 원래 요소 목록과 비교했다(표 2). 장면 3 은 벽 기록의 순서만 바꾼 두 기록을 서로 비교했다. 같은 기록을 두 번 펼치면 요소 목록은 글자까지 같았다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 2. 다시 펼치기 시험. &quot;다른 칸&quot; 은 정규형 비교에서 원래와 달랐던 칸이다(replay.mjs, results.json scenes) <sup class="refs"><a class="ref" href="#C20">C20</a>, <a class="ref" href="#C22">C22</a>, <a class="ref" href="#C23">C23</a></sup></caption><thead><tr><th>장면</th><th>기록 수</th><th>정규형</th><th>다른 칸</th><th>비고</th></tr></thead><tbody><tr><td>1 #38 세 자리 (다)</td><td>13</td><td>같음</td><td>없음</td><td>실 부모 S0 를 경계 긋기의 결과 칸이 적는다. 설정 기록을 빼면 tol 이 비고 기본 두께는 엔진 기본값에 기댄다</td></tr><tr><td>2 #32·#38 엇갈린 칸막이</td><td>20</td><td>같음</td><td>없음</td><td>기둥 넷은 기둥 놓기가 적는다. W5 가운데 꼭짓점·O3 반대 끝은 정규형이 흡수</td></tr><tr><td>3 교차 칸막이(순서만 다른 두 기록)</td><td>15</td><td>같음</td><td>없음</td><td>#38 교점 이름 갈림, D-102 이름 같음</td></tr><tr><td>4 #40 곡선 벽 실</td><td>13</td><td>부모만 다름</td><td>실 부모</td><td>기록은 S1a·S1b 의 부모 S1 을 적는데 #40 요소 목록에는 없다. 입력 mid 곡선 벽은 끝 옮기기 뒤 r 24.604 m(#78 원래 24.604, 다시 읽기 25.311)</td></tr><tr><td>5 #53 판(d 0 / d 1.0)</td><td>7 / 7</td><td>같음</td><td>없음</td><td>cuts 0, joins 4(홈 4 / 구멍 4), 축 옮긴 뒤 어긋남 0</td></tr></tbody></table></div>
+<p>다섯 장면 모두 꼭짓점·벽·개구부·실 ID·이름·기준점·기둥이 같았다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. #78 에서 DCEL 저장본으로 다시 읽을 때 빠졌던 칸이 여기서는 빠지지 않는다. 장면 1 의 부모 S0 는 경계 긋기 VB1 의 결과 칸이 적고, 장면 2 의 기둥 넷은 기둥 놓기가 적는다(그림 3). 정규형이 필요한 까닭도 줄어든다. 장면 2 의 W5 를 가운데 꼭짓점까지 적은 것과 창을 반대 끝에서 잰 것은 기록의 인자 그대로 펼쳐지므로 글자까지 같았다.</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 201" role="img" aria-label="#38 세 자리: 기록 13개" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,188.85 135.39,188.85 135.39,116.88 135.39,65.47 12,65.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="135.39,188.85 217.65,188.85 217.65,65.47 135.39,65.47 135.39,116.88" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="32.56,188.85 51.07,188.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,186.8 32.56,186.8 32.56,190.91 12,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="51.07,186.8 217.65,186.8 217.65,190.91 51.07,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,188.85 215.59,65.47 219.7,65.47 219.7,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="217.65,67.52 12,67.52 12,63.41 217.65,63.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.06,65.47 14.06,188.85 9.94,188.85 9.94,65.47" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="133.33,188.85 133.33,116.88 137.44,116.88 137.44,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="42.85,100.43 83.98,100.43 83.98,104.54 42.85,104.54" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,201.19 12,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="135.39,201.19 135.39,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="217.65,201.19 217.65,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,188.85 229.98,188.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,65.47 229.98,65.47" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="135.39,116.88 135.39,65.47" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="12" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="135.39" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="217.65" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-8.56" y="191.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-8.56" y="68.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <g><circle cx="73.69" cy="147.73" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="73.69" y="138.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S1 ←S0</text>
+    <text x="73.69" y="156.98" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <g><circle cx="176.52" cy="147.73" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="176.52" y="138.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S2 ←S0</text>
+    <text x="176.52" y="156.98" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">주방</text>
+    
+  </svg><div class="panel-title">(a) #38 세 자리: 기록 13개</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 201" role="img" aria-label="#32·#38 엇갈린 칸막이: 20개" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,188.85 135.39,188.85 135.39,158.01 12,158.01" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="135.39,188.85 217.65,188.85 217.65,116.88 135.39,116.88 135.39,158.01" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="217.65,116.88 217.65,86.03 135.39,86.03 135.39,116.88" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="135.39,86.03 12,86.03 12,158.01 135.39,158.01 135.39,116.88" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="32.56,188.85 51.07,188.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="217.65,149.78 217.65,125.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="135.39,147.73 135.39,129.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,186.8 32.56,186.8 32.56,190.91 12,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="51.07,186.8 217.65,186.8 217.65,190.91 51.07,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,188.85 215.59,149.78 219.7,149.78 219.7,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,125.1 215.59,86.03 219.7,86.03 219.7,125.1" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="217.65,88.09 12,88.09 12,83.98 217.65,83.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.06,86.03 14.06,188.85 9.94,188.85 9.94,86.03" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="133.33,188.85 133.33,158.01 137.44,158.01 137.44,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="133.33,158.01 133.33,147.73 137.44,147.73 137.44,158.01" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="133.33,129.22 133.33,116.88 137.44,116.88 137.44,129.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="133.33,116.88 133.33,86.03 137.44,86.03 137.44,116.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="135.39,114.82 217.65,114.82 217.65,118.94 135.39,118.94" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="135.39,160.06 12,160.06 12,155.95 135.39,155.95" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="5.83,195.02 18.17,195.02 18.17,182.69 5.83,182.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="211.48,195.02 223.81,195.02 223.81,182.69 211.48,182.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="211.48,92.2 223.81,92.2 223.81,79.86 211.48,79.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="5.83,92.2 18.17,92.2 18.17,79.86 5.83,79.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,201.19 12,73.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="135.39,201.19 135.39,73.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="217.65,201.19 217.65,73.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,188.85 229.98,188.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,86.03 229.98,86.03" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="65.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="135.39" y="65.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="217.65" y="65.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-8.56" y="191.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-8.56" y="89.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <g><circle cx="73.69" cy="173.43" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="73.69" y="164.18" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1a</text>
+    <g><circle cx="73.69" cy="122.02" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="73.69" y="112.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1b</text>
+    <g><circle cx="176.52" cy="152.87" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="143.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2a</text>
+    <g><circle cx="176.52" cy="101.46" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="92.2" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2b</text>
+    
+  </svg><div class="panel-title">(b) #32·#38 엇갈린 칸막이: 20개</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 201" role="img" aria-label="교차(순서 바꾼 기록): 15개" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,188.85 135.39,188.85 135.39,147.73 12,147.73" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="135.39,188.85 217.65,188.85 217.65,147.73 135.39,147.73" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="217.65,147.73 217.65,106.6 135.39,106.6 135.39,147.73" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="217.65,106.6 217.65,65.47 135.39,65.47 135.39,106.6" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="135.39,65.47 12,65.47 12,106.6 135.39,106.6" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,106.6 12,147.73 135.39,147.73 135.39,106.6" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,186.8 217.65,186.8 217.65,190.91 12,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,188.85 215.59,65.47 219.7,65.47 219.7,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="217.65,67.52 12,67.52 12,63.41 217.65,63.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.06,65.47 14.06,188.85 9.94,188.85 9.94,65.47" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,104.54 217.65,104.54 217.65,108.65 12,108.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,145.67 217.65,145.67 217.65,149.78 12,149.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="133.33,188.85 133.33,65.47 137.44,65.47 137.44,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="73.69" cy="168.29" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="73.69" y="159.04" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <g><circle cx="176.52" cy="168.29" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="159.04" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <g><circle cx="73.69" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="73.69" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S3</text>
+    <g><circle cx="176.52" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S4</text>
+    <g><circle cx="73.69" cy="86.03" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="73.69" y="76.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S5</text>
+    <g><circle cx="176.52" cy="86.03" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="76.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S6</text>
+    <g><circle cx="135.39" cy="147.73" r="4" style="fill:var(--fig-accent)" /><text x="143.39" y="139.73" class="fig-text-s" style="fill:var(--fig-accent)">W5×WA</text></g>
+    <g><circle cx="135.39" cy="106.6" r="4" style="fill:var(--fig-accent)" /><text x="143.39" y="98.6" class="fig-text-s" style="fill:var(--fig-accent)">W5×WB</text></g>
+    <g class="fig-scale"><line x1="12" y1="193" x2="53.13" y2="193" /><text x="59.13" y="193" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 교차(순서 바꾼 기록): 15개</div></div></div>
+<figcaption><b>F3</b> #78 의 장면 1~3 을 액션 기록으로 적고 다시 펼친 요소 목록. (a) 경계 긋기 VB1 의 결과 칸이 S0 → S1·S2 쪼갬을 적으므로, #78 에서 DCEL 저장본이 잃었던 실 부모(←S0)가 기록에서 돌아온다. (b) 기둥 넷은 기둥 놓기 기록이 들고 있다. (c) 벽 기록의 순서만 바꾼 두 기록은 정규형으로 같지만 #38 build 의 교점 이름(X1·X2)은 갈렸다. 그림의 이름은 D-102 규칙(두 요소 ID 를 이름 순으로)으로 다시 붙인 것이고, 두 기록에서 같다 <sup class="refs"><a class="ref" href="#C20">C20</a>, <a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>장면 3 은 기록 순서가 다른 두 기록이다. 원본이 기록이 되면 순서에는 뜻이 생긴다. 그래도 두 기록이 같은 평면을 낸다면 이름도 같아야 한다. 두 기록은 정규형으로 같았지만 #38 build 가 붙인 교점 이름은 갈렸고, D-102 규칙(두 요소 ID 를 이름 순으로)으로 다시 붙이면 같았다 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup>. 순서에 기대는 이름은 결과 칸에 적지 말고 규칙으로 만들어야 한다는 뜻이다.</p>
+<p>장면 4 에서는 다른 칸이 하나 나왔고, 원인은 기록 쪽이 아니었다. 칸막이 Wp 의 쪼갬 결과가 S1a·S1b 의 부모 S1 을 적는데, #40 calc.mjs 가 만든 요소 목록에는 부모가 없었다. plan.json 에는 부모가 있었으니 요소 목록을 만드는 단계가 빠뜨린 것이다. 입력 mid 시험도 했다. 경로 없는 곡선 벽을 mid 와 함께 그리고 한 끝을 옮기는 기록을 펼치면 반지름이 원래 값과 같았다. #78 에서 DCEL 이 다시 읽은 mid 로는 0.707 m 가 갈렸다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>.</p>
+<figure id="F4" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 120" role="img" aria-label="#40 곡선 벽 실: 기록 13개" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="34.23,85.79 29.61,80.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="118.78,48.74 117.9,41.64" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="21.16,70.17 29.61,63.56 38.38,57.42 47.46,51.76 56.86,46.74 66.59,42.2 76.55,38.22 86.67,34.87 97.03,32.08 107.55,29.93 118.14,28.42 128.82,27.46 139.5,27.14 150.18,27.46 160.86,28.42 171.45,29.93 181.97,32.08 192.33,34.87 202.45,38.22 212.41,42.2 222.14,46.74 231.54,51.76 240.62,57.42 249.39,63.56 257.84,70.17 256.8,71.45 248.43,64.83 239.75,58.78 230.74,53.2 221.42,48.18 211.78,43.64 201.9,39.73 191.85,36.38 181.58,33.68 171.22,31.52 160.7,29.93 150.1,29.05 139.5,28.73 128.9,29.05 118.3,29.93 107.78,31.52 97.43,33.68 87.15,36.38 77.1,39.73 67.22,43.64 57.58,48.18 48.26,53.2 39.25,58.78 30.57,64.83 22.2,71.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="41.64,94.64 48.58,89.14 55.83,84.04 63.4,79.42 71.21,75.19 79.18,71.45 87.46,68.18 95.83,65.39 104.44,63.08 113.04,61.33 121.81,60.05 130.65,59.25 139.5,59.02 148.35,59.25 157.19,60.05 165.96,61.33 174.56,63.08 183.17,65.39 191.54,68.18 199.82,71.45 207.79,75.19 215.6,79.42 223.17,84.04 230.42,89.14 237.36,94.64 236.32,95.83 229.47,90.41 222.3,85.39 214.8,80.77 207.08,76.63 199.19,72.96 190.98,69.69 182.69,66.9 174.24,64.67 165.64,62.92 156.95,61.65 148.27,60.85 139.5,60.61 130.73,60.85 122.05,61.65 113.36,62.92 104.76,64.67 96.31,66.9 88.02,69.69 79.81,72.96 71.92,76.63 64.2,80.77 56.7,85.39 49.53,90.41 42.68,95.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="41.56,95.75 33.6,86.27 34.87,85.23 42.76,94.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="29.05,80.77 21.08,71.37 22.28,70.33 30.25,79.73" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="236.24,94.72 256.72,70.33 257.92,71.37 237.44,95.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="119.58,61.09 117.98,48.9 119.58,48.66 121.17,60.93" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="117.11,41.72 115.51,29.53 117.11,29.29 118.7,41.56" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="72.4" cy="57.9" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="72.4" y="54.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1a ←S1</text>
+    <text x="72.4" y="61.49" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">서쪽 실</text>
+    <g><circle cx="186.68" cy="50.65" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="186.68" y="47.06" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1b ←S1</text>
+    <text x="186.68" y="54.23" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">동쪽 실</text>
+    
+  </svg><div class="panel-title">(a) #40 곡선 벽 실: 기록 13개</div></div><div class="panel" style="flex:0 1 108px"><svg viewBox="0 0 108 108" role="img" aria-label="#53 판, d 1.0: joins 넷(파생)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.77,89.7 84.91,89.7 84.91,23.55 18.77,23.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="26.74,81.73 29.13,81.73 29.13,79.34 26.74,79.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="74.55,81.73 76.95,81.73 76.95,79.34 74.55,79.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="74.55,33.91 76.95,33.91 76.95,31.52 74.55,31.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.74,33.91 29.13,33.91 29.13,31.52 26.74,31.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="27.94,94.88 27.94,18.37" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="75.75,94.88 75.75,18.37" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="13.59,80.53 94.08,80.53" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="13.59,32.72 94.08,32.72" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="27.94" y="15.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="75.75" y="15.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    
+  </svg><div class="panel-title">(b) #53 판, d 1.0: joins 넷(파생)</div></div><div class="panel" style="flex:0 1 108px"><svg viewBox="0 0 108 108" role="img" aria-label="축 2 +0.5: 구멍이 기둥을 따라감" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.77,89.7 88.9,89.7 88.9,23.55 18.77,23.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="26.74,81.73 29.13,81.73 29.13,79.34 26.74,79.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="78.54,81.73 80.93,81.73 80.93,79.34 78.54,79.34" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="78.54,33.91 80.93,33.91 80.93,31.52 78.54,31.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.74,33.91 29.13,33.91 29.13,31.52 26.74,31.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="27.94,94.88 27.94,18.37" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="13.59,80.53 94.08,80.53" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="13.59,32.72 94.08,32.72" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="79.73,94.88 79.73,18.37" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="27.94" y="15.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="79.73" y="15.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <g class="fig-scale"><line x1="12" y1="100" x2="27.94" y2="100" /><text x="33.94" y="100" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 축 2 +0.5: 구멍이 기둥을 따라감</div></div></div>
+<figcaption><b>F4</b> #78 의 장면 4·5 를 다시 펼친 결과. (a) 곡선 벽 실: 경로 놓기와 경로 좌표 {P1, s, d} 로 적은 기록을 펼치면 원호 벽 둘과 칸막이 Wp 가 #40 요소 목록과 정규형으로 같다. 칸막이의 쪼갬 결과가 S1a·S1b 의 부모 S1 을 적는데, #40 calc.mjs 의 요소 목록은 이 부모를 싣지 않았다. (b) 판: 기둥 놓기 넷과 판 놓기 하나만 기록하고 관통 구멍(joins)은 펼칠 때 계산한다. cuts 는 0 이다. (c) 축 2 를 0.5 m 옮기는 기록을 붙이면 기둥과 구멍이 함께 움직여 어긋남이 0 이다(#78 읽기 B 의 cuts 로 굳은 판은 0.18 ㎡ 어긋났다) <sup class="refs"><a class="ref" href="#C20">C20</a>, <a class="ref" href="#C23">C23</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>장면 5 의 판은 기둥 놓기 넷과 판 놓기 하나로 적힌다. 관통 구멍은 펼칠 때 계산되는 파생이라 기록에 없다. 그래서 축을 옮기는 기록을 붙이면 기둥과 구멍이 함께 움직인다(그림 4 c). #78 에서 기하만 다시 읽었을 때 구멍이 뚫기(cuts)로 굳어 기둥과 0.18 ㎡ 어긋났던 것과 대조된다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>.</p>
+</section>
+<section id="s4"><h2>4. 직접 편집: 끝에 붙이나, 앞 인자를 고치나</h2>
+<p>같은 편집을 두 꼴로 적을 수 있다. <strong>끝에 붙이기</strong>는 &quot;W5 를 3.6 m 끈다&quot; 를 기록 끝에 새 줄로 더한다. <strong>앞 인자 고치기</strong>는 W5 를 처음 그린 9번 줄의 자리를 고치고 뒤를 다시 펼친다. 시험 장면은 10 × 6 m 한 실을 축 2 위의 칸막이로 쪼개고 문을 내고 이름을 붙인 뒤, 13번에 &quot;면적이 30 ㎡ 이상인 실마다 라벨 &#39;큰 실&#39; 을 붙인다&quot; 를 건 13줄 기록이다(그림 5 a). 편집 넷을 두 꼴로 적고, 직후와 다음 편집(축 2 를 1.2 m 옮기기) 뒤를 비교했다(표 3).</p>
+<div class="table-wrap"><table><caption>표 3. 직접 편집 넷 × 두 방식. &quot;축 뒤 W5&quot; 는 다음 편집 뒤 칸막이의 x 좌표(끝에 붙이기 / 앞 고치기). 기록 번호는 편집 장면 기록(replay.mjs QLOG) <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C12">C12</a>, <a class="ref" href="#C13">C13</a>, <a class="ref" href="#C14">C14</a></sup></caption><thead><tr><th>편집</th><th>끝에 붙이기</th><th>앞 인자 고치기</th><th>직후</th><th>축 옮긴 뒤</th><th>축 뒤 W5</th><th>갈린 곳</th></tr></thead><tbody><tr><td>벽 끌기 (W5 를 3.6 m 서쪽으로)</td><td>14 끌기(W5, Δx −3.6)</td><td>9 벽 그리기(W5, 점 {축 2, d −3.6})</td><td>다름</td><td>다름</td><td>3.6 m / 3.6 m</td><td>13번 &quot;~마다&quot; 기록의 [큰 실] 이 거실(끝에 붙이기) / 침실(앞 고치기)</td></tr><tr><td>문 옮기기 (D1 을 1.5 m)</td><td>14 옮기기(O1, Δs +1.5)</td><td>10 뚫기(O1, s 2.0 → 3.5)</td><td>같음</td><td>같음</td><td>7.2 m / 7.2 m</td><td>없음(기록 길이만 14 / 13)</td></tr><tr><td>실 이름 바꾸기 (S2 침실 → 서재)</td><td>14 정하기(S2, 이름, 서재)</td><td>12 정하기(S2, 이름, 침실 → 서재)</td><td>같음</td><td>같음</td><td>7.2 m / 7.2 m</td><td>없음(기록 길이만 14 / 13)</td></tr><tr><td>지우기 (칸막이 W5)</td><td>14 지우기(W5) → 결과 S1+S2 → S3</td><td>9 벽 그리기(W5) 빼기</td><td>다름</td><td>다름</td><td>없음 / 없음</td><td>끝에 붙이기: S3(부모 S1·S2), D1 지움 알림 / 앞 고치기: S0 + [큰 실], 보류 3</td></tr></tbody></table></div>
+<p>문 옮기기와 이름 바꾸기는 두 꼴의 결과가 같았다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 문은 숙주 벽에 붙어 있고 이름은 ID 에 붙어 있어, 그 사이의 기록이 이 값을 읽지 않기 때문이다. 다른 것은 기록의 길이와, 끝에 붙인 쪽만 &quot;언제 무엇을 바꿨나&quot; 가 남는다는 점이다.</p>
+<figure id="F5" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 263px"><svg viewBox="0 0 263 190" role="img" aria-label="처음 (13개 기록)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,177.76 127.65,177.76 127.65,62.11 12,62.11" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="127.65,177.76 204.74,177.76 204.74,62.11 127.65,62.11" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="31.27,177.76 48.62,177.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="127.65,139.21 127.65,121.86" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,175.83 31.27,175.83 31.27,179.69 12,179.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="48.62,175.83 204.74,175.83 204.74,179.69 48.62,179.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="202.81,177.76 202.81,62.11 206.67,62.11 206.67,177.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="204.74,64.04 12,64.04 12,60.19 204.74,60.19" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.93,62.11 13.93,177.76 10.07,177.76 10.07,62.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="125.72,177.76 125.72,139.21 129.57,139.21 129.57,177.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="125.72,121.86 125.72,62.11 129.57,62.11 129.57,121.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,189.32 12,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="127.65,189.32 127.65,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="204.74,189.32 204.74,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="0.44,177.76 216.31,177.76" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="0.44,62.11 216.31,62.11" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="127.65" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="204.74" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-7.27" y="180.65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-7.27" y="65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="133.43" y="151.74" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="69.82" cy="119.94" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="69.82" y="111.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <text x="69.82" y="128.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="69.82" y="142.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g><circle cx="166.19" cy="119.94" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="166.19" y="111.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="166.19" y="128.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    
+  </svg><div class="panel-title">(a) 처음 (13개 기록)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 263px"><svg viewBox="0 0 263 190" role="img" aria-label="끝에 붙이기 (14번 끌기)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="58.26,177.76 204.74,177.76 204.74,62.11 58.26,62.11" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,177.76 58.26,177.76 58.26,62.11 12,62.11" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="31.27,177.76 48.62,177.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="58.26,139.21 58.26,121.86" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,175.83 31.27,175.83 31.27,179.69 12,179.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="48.62,175.83 204.74,175.83 204.74,179.69 48.62,179.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="202.81,177.76 202.81,62.11 206.67,62.11 206.67,177.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="204.74,64.04 12,64.04 12,60.19 204.74,60.19" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.93,62.11 13.93,177.76 10.07,177.76 10.07,62.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="56.33,177.76 56.33,139.21 60.19,139.21 60.19,177.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="56.33,121.86 56.33,62.11 60.19,62.11 60.19,121.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,189.32 12,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="127.65,189.32 127.65,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="204.74,189.32 204.74,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="0.44,177.76 216.31,177.76" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="0.44,62.11 216.31,62.11" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="127.65" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="204.74" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-7.27" y="180.65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-7.27" y="65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="64.04" y="151.74" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="35.13" cy="119.94" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="35.13" y="111.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S1</text>
+    <text x="35.13" y="128.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="35.13" y="142.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g><circle cx="166.19" cy="119.94" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="166.19" y="111.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="166.19" y="128.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    
+  </svg><div class="panel-title">(b) 끝에 붙이기 (14번 끌기)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 263px"><svg viewBox="0 0 263 190" role="img" aria-label="앞 인자 고치기 (9번)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,177.76 58.26,177.76 58.26,62.11 12,62.11" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="58.26,177.76 204.74,177.76 204.74,62.11 58.26,62.11" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="31.27,177.76 48.62,177.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="58.26,139.21 58.26,121.86" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,175.83 31.27,175.83 31.27,179.69 12,179.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="48.62,175.83 204.74,175.83 204.74,179.69 48.62,179.69" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="202.81,177.76 202.81,62.11 206.67,62.11 206.67,177.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="204.74,64.04 12,64.04 12,60.19 204.74,60.19" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.93,62.11 13.93,177.76 10.07,177.76 10.07,62.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="56.33,177.76 56.33,139.21 60.19,139.21 60.19,177.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="56.33,121.86 56.33,62.11 60.19,62.11 60.19,121.86" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,189.32 12,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="127.65,189.32 127.65,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="204.74,189.32 204.74,50.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="0.44,177.76 216.31,177.76" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="0.44,62.11 216.31,62.11" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="127.65" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="204.74" y="42.84" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-7.27" y="180.65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-7.27" y="65" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="64.04" y="151.74" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="35.13" cy="119.94" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="35.13" y="111.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <text x="35.13" y="128.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <g><circle cx="166.19" cy="119.94" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="166.19" y="111.26" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S2</text>
+    <text x="166.19" y="128.61" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="166.19" y="142.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g class="fig-scale"><line x1="12" y1="182" x2="50.55" y2="182" /><text x="56.55" y="182" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 앞 인자 고치기 (9번)</div></div></div>
+<figcaption><b>F5</b> 벽 끌기를 두 방식으로 적은 직후. (a) 10 × 6 m 한 실 S0 을 축 2 위의 칸막이 W5 가 쪼개고(9번), 문 D1 을 내고, 이름을 붙인 뒤, 13번 &quot;면적이 30 ㎡ 이상인 실마다 라벨 &#39;큰 실&#39; 을 붙인다&quot; 를 걸었다. (b) 끝에 붙이기: 14번 끌기(W5, Δx −3.6). W5 는 2.4 m 로 가고 거실 기준점은 다시 놓인다(D-028 알림). 13번은 그때 그 자리에서 이미 걸렸으므로 [큰 실] 은 14.4 ㎡ 가 된 거실에 남는다. (c) 앞 인자 고치기: 9번 W5 의 자리를 {축 2, d −3.6} 으로 고쳐 다시 펼친다. 벽·문·이름은 (b) 와 같지만 13번이 새 자리에서 다시 평가되어 [큰 실] 이 침실(45.6 ㎡)로 옮는다. replay.mjs 계산 <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C13">C13</a>, <a class="ref" href="#C14">C14</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>벽 끌기는 그 사이의 기록 때문에 갈렸다(그림 5). 끝에 붙이면 13번 &quot;~마다&quot; 기록은 끌기 전의 상태에서 이미 걸렸으므로 [큰 실] 이 거실에 남는다. 앞 인자를 고치면 13번은 새 자리의 상태에서 다시 평가되어 [큰 실] 이 침실로 옮는다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 둘 다 규칙대로다. 조건구는 기록 속 그 자리에서 평가되기 때문이다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 우리 말로 바꾸면 앞 인자 고치기는 &quot;처음부터 이렇게 그렸다면&quot; 을 묻고, 끝에 붙이기는 &quot;그렇게 그린 뒤에 이렇게 고쳤다&quot; 를 적는다. 사람이 벽을 끌 때 뜻하는 것은 뒤쪽이다. 사용자가 하지 않은 라벨 이동이 일어나지 않는다.</p>
+<figure id="F6" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 201" role="img" aria-label="끝에 붙이기 → 3.6 m" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,188.85 86.03,188.85 86.03,65.47 12,65.47" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="86.03,188.85 217.65,188.85 217.65,65.47 86.03,65.47" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="32.56,188.85 51.07,188.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="86.03,147.73 86.03,129.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,186.8 32.56,186.8 32.56,190.91 12,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="51.07,186.8 217.65,186.8 217.65,190.91 51.07,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,188.85 215.59,65.47 219.7,65.47 219.7,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="217.65,67.52 12,67.52 12,63.41 217.65,63.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.06,65.47 14.06,188.85 9.94,188.85 9.94,65.47" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="83.98,188.85 83.98,147.73 88.09,147.73 88.09,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="83.98,129.22 83.98,65.47 88.09,65.47 88.09,129.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,201.19 12,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="217.65,201.19 217.65,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,188.85 229.98,188.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,65.47 229.98,65.47" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="160.06,201.19 160.06,53.13" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="12" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="160.06" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">2</text>
+    <text x="217.65" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-8.56" y="191.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-8.56" y="68.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="92.2" y="161.09" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="36.68" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="36.68" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <text x="36.68" y="136.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="36.68" y="150.81" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g><circle cx="176.52" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="176.52" y="136.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    
+  </svg><div class="panel-title">(a) 끝에 붙이기 → 3.6 m</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 201" role="img" aria-label="앞 고치기(축 참조 유지) → 3.6 m" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,188.85 86.03,188.85 86.03,65.47 12,65.47" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="86.03,188.85 217.65,188.85 217.65,65.47 86.03,65.47" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="32.56,188.85 51.07,188.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="86.03,147.73 86.03,129.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,186.8 32.56,186.8 32.56,190.91 12,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="51.07,186.8 217.65,186.8 217.65,190.91 51.07,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,188.85 215.59,65.47 219.7,65.47 219.7,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="217.65,67.52 12,67.52 12,63.41 217.65,63.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.06,65.47 14.06,188.85 9.94,188.85 9.94,65.47" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="83.98,188.85 83.98,147.73 88.09,147.73 88.09,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="83.98,129.22 83.98,65.47 88.09,65.47 88.09,129.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,201.19 12,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="217.65,201.19 217.65,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,188.85 229.98,188.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,65.47 229.98,65.47" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="160.06,201.19 160.06,53.13" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="12" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="160.06" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">2</text>
+    <text x="217.65" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-8.56" y="191.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-8.56" y="68.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="92.2" y="161.09" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="36.68" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="36.68" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <text x="36.68" y="136.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <g><circle cx="176.52" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="176.52" y="136.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="176.52" y="150.81" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    
+  </svg><div class="panel-title">(b) 앞 고치기(축 참조 유지) → 3.6 m</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 201" role="img" aria-label="앞 고치기(좌표로 굳힘) → 2.4 m" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="61.35,188.85 217.65,188.85 217.65,65.47 61.35,65.47" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,188.85 61.35,188.85 61.35,65.47 12,65.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="32.56,188.85 51.07,188.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="61.35,147.73 61.35,129.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,186.8 32.56,186.8 32.56,190.91 12,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="51.07,186.8 217.65,186.8 217.65,190.91 51.07,190.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="215.59,188.85 215.59,65.47 219.7,65.47 219.7,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="217.65,67.52 12,67.52 12,63.41 217.65,63.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.06,65.47 14.06,188.85 9.94,188.85 9.94,65.47" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="59.3,188.85 59.3,147.73 63.41,147.73 63.41,188.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="59.3,129.22 59.3,65.47 63.41,65.47 63.41,129.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,201.19 12,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="217.65,201.19 217.65,53.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,188.85 229.98,188.85" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-0.34,65.47 229.98,65.47" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="160.06,201.19 160.06,53.13" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="12" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="160.06" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">2</text>
+    <text x="217.65" y="44.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-8.56" y="191.94" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-8.56" y="68.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="67.52" y="161.09" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="36.68" cy="127.16" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="36.68" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S1</text>
+    <text x="36.68" y="136.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <g><circle cx="176.52" cy="127.16" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="176.52" y="117.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="176.52" y="136.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="176.52" y="150.81" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g class="fig-scale"><line x1="12" y1="193" x2="53.13" y2="193" /><text x="59.13" y="193" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 앞 고치기(좌표로 굳힘) → 2.4 m</div></div></div>
+<figcaption><b>F6</b> 다음 편집 &quot;축 2 를 1.2 m 동쪽으로 옮긴다&quot; 를 그림 5 의 뒤에 붙였다(파란 축 = 옮긴 축 2, 7.2 m). (a) 끝에 붙이기와 (b) 축 참조를 지킨 앞 고치기는 W5 가 축을 따라 3.6 m 로 간다. 끌기가 자리 {ref, d} 의 d 만 바꿨기 때문이다(D-076). (c) 같은 앞 고치기라도 끌어 놓은 자리를 좌표(2.4 m)로 굳혀 적으면 W5 는 축을 따라가지 않는다. 벽이 어디로 가는지는 &quot;끝에 붙이나, 앞을 고치나&quot; 가 아니라 &quot;끌기가 무엇을 적나&quot; 가 정한다. (a)(b) 의 차이는 그림 5 과 같은 [큰 실] 자리뿐이다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C11">C11</a>, <a class="ref" href="#C14">C14</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>확인 방법이 짚은 다음 편집, 곧 축 옮기기 뒤에 벽이 어디로 가는지는 방식이 아니라 끌기가 무엇을 적는지가 정했다(그림 6). 끌기가 자리 {축 2, d} 의 d 만 바꾸면 두 꼴 모두 벽이 축을 따라 3.6 m 로 간다. 끌어 놓은 자리를 좌표 2.4 m 로 굳혀 적으면 벽은 축을 따라가지 않는다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. D-076 은 풀린 원자의 자리를 좌표로 굳히지 않는다고 정했는데 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>, 이 시험은 그 원칙을 끌기에도 그대로 써야 함을 보인다.</p>
+<figure id="F7">
+<div class="panels"><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 245" role="img" aria-label="끝에 붙이기: 지우기(W5)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,232.55 268.45,232.55 268.45,78.68 12,78.68" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="37.65,232.55 60.73,232.55" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,229.98 37.65,229.98 37.65,235.11 12,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="60.73,229.98 268.45,229.98 268.45,235.11 60.73,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="265.89,232.55 265.89,78.68 271.02,78.68 271.02,232.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="268.45,81.24 12,81.24 12,76.11 268.45,76.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.56,78.68 14.56,232.55 9.44,232.55 9.44,78.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,247.94 12,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="165.87,247.94 165.87,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="268.45,247.94 268.45,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,232.55 283.84,232.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,78.68 283.84,78.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="165.87" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="268.45" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-13.65" y="236.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-13.65" y="82.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <g><circle cx="140.23" cy="155.61" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="140.23" y="144.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S3 (S1+S2)</text>
+    
+  </svg><div class="panel-title">(a) 끝에 붙이기: 지우기(W5)</div></div><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 245" role="img" aria-label="앞 고치기: 9번 기록 빼기" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,232.55 268.45,232.55 268.45,78.68 12,78.68" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="37.65,232.55 60.73,232.55" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,229.98 37.65,229.98 37.65,235.11 12,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="60.73,229.98 268.45,229.98 268.45,235.11 60.73,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="265.89,232.55 265.89,78.68 271.02,78.68 271.02,232.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="268.45,81.24 12,81.24 12,76.11 268.45,76.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.56,78.68 14.56,232.55 9.44,232.55 9.44,78.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,247.94 12,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="165.87,247.94 165.87,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="268.45,247.94 268.45,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,232.55 283.84,232.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,78.68 283.84,78.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="165.87" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="268.45" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-13.65" y="236.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-13.65" y="82.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <g><circle cx="140.23" cy="155.61" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="140.23" y="144.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S0</text>
+    <text x="140.23" y="167.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <text x="140.23" y="185.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">보류 3: O1·S1·S2</text>
+    <g class="fig-scale"><line x1="12" y1="237" x2="63.29" y2="237" /><text x="69.29" y="237" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(b) 앞 고치기: 9번 기록 빼기</div></div></div>
+<figcaption><b>F7</b> 칸막이 W5 지우기를 두 방식으로. (a) 끝에 붙이기: 두 실이 합쳐져 새 ID S3(부모 S1·S2, D-026)이 되고, 문 D1 은 숙주와 함께 지워졌다고 지우기 기록의 결과에 적힌다. 이름(거실·침실)과 [큰 실] 은 물려받는 규칙이 없어 사라진다. (b) 앞 고치기: W5 를 만든 9번을 빼고 다시 펼치면 S0 가 쪼개지지 않고 그대로 남아 [큰 실] 을 받고, W5 를 가리키던 뚫기와 S1·S2 이름 정하기 세 기록이 보류(D-111)로 남는다. 결과가 가장 크게 갈리는 편집이다 <sup class="refs"><a class="ref" href="#C12">C12</a>, <a class="ref" href="#C15">C15</a>, <a class="ref" href="#C16">C16</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>지우기는 가장 크게 갈렸다(그림 7). 끝에 붙이면 두 실이 합쳐져 새 ID S3 가 되고(D-026 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>), 문 D1 은 숙주와 함께 지워졌다고 지우기 기록의 결과에 적힌다. 앞에서 W5 를 그린 기록을 빼면 S0 가 쪼개진 적이 없게 되어 그대로 남고, W5 를 가리키던 뚫기와 S1·S2 이름 정하기 세 기록이 보류된다 <sup class="refs"><a class="ref" href="#C12">C12</a>, <a class="ref" href="#C16">C16</a></sup>. 앞 기록 빼기는 되돌리기(undo)와 비슷하지만, 그 뒤에 쌓인 기록을 끊어진 채 남긴다는 점이 다르다.</p>
+<p>그래서 직접 편집은 끝에 붙이고, 앞 인자 고치기는 사람이 기록 창에서 그 줄을 골라 고칠 때만 쓰기를 제안한다(결정 요청 가). 이벤트 소싱도 같은 쪽이다. 사건 저장소는 고치지 않고 되돌림은 보상 사건을 더해서만 하며 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>, 지난 사건을 고쳐야 하면 그 뒤를 되돌리고 다시 펼친다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>. 파라메트릭 CAD 의 직접 편집도 이력 끝에 새 기능으로 붙는 경우가 많다고 알고 있지만 이번에 제품 문서로 확인하지는 않았다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>.</p>
+</section>
+<section id="s5"><h2>5. 앞 기록을 고칠 때: 이름을 무엇으로 맞추나</h2>
+<p>앞 기록 고치기를 사람이 고를 수 있게 남겨 두면, 다시 펼칠 때 방 이름이 살아남는지가 문제다. 9번 W5 를 고쳐 다시 펼치면 쪼갬이 새 자리에서 다시 일어나고, 새 face 둘에 S1·S2 를 다시 붙여야 한다. 9번 기록의 결과 칸에는 처음 쪼갤 때 정한 S1(왼쪽, 기준점 3, 3)과 S2(오른쪽, 8, 3)가 있다.</p>
+<figure id="F8">
+<div class="panels"><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 245" role="img" aria-label="맞춤 = 쪼갠 변의 쪽(위상)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,232.55 73.55,232.55 73.55,78.68 12,78.68" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="73.55,232.55 268.45,232.55 268.45,78.68 73.55,78.68" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="37.65,232.55 60.73,232.55" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="73.55,181.26 73.55,158.18" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,229.98 37.65,229.98 37.65,235.11 12,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="60.73,229.98 268.45,229.98 268.45,235.11 60.73,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="265.89,232.55 265.89,78.68 271.02,78.68 271.02,232.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="268.45,81.24 12,81.24 12,76.11 268.45,76.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.56,78.68 14.56,232.55 9.44,232.55 9.44,78.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.98,232.55 70.98,181.26 76.11,181.26 76.11,232.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.98,158.18 70.98,78.68 76.11,78.68 76.11,158.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,247.94 12,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="165.87,247.94 165.87,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="268.45,247.94 268.45,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,232.55 283.84,232.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,78.68 283.84,78.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="165.87" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="268.45" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-13.65" y="236.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-13.65" y="82.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="81.24" y="197.93" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="42.77" cy="155.61" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="42.77" y="144.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <text x="42.77" y="167.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <g><circle cx="217.16" cy="155.61" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="217.16" y="144.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="217.16" y="167.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="217.16" y="185.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    
+  </svg><div class="panel-title">(a) 맞춤 = 쪼갠 변의 쪽(위상)</div></div><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 245" role="img" aria-label="맞춤 = 기록된 기준점(기하)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="73.55,232.55 268.45,232.55 268.45,78.68 73.55,78.68" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,232.55 73.55,232.55 73.55,78.68 12,78.68" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="37.65,232.55 60.73,232.55" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="73.55,181.26 73.55,158.18" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,229.98 37.65,229.98 37.65,235.11 12,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="60.73,229.98 268.45,229.98 268.45,235.11 60.73,235.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="265.89,232.55 265.89,78.68 271.02,78.68 271.02,232.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="268.45,81.24 12,81.24 12,76.11 268.45,76.11" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="14.56,78.68 14.56,232.55 9.44,232.55 9.44,78.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.98,232.55 70.98,181.26 76.11,181.26 76.11,232.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.98,158.18 70.98,78.68 76.11,78.68 76.11,158.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="12,247.94 12,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="165.87,247.94 165.87,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="268.45,247.94 268.45,63.29" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,232.55 283.84,232.55" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="-3.39,78.68 283.84,78.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="12" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="165.87" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="268.45" y="53.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="-13.65" y="236.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="-13.65" y="82.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="81.24" y="197.93" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <g><circle cx="88.94" cy="155.61" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="88.94" y="144.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1</text>
+    <text x="88.94" y="167.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="88.94" y="185.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g><circle cx="217.16" cy="155.61" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="217.16" y="144.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2</text>
+    <text x="217.16" y="167.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="217.16" y="185.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">[큰 실]</text>
+    <g class="fig-scale"><line x1="12" y1="237" x2="63.29" y2="237" /><text x="69.29" y="237" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(b) 맞춤 = 기록된 기준점(기하)</div></div></div>
+<figcaption><b>F8</b> 앞 기록(9번 W5)을 고쳐 다시 펼칠 때 쪼갬의 새 ID 를 어느 face 에 붙이나. 9번 기록의 결과 칸에는 처음 쪼갤 때 엔진이 정한 S1(왼쪽, 기준점 3, 3)과 S2(오른쪽, 8, 3)가 있다. (a) 쪽으로 맞추면 W5 가 2.4 m 로 가도 거실·침실이 제자리에 서고, 벽 밖으로 나간 거실 기준점만 다시 놓인다. (b) 기록된 기준점으로 맞추면 두 점이 모두 오른쪽 face 에 들어가 충돌하고, 왼쪽 face 는 이름이 없다(흐린 face). 끝에 붙이기는 국소 편집이 위상을 따라가므로 이 문제를 만나지 않는다 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C18">C18</a>, <a class="ref" href="#C19">C19</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>결과 칸의 쪽(쪼갠 변의 왼쪽·오른쪽)으로 맞추면 거실·침실이 제자리에 서고, 벽 밖으로 나간 기준점만 다시 놓인다. 기록된 기준점으로 맞추면 두 점이 모두 오른쪽 face 에 들어가 충돌하고 왼쪽 face 는 이름을 잃는다(그림 8) <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. ADR-0031 은 이미 &quot;이름은 위상이 정하고 기준점은 이름을 되찾는 좌표&quot; 라고 했다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 이 시험은 그 말이 다시 펼침에서도 지켜져야 함을 보인다.</p>
+<p>이것은 파라메트릭 CAD 의 <strong>이름 유지 문제</strong>(persistent naming)와 같은 문제다. Marcheix 는 이것을 &quot;처음 모델에서 고른 요소를 다시 계산한 모델에서 찾아 맞추는 일&quot; 로 정의하고, 앞 매개변수를 바꾸면 뒤 기능이 가리키던 모서리가 사라지거나 둘로 쪼개지는 예를 든다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>. 우리 말로 바꾸면 결과 칸은 기능 이력의 이름표이고, 쪽·부모·경계 요소 같은 위상 정보로 맞춰야 매개변수가 바뀌어도 살아남는다. 끝에 붙이기는 이 문제를 만나지 않는다. 국소 편집이 face 를 따라가며 ID 를 지키기 때문이다(D-026, D-028).</p>
+</section>
+<section id="s6"><h2>6. 캐시 무효화와 스냅숏</h2>
+<p>앞 기록 하나를 고치면 버릴 것은 그 기록 뒤의 캐시다. 그 앞은 고친 기록의 영향을 받지 않으므로 스냅숏으로 그대로 둔다. 이것을 <strong>접두 규칙</strong>이라 부르자. 더 줄이는 방법은 <strong>이름 의존 추적</strong>, 곧 고친 기록이 쓰는 이름(벽·꼭짓점·실 ID)을 읽는 뒤 기록만 다시 거는 것이다. 두 방법으로 네 경우를 세었다(표 4, 그림 9).</p>
+<div class="table-wrap"><table><caption>표 4. 앞 기록 하나를 고쳤을 때 다시 계산한 것과 그대로 둔 것. &quot;접두&quot; 는 그대로 둔 기록 / 다시 펼친 기록, &quot;이름 의존&quot; 은 다시 건 기록 수, &quot;요소&quot; 는 바뀐 요소 / 전체(꼭짓점·벽·개구부·실·기둥), &quot;face&quot; 는 바뀐 face / 전체 <sup class="refs"><a class="ref" href="#C26">C26</a>, <a class="ref" href="#C27">C27</a></sup></caption><thead><tr><th>고친 예</th><th>고친 번호</th><th>접두</th><th>이름 의존</th><th>요소</th><th>face</th><th>방 이름·문</th></tr></thead><tbody><tr><td>편집 장면, 9번 W5 자리(쪽 맞춤)</td><td>9 / 13</td><td>8 / 5</td><td>5</td><td>4 / 15</td><td>2 / 2</td><td>거실·침실 남음, D1·D2 남음</td></tr><tr><td>같은 편집(기준점 맞춤)</td><td>9 / 13</td><td>8 / 5</td><td>5</td><td>4 / 15</td><td>2 / 2</td><td>이름 충돌(한 face 에 둘), 문은 남음</td></tr><tr><td>E2, 2번 축 2(6 → 6.6 m)</td><td>2 / 20</td><td>1 / 19</td><td>5</td><td>8 / 28</td><td>4 / 4</td><td>실 ID 넷 남음, 문 남음</td></tr><tr><td>E2, 16번 창 O3(s 1.9 → 0.2)</td><td>16 / 20</td><td>15 / 5</td><td>1</td><td>1 / 28</td><td>0 / 4</td><td>모두 남음</td></tr></tbody></table></div>
+<figure id="F9">
+<svg viewBox="0 0 640 412" role="img" aria-label="앞 기록 하나를 고쳤을 때 다시 계산하는 기록. 네모 하나가 기록 하나다. 흐린 네모는 고친 기록 앞이라 스냅숏으로 그대로 두는 것, 회색과 파란 네모는 접두 규칙(고친 기록부터 끝까지 다시 펼침)이 다시 펼치는 것, 그 가운데 파란 네모는 이름 의존 추적(고친 기록이 쓰는 이름을 읽는 기록만)이 다시 거는 것이다. 위: 편집 장면의 9번(W5 자리)을 고치면 뒤 다섯이 모두 의존한다. 13번 &quot;~마다&quot; 기록이 모든 실을 읽기 때문이다. 가운데: E2 의 축 2 를 고치면 19개 중 5개만 의존한다. 아래: 창 O3 만 고치면 하나다 [C26, C27]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="80.47,228.92 105.06,228.92 105.06,197.05 80.47,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="108.7,228.92 133.29,228.92 133.29,197.05 108.7,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="136.94,228.92 161.53,228.92 161.53,197.05 136.94,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="165.17,228.92 189.76,228.92 189.76,197.05 165.17,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="193.4,228.92 217.99,228.92 217.99,197.05 193.4,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="221.64,228.92 246.23,228.92 246.23,197.05 221.64,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="249.87,228.92 274.46,228.92 274.46,197.05 249.87,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="278.1,228.92 302.7,228.92 302.7,197.05 278.1,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="391.04,228.92 415.63,228.92 415.63,197.05 391.04,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="447.51,228.92 472.1,228.92 472.1,197.05 447.51,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="475.74,228.92 500.33,228.92 500.33,197.05 475.74,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="503.98,228.92 528.57,228.92 528.57,197.05 503.98,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="532.21,228.92 556.8,228.92 556.8,197.05 532.21,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="560.44,228.92 585.03,228.92 585.03,197.05 560.44,197.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="475.74,347.32 500.33,347.32 500.33,315.45 475.74,315.45" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="503.98,347.32 528.57,347.32 528.57,315.45 503.98,315.45" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="532.21,347.32 556.8,347.32 556.8,315.45 532.21,315.45" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="560.44,347.32 585.03,347.32 585.03,315.45 560.44,315.45" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="249.87,110.52 274.46,110.52 274.46,78.65 249.87,78.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="278.1,110.52 302.7,110.52 302.7,78.65 278.1,78.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="306.34,110.52 330.93,110.52 330.93,78.65 306.34,78.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="334.57,110.52 359.16,110.52 359.16,78.65 334.57,78.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="362.81,110.52 387.4,110.52 387.4,78.65 362.81,78.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="52.23,228.92 76.82,228.92 76.82,197.05 52.23,197.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="306.34,228.92 330.93,228.92 330.93,197.05 306.34,197.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="334.57,228.92 359.16,228.92 359.16,197.05 334.57,197.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="362.81,228.92 387.4,228.92 387.4,197.05 362.81,197.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="419.27,228.92 443.86,228.92 443.86,197.05 419.27,197.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="447.51,347.32 472.1,347.32 472.1,315.45 447.51,315.45" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,110.52 48.59,110.52 48.59,78.65 24,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="52.23,110.52 76.82,110.52 76.82,78.65 52.23,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="80.47,110.52 105.06,110.52 105.06,78.65 80.47,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="108.7,110.52 133.29,110.52 133.29,78.65 108.7,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="136.94,110.52 161.53,110.52 161.53,78.65 136.94,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="165.17,110.52 189.76,110.52 189.76,78.65 165.17,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="193.4,110.52 217.99,110.52 217.99,78.65 193.4,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="221.64,110.52 246.23,110.52 246.23,78.65 221.64,78.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="24,228.92 48.59,228.92 48.59,197.05 24,197.05" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="24,347.32 48.59,347.32 48.59,315.45 24,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="52.23,347.32 76.82,347.32 76.82,315.45 52.23,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="80.47,347.32 105.06,347.32 105.06,315.45 80.47,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="108.7,347.32 133.29,347.32 133.29,315.45 108.7,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="136.94,347.32 161.53,347.32 161.53,315.45 136.94,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="165.17,347.32 189.76,347.32 189.76,315.45 165.17,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="193.4,347.32 217.99,347.32 217.99,315.45 193.4,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="221.64,347.32 246.23,347.32 246.23,315.45 221.64,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="249.87,347.32 274.46,347.32 274.46,315.45 249.87,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="278.1,347.32 302.7,347.32 302.7,315.45 278.1,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="306.34,347.32 330.93,347.32 330.93,315.45 306.34,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="334.57,347.32 359.16,347.32 359.16,315.45 334.57,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="362.81,347.32 387.4,347.32 387.4,315.45 362.81,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="391.04,347.32 415.63,347.32 415.63,315.45 391.04,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="419.27,347.32 443.86,347.32 443.86,315.45 419.27,315.45" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="24" y="53.6" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">편집 장면 9번 W5: 다시 펼침 5 · 이름 의존 5 · 요소 4/15 바뀜</text>
+    <g><polyline points="262.17,142.4 262.17,112.8" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="257.17,123.8 262.17,112.8 267.17,123.8" style="fill:var(--fig-accent)" /></g>
+    <text x="272.64" y="151.51" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">9번 고침</text>
+    <text x="24" y="172" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">E2 2번 축 2: 다시 펼침 19 · 이름 의존 5 · 요소 8/28 바뀜</text>
+    <g><polyline points="64.53,260.8 64.53,231.2" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="59.53,242.2 64.53,231.2 69.53,242.2" style="fill:var(--fig-accent)" /></g>
+    <text x="75" y="269.91" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">2번 고침</text>
+    <text x="24" y="290.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">E2 16번 O3: 다시 펼침 5 · 이름 의존 1 · 요소 1/28 바뀜</text>
+    <g><polyline points="459.8,379.2 459.8,349.6" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="454.8,360.6 459.8,349.6 464.8,360.6" style="fill:var(--fig-accent)" /></g>
+    <text x="470.28" y="388.31" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">16번 고침</text>
+    
+  </svg>
+<figcaption><b>F9</b> 앞 기록 하나를 고쳤을 때 다시 계산하는 기록. 네모 하나가 기록 하나다. 흐린 네모는 고친 기록 앞이라 스냅숏으로 그대로 두는 것, 회색과 파란 네모는 접두 규칙(고친 기록부터 끝까지 다시 펼침)이 다시 펼치는 것, 그 가운데 파란 네모는 이름 의존 추적(고친 기록이 쓰는 이름을 읽는 기록만)이 다시 거는 것이다. 위: 편집 장면의 9번(W5 자리)을 고치면 뒤 다섯이 모두 의존한다. 13번 &quot;~마다&quot; 기록이 모든 실을 읽기 때문이다. 가운데: E2 의 축 2 를 고치면 19개 중 5개만 의존한다. 아래: 창 O3 만 고치면 하나다 <sup class="refs"><a class="ref" href="#C26">C26</a>, <a class="ref" href="#C27">C27</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>편집 장면의 9번을 고치면 뒤 다섯 기록이 모두 의존했다. 13번 &quot;~마다&quot; 기록이 모든 실을 읽기 때문이다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. E2 처럼 조건구 기록이 없으면 이름 의존 추적은 축 하나 고침에서 19 를 5 로 줄였고, 창 하나 고침에서는 하나만 다시 걸고 face 는 하나도 다시 계산하지 않아도 됐다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 그래서 접두 규칙을 계약으로 두고, 이름 의존 추적은 같은 결과를 내는 최적화로만 둔다. 둘이 다르면 접두 규칙이 맞다.</p>
+<p>방 이름과 문은 접두 규칙 안에서도 위 절의 이름 맞춤 규칙에 달렸다. 쪽으로 맞추면 네 경우 모두 이름과 문이 살아남았고, 기록된 기준점으로 맞추면 편집 장면에서 이름이 충돌했다(표 4 둘째 줄).</p>
+<p>스냅숏 규칙은 표 5 로 제안한다. 이벤트 소싱의 설명과 같은 원칙이다. 스냅숏은 일정한 간격으로 만들어 가장 최근 것에서 뒤 사건만 다시 적용하고, 스냅숏은 원본을 대신하지 않는 최적화이므로 언제든 버리고 다시 만들 수 있다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>. 우리 쪽에서 더할 것은 둘이다. 엔진·정의의 판이 바뀌면 같은 기록이 다른 요소 목록을 낼 수 있으므로 스냅숏에 판을 적고 판이 바뀌면 모두 버린다. 그리고 기록 앞부분을 스냅숏 하나로 바꿔 기록을 줄이는 일은 원 기록을 고치는 일이므로 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>, 자동으로 하지 않고 사람이 명시할 때만 원 기록을 보관한 채 한다.</p>
+<div class="table-wrap"><table><caption>표 5. 스냅숏 규칙 제안. N = 100 은 시험값이고 근거가 없다(추정) <sup class="refs"><a class="ref" href="#C24">C24</a>, <a class="ref" href="#C25">C25</a>, <a class="ref" href="#C28">C28</a></sup></caption><thead><tr><th>항목</th><th>규칙</th><th>까닭·비고</th></tr></thead><tbody><tr><td>무엇을 두나</td><td>기록 번호 k, 앞 k 기록의 지문(해시), 엔진·정의 판, 정규형 요소 목록, 그때의 알림·보류 목록</td><td>기록에서 다시 만든 것과 같아야 한다(검사)</td></tr><tr><td>언제 만드나</td><td>들여오기 직후, 부분 풀기(D-075) 직후, 사람이 이름 붙인 판(저장·공유), 기록 N 개마다</td><td>N 은 시험값 100(추정, 근거 없음)</td></tr><tr><td>언제 버리나</td><td>기록 k 이하를 고치면 k 이상인 스냅숏 모두. 엔진·정의 판이 바뀌면 모두</td><td>같은 기록이 다른 판에서 다른 결과를 낼 수 있다</td></tr><tr><td>어디서 다시 펼치나</td><td>고친 기록 바로 앞의 가장 가까운 스냅숏에서(접두 규칙)</td><td>이름 의존 추적은 최적화로만. &quot;~마다&quot; 기록이 있으면 그 뒤는 모두</td></tr><tr><td>기록 줄이기(압축)</td><td>앞부분을 스냅숏 하나(들여오기 꼴)로 바꾸는 일은 사람이 명시할 때만, 원 기록은 보관</td><td>되돌릴 수 없다. 자동으로 하지 않는다</td></tr></tbody></table></div>
+</section>
+<section id="s7"><h2>7. 들여오기로 시작하는 기록</h2>
+<p>외부 IFC 처럼 요소 목록만 있을 때는 기록이 &quot;들여오기&quot; 한 줄로 시작한다. 그 줄의 인자는 출처와 요소 목록 전체다. E2 를 이렇게 받으면 그 한 줄만 펼친 요소 목록이 원래와 정규형으로 같았다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>. 우리 말로 바꾸면 들여오기는 스냅숏과 같은 꼴의 액션이다. 기록 줄이기(표 5)도 앞부분을 들여오기 한 줄로 바꾸는 일로 적을 수 있다.</p>
+<figure id="F10">
+<div class="panels"><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 143" role="img" aria-label="1 들여오기(E2 요소 목록)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,131.35 101.52,131.35 101.52,108.98 12,108.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="101.52,131.35 161.19,131.35 161.19,79.14 101.52,79.14 101.52,108.98" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="161.19,79.14 161.19,56.76 101.52,56.76 101.52,79.14" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="101.52,56.76 12,56.76 12,108.98 101.52,108.98 101.52,79.14" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="26.92,131.35 40.35,131.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="161.19,103.01 161.19,85.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="101.52,101.52 101.52,88.09" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,129.86 26.92,129.86 26.92,132.85 12,132.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="40.35,129.86 161.19,129.86 161.19,132.85 40.35,132.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.7,131.35 159.7,103.01 162.69,103.01 162.69,131.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.7,85.1 159.7,56.76 162.69,56.76 162.69,85.1" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="161.19,58.25 12,58.25 12,55.27 161.19,55.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.49,56.76 13.49,131.35 10.51,131.35 10.51,56.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,131.35 100.02,108.98 103.01,108.98 103.01,131.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,108.98 100.02,101.52 103.01,101.52 103.01,108.98" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,88.09 100.02,79.14 103.01,79.14 103.01,88.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,79.14 100.02,56.76 103.01,56.76 103.01,79.14" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="101.52,77.65 161.19,77.65 161.19,80.63 101.52,80.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="101.52,110.47 12,110.47 12,107.48 101.52,107.48" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="7.52,135.83 16.48,135.83 16.48,126.88 7.52,126.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.72,135.83 165.67,135.83 165.67,126.88 156.72,126.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.72,61.23 165.67,61.23 165.67,52.28 156.72,52.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="7.52,61.23 16.48,61.23 16.48,52.28 7.52,52.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="56.76" cy="120.17" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="56.76" y="113.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1a</text>
+    <g><circle cx="56.76" cy="82.87" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="56.76" y="76.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1b</text>
+    <g><circle cx="131.35" cy="105.25" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="131.35" y="98.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2a</text>
+    <g><circle cx="131.35" cy="67.95" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="131.35" y="61.23" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2b</text>
+    
+  </svg><div class="panel-title">(a) 1 들여오기(E2 요소 목록)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 143" role="img" aria-label="2 이름 · 3 끌기(W7 +0.5)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="101.52,131.35 161.19,131.35 161.19,79.14 101.52,79.14 101.52,101.52" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="161.19,79.14 161.19,56.76 101.52,56.76 101.52,79.14" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="101.52,56.76 12,56.76 12,101.52 101.52,101.52 101.52,79.14" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,131.35 101.52,131.35 101.52,101.52 12,101.52" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="26.92,131.35 40.35,131.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="161.19,103.01 161.19,85.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="101.52,101.52 101.52,88.09" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,129.86 26.92,129.86 26.92,132.85 12,132.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="40.35,129.86 161.19,129.86 161.19,132.85 40.35,132.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.7,131.35 159.7,103.01 162.69,103.01 162.69,131.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.7,85.1 159.7,56.76 162.69,56.76 162.69,85.1" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="161.19,58.25 12,58.25 12,55.27 161.19,55.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.49,56.76 13.49,131.35 10.51,131.35 10.51,56.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,131.35 100.02,101.52 103.01,101.52 103.01,131.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,88.09 100.02,79.14 103.01,79.14 103.01,88.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,79.14 100.02,56.76 103.01,56.76 103.01,79.14" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="101.52,77.65 161.19,77.65 161.19,80.63 101.52,80.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="101.52,103.01 12,103.01 12,100.02 101.52,100.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="7.52,135.83 16.48,135.83 16.48,126.88 7.52,126.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.72,135.83 165.67,135.83 165.67,126.88 156.72,126.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.72,61.23 165.67,61.23 165.67,52.28 156.72,52.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="7.52,61.23 16.48,61.23 16.48,52.28 7.52,52.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="56.76" cy="120.17" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="56.76" y="113.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">S1a</text>
+    <text x="56.76" y="126.88" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">현관</text>
+    <g><circle cx="56.76" cy="82.87" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="56.76" y="76.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1b</text>
+    <g><circle cx="131.35" cy="105.25" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="131.35" y="98.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2a</text>
+    <g><circle cx="131.35" cy="67.95" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="131.35" y="61.23" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2b</text>
+    
+  </svg><div class="panel-title">(b) 2 이름 · 3 끌기(W7 +0.5)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 143" role="img" aria-label="4 축 2 옮기기 → 보류" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,131.35 101.52,131.35 101.52,101.52 12,101.52" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="101.52,131.35 161.19,131.35 161.19,79.14 101.52,79.14 101.52,101.52" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="161.19,79.14 161.19,56.76 101.52,56.76 101.52,79.14" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="101.52,56.76 12,56.76 12,101.52 101.52,101.52 101.52,79.14" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="101.52,140.31 101.52,47.81" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="26.92,131.35 40.35,131.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="161.19,103.01 161.19,85.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="101.52,101.52 101.52,88.09" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,129.86 26.92,129.86 26.92,132.85 12,132.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="40.35,129.86 161.19,129.86 161.19,132.85 40.35,132.85" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.7,131.35 159.7,103.01 162.69,103.01 162.69,131.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.7,85.1 159.7,56.76 162.69,56.76 162.69,85.1" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="161.19,58.25 12,58.25 12,55.27 161.19,55.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="13.49,56.76 13.49,131.35 10.51,131.35 10.51,56.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,131.35 100.02,101.52 103.01,101.52 103.01,131.35" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,88.09 100.02,79.14 103.01,79.14 103.01,88.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="100.02,79.14 100.02,56.76 103.01,56.76 103.01,79.14" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="101.52,77.65 161.19,77.65 161.19,80.63 101.52,80.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="101.52,103.01 12,103.01 12,100.02 101.52,100.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="7.52,135.83 16.48,135.83 16.48,126.88 7.52,126.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.72,135.83 165.67,135.83 165.67,126.88 156.72,126.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="156.72,61.23 165.67,61.23 165.67,52.28 156.72,52.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="7.52,61.23 16.48,61.23 16.48,52.28 7.52,52.28" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="56.76" cy="120.17" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="56.76" y="113.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1a</text>
+    <text x="56.76" y="126.88" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">현관</text>
+    <g><circle cx="56.76" cy="82.87" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="56.76" y="76.15" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S1b</text>
+    <g><circle cx="131.35" cy="105.25" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="131.35" y="98.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2a</text>
+    <g><circle cx="131.35" cy="67.95" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="131.35" y="61.23" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S2b</text>
+    <text x="101.52" y="37.36" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">축 없음</text>
+    <g class="fig-scale"><line x1="12" y1="135" x2="41.84" y2="135" /><text x="47.84" y="135" dominant-baseline="central">2m</text></g>
+  </svg><div class="panel-title">(c) 4 축 2 옮기기 → 보류</div></div></div>
+<figcaption><b>F10</b> &quot;들여오기&quot; 한 줄로 시작하는 기록. (a) 외부 IFC 처럼 요소 목록만 있는 E2 를 들여오기 기록 하나로 받으면, 그 기록만 펼친 요소 목록은 원래와 정규형으로 같다. (b) 그 뒤 편집은 여느 기록처럼 끝에 붙는다. 다만 꼭짓점이 좌표로만 들어왔으므로 끌기는 좌표를 바꾼다. (c) 들여온 요소에는 축 질서가 없어 &quot;축 2 옮기기&quot; 는 대상이 없어 보류된다. 축을 되찾는 일(#85, 기록 되찾기)이 들여오기 뒤의 별도 기록이어야 하는 까닭이다 <sup class="refs"><a class="ref" href="#C28">C28</a>, <a class="ref" href="#C29">C29</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>들여오기 뒤의 편집은 여느 기록처럼 끝에 붙는다. 그러나 들여온 꼭짓점은 좌표로만 있어 질서 참조가 없다. 그래서 끌기는 좌표를 바꾸고, &quot;축 2 옮기기&quot; 는 대상이 없어 보류된다(그림 10 c) <sup class="refs"><a class="ref" href="#C30">C30</a></sup>. 들여온 평면에서 축을 되찾는 일은 #85(요소 목록에서 기록 되찾기)의 몫이고, 되찾은 결과도 &quot;읽어내기&quot; 같은 별도 기록이어야 다시 펼칠 수 있다.</p>
+<p>IFC 쪽은 반대 방향의 단서를 준다. IFC2x3 의 IfcOwnerHistory 는 요소마다 소유 사용자·응용, 변경 행위, 마지막 수정 날짜·사용자·응용, 생성 날짜를 두어 생성과 마지막 변경 하나만 적는다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. IFC4 에서는 변경 행위 값이 추가·수정·삭제·변화 없음이고 이 칸 자체가 선택이 되었다고 알고 있지만 이번에 원문을 열지 못했다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 우리 말로 바꾸면 IFC 는 기록이 아니라 상태의 형식이다. 그래서 들여오기는 기록을 되살리지 못하고, 내보내기에서 IfcOwnerHistory 는 요소마다 그것을 마지막으로 쓴 기록에서 계산하는 파생 행이 된다(표 1 끝에서 다섯째 줄).</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>첫째, 원본이 액션 기록이 되면 &quot;실어 나르는 칸&quot; 은 사라진다. 실 부모·기둥·기준점·입력 mid 는 기록이 늘 들고 있고, #78 의 다섯 장면은 기록에서 정규형으로 그대로 펼쳐졌다. 남은 빈칸은 적는 액션이 없는 셋(실 level, 실 req, 허용 오차·기본 두께)이다. 그래서 우리에게는 동사 둘(설정, 정하기)과 실 놓기의 level 인자, 그리고 #94 액션 객체에 &quot;결과 칸&quot; 이 필요하다.</p>
+<p>둘째, 직접 편집은 끝에 붙여야 한다. 문 옮기기·이름 바꾸기는 두 꼴이 같았지만, 벽 끌기는 사이의 &quot;~마다&quot; 기록을 다시 평가해 사용자가 하지 않은 변화를 만들었고, 지우기는 방 ID 와 보류 기록까지 바꿨다. 축을 옮길 때 벽이 따라가느냐는 방식이 아니라 끌기가 {ref, d} 를 지키느냐가 정한다. 그래서 끌기는 d 만 바꾸고, 앞 기록 고치기는 사람이 기록을 골라 할 때만 연다.</p>
+<p>셋째, 앞 기록을 고치면 그 앞은 스냅숏으로 두고 뒤를 다시 펼친다(접두 규칙). 이때 새 ID 는 결과 칸의 쪽(위상)으로 맞춰야 방 이름이 산다. 스냅숏은 기록 번호·지문·엔진 판을 단 캐시이고, 기록을 줄이는 압축은 사람이 명시할 때만 한다. 그래서 캐시는 언제 버려도 안전하고, 기록만 있으면 어떤 판이든 다시 만들 수 있다.</p>
+<p>남은 일: 결과 칸과 이름 맞춤을 쪼개기·합치기·덧붙이기·올리기·부분 풀기 전부에 적는 일, 부분·패턴이 든 긴 기록에서 앞 기록 고치기의 보류·알림이 어떻게 번지는지의 시험, 내보내기 때 IfcOwnerHistory 행을 기록에서 만드는 규칙과 IFC4 원문 확인이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>ADR-0040 결정 1(D-115 A)은 저장하는 원본을 액션 기록으로, 요소 목록과 DCEL 을 기록을 펼쳐 계산하는 파생값(저장해도 캐시)으로 정하고, 둘이 어긋나면 기록이 이긴다고 정한다.<br><q>둘이 어긋나면 액션 기록이 이긴다</q></td><td><a href="#src-S1">S1</a></td><td>결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>ADR-0040 결정 2·3 은 사람이 요소를 직접 고치는 편집도 액션 하나로 기록에 남기고, 변환 계약의 &quot;원본 칸&quot; 을 &quot;액션이 적는 칸&quot; 으로 읽는다고 정하며, 캐시·스냅숏 규칙과 직접 편집의 꼴을 해야 할 일로 남긴다.<br><q>원본에 &quot;액션 밖의 수정&quot;은 없다</q></td><td><a href="#src-S1">S1</a></td><td>결정 2·3, 결과</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>#78 표 1 은 원본/파생 23행을 적고, DCEL 이 계산하지 못하는 원본(실 이름·use·부모, 기둥, 기준점 좌표, 입력 mid)을 &quot;실어 나름&quot; 으로 표시한다.</td><td><a href="#src-S6">S6</a></td><td>표 1, 원본과 파생 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>ADR-0038 결정 1(D-100 A)은 왕복을 정규형(벽 path = 끝 + 꺾인 점, 개구부 from = 정규 path 첫 꼭짓점, 기준점은 같은 face 면 동치, 생성 꼭짓점 뺌)까지 보장한다.</td><td><a href="#src-S2">S2</a></td><td>결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>#81 의 문법표는 작용구의 동사로 합치기·쪼개기·뚫기·덧붙이기·올리기·옮기기·놓기·라벨 여덟을 든다. 값 칸을 바꾸는 동사와 설정 동사는 없다.</td><td><a href="#src-S7">S7</a></td><td>표 2 &quot;동사&quot; 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>ADR-0038 결정 5(D-104)는 실에 level(원본·필수)을 적게 하고, ADR-0039 결정 5(D-112)는 실 기록에 req 칸을 두며, 이 둘은 #78 표 1 보다 뒤에 정해졌다.</td><td><a href="#src-S8">S8</a></td><td>ADR-0038 결정 5, ADR-0039 결정 5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>ADR-0042 결정 1(D-117)은 형식 기록 한 줄을 형식 이름 + 걸리는 범위 + 액션 문장으로 적는다.</td><td><a href="#src-S8">S8</a></td><td>ADR-0042 결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>ADR-0037 결정 3(D-076)은 풀린 원자가 자리 {ref, d} 를 그대로 지키고 좌표로 굳히지 않는다고 정한다.<br><q>좌표로 굳히지 않는다</q></td><td><a href="#src-S4">S4</a></td><td>결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>ADR-0039 결정 1(D-108)은 조건구를 거는 순간 한 번 평가하되, 앞 기록을 고쳐 다시 펼칠 때는 기록 속 그 자리에서 평가한다고 정한다. 결정 3(D-110)은 &quot;~마다&quot; 를 ID 오름차순 스냅숏으로 건다.</td><td><a href="#src-S3">S3</a></td><td>결정 1·3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>시험: 장면 1 의 기록에서 설정 기록을 빼고 펼치면 요소 목록의 tol 이 비고, 벽 두께는 엔진 기본값 0.2 에 기댄다.</td><td><a href="#src-S14">S14</a></td><td>results.json scenes.E3c.withoutSettings</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>시험: 벽 끌기를 끝에 붙인 기록(14개)과 9번 인자를 고친 기록(13개)은 W5 자리·문·이름이 같지만, 13번 &quot;~마다&quot; 기록의 [큰 실] 이 거실(14.4 ㎡) / 침실(45.6 ㎡)로 갈린다. 축 2 옮기기 뒤 W5 는 둘 다 3.6 m 다.</td><td><a href="#src-S14">S14</a></td><td>results.json edits.끌기</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>시험: 지우기를 끝에 붙이면 S1·S2 가 새 ID S3 로 합쳐지고 문 D1 이 숙주와 함께 지워진다. 9번 기록을 빼면 S0 가 남고 기록 3개(뚫기 O1, S1·S2 이름)가 보류된다.</td><td><a href="#src-S14">S14</a></td><td>results.json edits.지우기</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>시험: 문 옮기기와 실 이름 바꾸기는 두 방식의 직후 결과와 축 옮기기 뒤 결과가 모두 같고, 기록 길이(14 / 13)만 다르다.</td><td><a href="#src-S14">S14</a></td><td>results.json edits.문 옮기기, 이름 바꾸기</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>시험: 9번을 고칠 때 끌어 놓은 자리를 좌표로 굳혀 적으면 축 2 옮기기 뒤 W5 가 2.4 m 에 남아 축을 따라가지 않는다.</td><td><a href="#src-S14">S14</a></td><td>results.json edits.끌기.editFixed</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>ADR-0031 결정 1(D-026)은 face 가 생기거나 사라질 때만 새 ID 를 주고 둘 다 새 ID 로 하며 부모를 기록한다. 벽 옮기기는 ID 를 유지한다.</td><td><a href="#src-S5">S5</a></td><td>결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>ADR-0039 결정 4(D-111)는 이름 지목 대상이 다시 펼침에서 사라지면 보류로 정한다.</td><td><a href="#src-S3">S3</a></td><td>결정 4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>ADR-0031 결정 3(D-028)은 이름은 위상(어느 face 를 따라왔나)이 정하고 기준점은 저장본에서 이름을 되찾는 좌표라고 하며, 편집 뒤 기준점이 넘어가면 따라간 face 안에 다시 놓고 알린다.<br><q>이름은 위상(어느 face 를 따라왔나)이 정하고</q></td><td><a href="#src-S5">S5</a></td><td>결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>시험: 9번을 고쳐 다시 펼칠 때 쪼갬 결과를 쪽(왼쪽·오른쪽)으로 맞추면 거실·침실이 남고, 기록된 기준점으로 맞추면 S1·S2 가 한 face 에 들어가 충돌하고 이름 없는 face 가 하나 생긴다.</td><td><a href="#src-S14">S14</a></td><td>results.json editsAt.끌기, cache.q_w5_at</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>Marcheix(2006)는 이름 유지(persistent naming)를 처음 모델에서 고른 요소를 다시 계산한 모델에서 찾아 맞추는 문제로 정의하고, 앞 매개변수를 바꾸면 뒤 기능이 가리키던 요소가 사라지거나 둘로 쪼개질 수 있음을 예로 든다.<br><q>identifying entities in an initial parametric model and matching them in the re-evaluated model</q></td><td><a href="#src-S11">S11</a></td><td>초록, 1·2절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>시험: #78 다섯 장면을 액션 기록(13·20·15·13·7개)으로 적어 펼치면 꼭짓점·벽·개구부·실 ID·이름·기준점·기둥이 정규형으로 같다. 장면 4 만 실 부모가 다르다.</td><td><a href="#src-S14">S14</a></td><td>results.json scenes</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>#78 장면 3 에서 변 목록 순서만 바꾼 두 DSL 은 위상이 같지만 교점 이름(X1·X2)을 다르게 낸다. ADR-0038 결정 3(D-102)은 생성 꼭짓점 이름을 두 요소 ID 의 이름 순으로 정한다.</td><td><a href="#src-S2">S2</a></td><td>#78 장면 3, ADR-0038 결정 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>시험: 기록 순서만 바꾼 두 기록에서 #38 build 의 교점 이름은 갈리고, D-102 규칙 이름은 같다.</td><td><a href="#src-S14">S14</a></td><td>results.json scenes.X</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>시험: 입력 mid 를 인자로 든 곡선 벽 기록은 끝 옮기기 뒤 반지름 24.604 m 로 #78 의 원래 값(24.604)과 같다. #78 은 DCEL 에서 다시 읽은 mid 로 25.311 m 를 얻었다. 판 장면은 축 2 를 0.5 m 옮겨도 기둥과 구멍의 어긋남이 0 이다.</td><td><a href="#src-S14">S14</a></td><td>results.json scenes.T2.mid, scenes.F53</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>Microsoft 의 이벤트 소싱 설명은 스냅숏을 &quot;N 개 사건마다&quot; 같은 간격으로 만들고, 가장 최근 스냅숏을 읽은 뒤 그 뒤 사건만 다시 적용하라고 하며, 스냅숏은 사건 흐름을 대신하지 않는 최적화이고 언제든 다시 만들 수 있다고 쓴다.<br><q>Snapshots are an optimization, not a replacement for the eventstream.</q></td><td><a href="#src-S9">S9</a></td><td>Problems and considerations, Entity state re-creation</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>같은 문서는 사건 저장소를 고치지 말고 되돌림은 보상 사건을 더해서만 하라고 하며, 저장된 사건을 새 꼴로 다시 쓰는 제자리 이전은 감사 기록을 해치므로 마지막 수단이라고 쓴다.<br><q>you should never update the event data</q></td><td><a href="#src-S9">S9</a></td><td>Versioning events</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>시험: 편집 장면의 9번(13개 중)을 고치면 접두 규칙은 5개를 다시 펼치고, 이름 의존 추적도 5개 모두가 의존한다. 요소 15개 중 4개, face 2개 중 2개가 바뀐다.</td><td><a href="#src-S14">S14</a></td><td>results.json cache.q_w5_side</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>시험: E2 의 2번(축 2)을 고치면 접두 규칙은 19개, 이름 의존 추적은 5개를 다시 걸고, 요소 8/28·face 4/4 가 바뀐다. 16번(창 O3)만 고치면 5개 / 1개, 요소 1개, face 0 이다.</td><td><a href="#src-S14">S14</a></td><td>results.json cache.e2_axis2, cache.e2_o3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>Fowler 는 응용 상태가 사건 기록에서 온전히 나오므로 어디에든 캐시할 수 있다고 쓰고, 지난 사건이 틀렸으면 그 사건과 뒤 사건을 되돌린 뒤 고친 사건으로 다시 펼치는 방법(소급 사건)을 든다.<br><q>you can cache it anywhere you like</q></td><td><a href="#src-S10">S10</a></td><td>Application State Storage, How it Works</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>Fowler 는 다시 펼칠 때 외부 조회의 응답을 처음에 기록해 두었다가 다시 쓰라고 하여, 지난 값이 그때와 같게 유지되게 한다.</td><td><a href="#src-S10">S10</a></td><td>External Queries</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>시험: E2 요소 목록을 들여오기 한 줄로 받으면 그 한 줄만 펼친 요소 목록이 원래와 정규형으로 같고, 뒤에 붙인 &quot;축 2 옮기기&quot; 는 축이 없어 보류된다.</td><td><a href="#src-S14">S14</a></td><td>results.json imp</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>IFC2x3 의 IfcOwnerHistory 는 소유 사용자·응용, 상태, 변경 행위(ChangeAction), 마지막 수정 날짜·사용자·응용, 생성 날짜를 칸으로 두어, 요소마다 생성과 마지막 변경 하나만 적는다.<br><q>defines all history and identification related information</q></td><td><a href="#src-S12">S12</a></td><td>속성 표</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>IFC4 에서 IfcChangeActionEnum 의 값은 NOCHANGE·MODIFIED·ADDED·DELETED·NOTDEFINED 이고, IfcRoot 의 OwnerHistory 는 선택 칸이 되었다. (IFC4.3 문서 쪽은 접속 승인 시간 초과로 열지 못했다.)</td><td><a href="#src-S13">S13</a></td><td>기억</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>파라메트릭 CAD 의 직접 편집(면 밀기 등)은 상용 도구에서 기능 이력 끝에 새 기능으로 붙는 경우가 많다.</td><td><a href="#src-S15">S15</a></td><td>기억, 제품 문서 확인 안 함</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>이 보고서의 시험 동사(설정, 격자·경로 놓기, 벽 그리기, 경계 긋기, 뚫기, 실 놓기, 정하기, 기둥·판 놓기, 라벨 걸기, 끌기, 점 옮기기, 옮기기, 지우기, 들여오기)는 #94 의 액션 객체 스키마 전의 시험 표기이며, 벽 그리기·실 놓기를 #81 의 &quot;놓기&quot; 로 묶을 수 있는지는 확인하지 않았다.</td><td><a href="#src-S15">S15</a></td><td>작성자 판단</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>시험: 같은 기록을 두 번 펼치면 요소 목록이 글자까지 같다(결정성).</td><td><a href="#src-S14">S14</a></td><td>results.json det</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드 #105 본문, 12-19 조립·12-20 계획 회의록, ADR-0031·0037·0038·0039·0040·0042, #78 보고서(data.json 표 1·2, roundtrip.mjs, results.json), #81 보고서(표 1·2), #38 models.json, #40 plan.json·calc.mjs 를 읽었다. replay.mjs 는 액션 기록을 펼쳐 #38 꼴의 요소 목록을 만드는 최소 계산이고, 앞 카드 스크립트(#78 normalize, #38 build, #40 dcel-arc build, #49 refPoint, #51 circle3)를 고치지 않고 가져다 쓴다. #78 다섯 장면은 기록으로 다시 적어 펼친 뒤 #78 의 정규형 함수로 비교했고, 직접 편집 넷은 13줄 편집 장면에서 두 꼴로 적어 직후와 축 옮기기 뒤를 비교했다. 캐시 무효화는 고치기 전후를 모두 펼쳐 요소·face 를 세고, 접두 규칙과 이름 의존 추적이 다시 거는 기록 수를 셌다. replay.test.mjs 가 결과를 npm test 에 넣는다. 외부 자료는 Microsoft 이벤트 소싱 설명, Fowler 의 Event Sourcing, Marcheix(2006) PDF, IFC2x3 IfcOwnerHistory(LBL 사본)를 웹에서 직접 열었다. IFC4.3 문서(buildingSMART)는 접속 승인 시간 초과로, FreeCAD 위키의 위상 이름 문제 쪽은 봇 차단으로 열지 못했다.</p>
+<h3>한계</h3><ul><li>동사와 인자·결과 칸은 #94 전의 시험 표기다. 칸 이름과 동사 수는 #94 의 액션 객체 스키마로 바뀔 수 있다.</li><li>replay.mjs 는 엔진이 아니다. 쪼갬은 결과 칸이 적힌 경우만 다루고, 덧붙이기·올리기·부분 풀기·판 덧붙이기는 펼치지 않았다. 판은 축 사각형 + 기둥 단면만 계산한다(#78 장면 5 와 같은 수준).</li><li>앞 인자 고치기의 &quot;좌표로 굳힘&quot; 은 사람이 고를 수 있는 한 가지 꼴로 만든 대조군이다. 실제 화면에서 끌기가 어느 꼴을 낼지는 표면(UI)의 몫이다.</li><li>이름 의존 추적은 인자 속 문자열과 ref 만 보는 단순판이다. 기하로만 닿는 의존(가까운 벽, 같은 face)은 보지 않으므로 계약이 아니라 최적화로만 제안했다.</li><li>IFC4·IFC4.3 의 IfcOwnerHistory·IfcChangeActionEnum 은 접속 승인 시간 초과로 열지 못해 IFC2x3 원문과 기억으로 적었다(C32 추정). 상용 CAD 의 직접 편집 처리(C33)도 기억이다.</li><li>스냅숏 간격 N = 100 은 근거 없는 시험값이다. 긴 기록(수천 줄)에서 펼치는 시간은 재지 않았다.</li></ul>
+<h3>다음 질문</h3><ul><li>이름 맞춤 v0: 쪼개기·합치기·덧붙이기·올리기·부분 풀기의 결과 칸(새 ID, 쪽, 부모, 경계 요소 묶음)으로 앞 기록 고치기 뒤에 ID 를 맞추는 규칙을 장면별로 시험할 수 있나(파라메트릭 CAD 의 이름 유지 문헌 대조 포함).</li><li>부분·패턴이 든 긴 기록(#55 현관 전이, #68 포치)에서 앞 기록 하나를 고치면 보류·알림이 몇 개, 어디까지 번지나. 기록 창에서 사람에게 무엇을 보여 줘야 하나.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0040-source-is-action-log.md" rel="noopener">ADR-0040 원본은 액션 기록이고, 요소 목록은 거기서 계산하는 파생값이다</a> · 해설</li><li id="src-S2">S2. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0038-contract-slab-edge-column-stair-pairs.md" rel="noopener">ADR-0038 DSL↔DCEL 변환 계약 v0 외 (D-100~D-107)</a> · 해설</li><li id="src-S3">S3. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0039-action-sentence-req-key.md" rel="noopener">ADR-0039 액션 문장 꼴 v0 (D-108~D-111)</a> · 해설</li><li id="src-S4">S4. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0037-part-form-outer-split.md" rel="noopener">ADR-0037 부분 형식 v0 와 바깥 face 쪼개기 (D-074~D-079)</a> · 해설</li><li id="src-S5">S5. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0031-space-id-topology-and-ref-point.md" rel="noopener">ADR-0031 공간 ID 는 위상이 정하고, 기준점은 그 결과를 저장하는 좌표다 (D-026~D-028)</a> · 해설</li><li id="src-S6">S6. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-17-dsl-dcel-contract" rel="noopener">#78 보고서 DSL↔DCEL 변환 계약 v0 (표 1·표 2, roundtrip.mjs, results.json)</a> · 해설</li><li id="src-S7">S7. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-18-action-sentence" rel="noopener">#81 보고서 액션 문장 꼴 v0 (표 1·표 2)</a> · 해설</li><li id="src-S8">S8. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0042-form-record-with-scope.md" rel="noopener">ADR-0042 형식은 범위가 붙은 기록으로 적는다 (D-117), ADR-0039 D-112(req)와 ADR-0038 D-104(level)</a> · 해설</li><li id="src-S9">S9. <a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing" rel="noopener">Microsoft Azure Architecture Center, &quot;Event Sourcing pattern&quot;</a> · 해설</li><li id="src-S10">S10. <a href="https://martinfowler.com/eaaDev/EventSourcing.html" rel="noopener">M. Fowler, &quot;Event Sourcing&quot; (martinfowler.com, eaaDev)</a> · 해설</li><li id="src-S11">S11. <a href="https://www.lias-lab.fr/publications/7550/2006-CAD-CAM-Marcheix.pdf" rel="noopener">D. Marcheix (2006) &quot;A Persistent Naming of Shells&quot;, CAD/CAM 학술 발표 PDF (LIAS)</a> · 논문</li><li id="src-S12">S12. <a href="https://iaiweb.lbl.gov/Resources/IFC_Releases/R2x3_final/ifcutilityresource/lexical/ifcownerhistory.htm" rel="noopener">buildingSMART IFC2x3 TC1, IfcOwnerHistory (ifcutilityresource, LBL 사본)</a> · 표준</li><li id="src-S13">S13. <a href="https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcOwnerHistory.htm" rel="noopener">buildingSMART IFC4.3 IfcOwnerHistory·IfcChangeActionEnum 문서 (접속 승인 시간 초과로 열지 못함)</a> · 표준</li><li id="src-S14">S14. <a href="https://github.com/lvnovrthts/archlang/tree/claude/research-105-action-log-contract/research/reports/2026-12-21-action-log-contract" rel="noopener">이 보고서의 시험 스크립트와 결과 (replay.mjs, replay.test.mjs, gen.mjs, results.json)</a> · 해설</li><li id="src-S15">S15. 작성자의 추론과 기억 (검증 필요) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
