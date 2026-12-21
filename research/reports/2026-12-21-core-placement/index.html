@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코어 자리의 엄밀화: 축 접합부에서 코어가 나오는 규칙</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>코어 자리의 엄밀화: 축 접합부에서 코어가 나오는 규칙</h1>
+<p class="meta">2026-12-21 · research · 이슈 #100 · R-2026-12-21-core-placement</p>
+<div class="abstract"><b>초록</b>12-19 조립 회의에서 책임자는 축이 만나는 자리에서 코어를 뽑는 것을 더 엄밀하게 조사하라고 했다. #89 는 코어 자리 값 다섯과 ㄱ자 모서리 코어를 보였지만, 그 근거는 2차자료와 우리 제안이었다. 이 보고서는 먼저 #89 가 기댄 두 분류를 원문에 대 보고, 고층·공동주택 코어 문헌과 피난 조문, 구조·환경 논문에서 접합부 코어의 근거를 찾았다. 그리고 날개 접합부가 있는 시험 평면 다섯과 ㄱ자의 코어 자리 다섯을 계산하고, 지어진 건물 13동의 코어 자리를 두 번 매겨 규칙과 대조했다. 결론은 셋이다. 코어 값 다섯은 원문과 대체로 맞지만 &#39;나눠 놓기&#39;는 자리가 아니라 수의 값이라 축을 둘로 나눠야 한다. 접합부에 코어를 두라는 규칙은 문헌에 그대로 있지 않고, 거리·채광·편심 계산과 사례가 받치는 추정 규칙이다. 그리고 한국 피난 조문은 계단 둘을 대각선의 절반만큼 떼게 하므로, 접합부 코어는 날개 끝 계단과 짝을 이뤄야 한다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 24</span><span class="badge g-2차자료">2차자료 18</span><span class="badge g-추정">추정 6</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>매스가 꺾이거나 만나는 자리(접합부)에 코어가 놓이는 규칙을 문헌은 어떻게 말하나. 피난 거리, 채광 불리한 자리, 구조 강성, 동선 분기 가운데 무엇이 근거인가.</li><li>지어진 건물 10개 이상에서 코어 자리를 매기고 규칙과 대조하면 어떤가.</li><li>그 규칙을 #81 액션 문장 꼴로 적으면 무엇인가.</li></ol></div>
+<nav class="toc"><a href="#s1">1. #89 의 코어 분류를 원문에 대 보기</a><a href="#s2">2. 접합부 코어의 근거: 문헌이 말하는 것과 말하지 않는 것</a><a href="#s3">3. 계산으로 본 접합부: 거리, 빛, 편심, 두 계단</a><a href="#s4">4. 지어진 건물 13동: 두 번 매기고 규칙에 대 보기</a><a href="#s5">5. 규칙을 액션 문장으로</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. #89 의 코어 분류를 원문에 대 보기</h2>
+<p>#89 의 코어 값 다섯은 원문과 대체로 맞지만, 원문이 받치는 것은 셋이다(표 0, 그림 3). 12-19 회의는 #89 의 C5(헤크만)와 C27(귀르야이)이 2차자료라며 원문 확인을 이 카드에 붙였다. 결과를 먼저 적으면 C5 는 원문으로 올라갔고, C27 은 일부만 확인되어 2차자료로 남았다. 대신 같은 분류를 원문으로 담은 다른 논문을 찾았다.</p>
+<div class="table-wrap"><table><caption>표 0. #89 의 C5·C27 과 코어 값 다섯을 원문에 대 본 결과.</caption><thead><tr><th>#89 의 것</th><th>이번에 본 원문</th><th>맞는가</th><th>등급</th></tr></thead><tbody><tr><td>C5 헤크만: 고층은 가운데 접근 코어 둘레에 짜인다, 8층 이상</td><td>고층 항목: 대부분의 경우 가운데 접근 코어 둘레에 공간을 묶고, 흔히 한쪽만 향한다. 높이 항목: 8층 이상에 고층이라는 말을 쓴다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C2">C2</a></sup></td><td>맞다. 다만 원문은 &quot;대부분의 경우&quot;라 정의가 아니라 경향이다. 코어 자리를 가르는 분류는 이 글에 없다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup></td><td>2차 → 원문</td></tr><tr><td>C27 귀르야이 2012: 가운데·끝·나눔·아트리움 넷(양 2000 인용)</td><td>초록: 높이·바닥·재료가 같은 모형 16개를 코어 유형·자리·향만 바꿔 비교했고, 나눔이 가장 적게, 가운데가 가장 많이 쓴다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup></td><td>셋(가운데·끝·나눔)은 초록에서 맞다. 아트리움과 &quot;양 2000&quot; 인용은 본문을 열지 못해 확인하지 못했다. &quot;양&quot;은 예앙(Yeang)으로 보인다(추정) <sup class="refs"><a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a></sup></td><td>2차 그대로</td></tr><tr><td>값 가운데</td><td>일근의 가운데 코어, 크렘 외의 가운데(central) <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C10">C10</a></sup></td><td>맞다</td><td>원문</td></tr><tr><td>값 가장자리</td><td>일근의 가장자리(peripheral) 코어, 크렘 외의 가장자리(edge) <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C10">C10</a></sup></td><td>맞다. 일근은 부분·전체 가장자리를 다시 나눈다</td><td>원문</td></tr><tr><td>값 바깥</td><td>일근의 바깥(external) 코어: 붙음·떨어짐 <sup class="refs"><a class="ref" href="#C7">C7</a></sup></td><td>맞다. 붙음과 떨어짐을 다시 나눈다</td><td>원문</td></tr><tr><td>값 양끝</td><td>귀르야이의 끝 코어(초록), 크렘 외의 양옆(sides) <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C10">C10</a></sup></td><td>대체로 맞다. 두 출처 모두 양끝을 &quot;주 코어 둘&quot;로 정의하지는 않는다</td><td>2차</td></tr><tr><td>값 나눠 놓기</td><td>귀르야이의 나눔(초록). 일근은 나눔을 네 자리 모두에 붙는 수식어로 쓴다 <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C7">C7</a></sup></td><td>어긋난다. 원문에서 나눔은 자리와 따로 가는 값이다</td><td>원문(어긋남)</td></tr><tr><td>(뺀 값) 아트리움</td><td>일근의 아트리움 코어 <sup class="refs"><a class="ref" href="#C7">C7</a></sup></td><td>#89 는 단면의 비움과 겹친다며 뺐다. 이번 13동 가운데 3동이 가운데를 비우고 코어를 둘레에 둔다</td><td>원문</td></tr><tr><td>(새 후보) 접합부</td><td>어느 분류에도 없다</td><td>문헌 근거가 없다. 이 보고서의 제안이다 <sup class="refs"><a class="ref" href="#C44">C44</a></sup></td><td>추정</td></tr></tbody></table></div>
+<p>헤크만의 원문은 고층을 &#39;대부분의 경우&#39; 가운데 접근 코어 둘레에 공간을 묶은 것으로 적는다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 8층 이상이라는 숫자는 고층 항목이 아니라 높이 항목에 있다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 그리고 이 분류에서 코어는 접근 유형 일곱 가운데 하나일 뿐이고, 자리를 가르는 값은 없다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>. 우리 말로 바꾸면, #89 가 헤크만에게서 가져올 수 있는 것은 &#39;고층 → 가운데 코어&#39;라는 경향이지 자리 값의 목록이 아니다.</p>
+<p>귀르야이 논문은 초록만 열렸다. 초록은 같은 모형 16개를 코어 유형·자리·향만 바꿔 에너지를 비교했다고 적고, 가운데·끝·나눔 셋을 든다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 아트리움 코어와 &#39;양 2000&#39; 인용은 초록에 없고 본문 PDF 는 열지 못했다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. &#39;양&#39;은 켄 예앙의 『Service Cores』(2000)로 보이지만 확인하지 못했다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>.</p>
+<p>같은 분류를 원문으로 확인한 것은 일근(2021)이다. <strong>코어 계획 유형</strong>, 곧 바닥 안에서 코어가 놓인 자리의 갈래를 가운데·아트리움·바깥·가장자리 넷으로 두고, 갈래마다 &#39;나눔&#39;을 붙인 하위 값을 둔다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. 초고층 주거 27동에서는 가운데가 93% 였다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 크렘 외는 예앙을 따라 가운데·가장자리·반쪽 옆·양옆을 시험했다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>.</p>
+<figure id="F3">
+<svg viewBox="0 0 640 398" role="img" aria-label="문헌의 코어 분류와 #89 의 코어 값 다섯. 진한 상자는 이번에 원문으로 확인한 분류, 옅은 상자는 2차자료로만 본 분류다. 파란 상자는 문헌에 대응이 없는 값이다. 가운데·가장자리·바깥은 원문 분류에 짝이 있다. 양끝과 나눠 놓기는 2차자료에만 있고, 원문(일근 2021)에서 나눔은 자리 값이 아니라 모든 자리에 붙는 수식어다. 접합부는 어느 분류에도 없다 [C1, C3, C5, C7, C10]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,182.28 260.8,182.28 260.8,137.41 24,137.41" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,242.11 260.8,242.11 260.8,197.24 24,197.24" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="422.82,81.33 609.77,81.33 609.77,36.46 422.82,36.46" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="422.82,138.66 609.77,138.66 609.77,93.79 422.82,93.79" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="422.82,195.99 609.77,195.99 609.77,151.12 422.82,151.12" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="422.82,253.32 609.77,253.32 609.77,208.45 422.82,208.45" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="422.82,310.65 609.77,310.65 609.77,265.79 422.82,265.79" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="422.82,367.98 609.77,367.98 609.77,323.12 422.82,323.12" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,301.93 260.8,301.93 260.8,257.06 24,257.06" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="24,361.75 260.8,361.75 260.8,316.88 24,316.88" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="30.23" y="151.75" text-anchor="start" dominant-baseline="central" class="fig-text" style="fill:var(--text)">헤크만, 유형 분류(원문)</text>
+    <text x="30.23" y="172.31" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">접근 유형 &quot;수직 코어&quot;만, 자리 분류 없음</text>
+    <text x="30.23" y="211.57" text-anchor="start" dominant-baseline="central" class="fig-text" style="fill:var(--text)">일근 2021(원문)</text>
+    <text x="30.23" y="232.13" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가운데·아트리움·바깥·가장자리 (+나눔)</text>
+    <text x="30.23" y="271.39" text-anchor="start" dominant-baseline="central" class="fig-text" style="fill:var(--text)">크렘 외 2013(2차)</text>
+    <text x="30.23" y="291.96" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가운데·가장자리·반쪽 옆·양옆</text>
+    <text x="30.23" y="331.22" text-anchor="start" dominant-baseline="central" class="fig-text" style="fill:var(--text)">귀르야이 2012(2차)</text>
+    <text x="30.23" y="351.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가운데·끝·나눔 (초록)</text>
+    <text x="516.29" y="58.9" text-anchor="middle" dominant-baseline="central" class="fig-text" style="fill:var(--text)">가운데</text>
+    <text x="516.29" y="116.23" text-anchor="middle" dominant-baseline="central" class="fig-text" style="fill:var(--text)">가장자리</text>
+    <text x="516.29" y="173.56" text-anchor="middle" dominant-baseline="central" class="fig-text" style="fill:var(--text)">바깥</text>
+    <text x="516.29" y="230.89" text-anchor="middle" dominant-baseline="central" class="fig-text" style="fill:var(--text)">양끝</text>
+    <text x="516.29" y="288.22" text-anchor="middle" dominant-baseline="central" class="fig-text" style="fill:var(--text)">나눠 놓기</text>
+    <text x="516.29" y="345.55" text-anchor="middle" dominant-baseline="central" class="fig-text" style="fill:var(--text)">접합부(새 후보)</text>
+    <g><polyline points="264.54,159.85 419.08,58.9" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.14,60.73 419.08,58.9 412.61,69.1" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,219.67 419.08,58.9" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.85,63.37 419.08,58.9 415.06,70.3" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,279.49 419.08,58.9" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="408.67,65.04 419.08,58.9 416.86,70.78" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,339.32 419.08,58.9" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="409.39,66.12 419.08,58.9 418.15,70.95" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,219.67 419.08,116.23" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.16,118.19 419.08,116.23 412.72,126.5" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,279.49 419.08,116.23" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.89,120.78 419.08,116.23 415.15,127.66" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,219.67 419.08,173.56" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.11,171.91 419.08,173.56 409.97,181.5" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,279.49 419.08,230.89" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.09,229.42 419.08,230.89 410.09,238.96" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,339.32 419.08,230.89" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.2,233.11 419.08,230.89 412.95,241.3" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,339.32 419.08,288.22" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="407.07,286.93 419.08,288.22 410.21,296.42" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="264.54,219.67 419.08,288.22" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="411.05,279.19 419.08,288.22 407,288.33" style="fill:var(--fig-accent)" /></g>
+    
+  </svg>
+<figcaption><b>F3</b> 문헌의 코어 분류와 #89 의 코어 값 다섯. 진한 상자는 이번에 원문으로 확인한 분류, 옅은 상자는 2차자료로만 본 분류다. 파란 상자는 문헌에 대응이 없는 값이다. 가운데·가장자리·바깥은 원문 분류에 짝이 있다. 양끝과 나눠 놓기는 2차자료에만 있고, 원문(일근 2021)에서 나눔은 자리 값이 아니라 모든 자리에 붙는 수식어다. 접합부는 어느 분류에도 없다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a>, <a class="ref" href="#C7">C7</a>, <a class="ref" href="#C10">C10</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>그래서 어긋나는 값은 &#39;나눠 놓기&#39;다. 원문에서 나눔은 가운데에도, 가장자리에도, 바깥에도 붙는다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. 곧 자리가 아니라 수와 흩음의 값이다. #89 의 판정 식도 이미 수를 먼저 보고 하나일 때만 자리를 본다 <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 그 결과 둘레에 탑 여섯을 낸 로이즈 빌딩은 &#39;바깥&#39;이 아니라 &#39;나눠 놓기&#39;로 매겨진다(4절). 우리 분류에서는 코어 축을 <strong>자리</strong>(가운데·가장자리·바깥)와 <strong>수</strong>(하나·양끝·나눠 놓기)의 두 칸으로 나누는 편이 원문과 맞다(결정 요청 가).</p>
+</section>
+<section id="s2"><h2>2. 접합부 코어의 근거: 문헌이 말하는 것과 말하지 않는 것</h2>
+<p><strong>접합부</strong>, 곧 매스의 날개가 꺾이거나 만나는 자리에 코어를 두라는 규칙을 그대로 적은 문헌은 찾지 못했다(표 1). 이슈가 든 네 근거(피난 거리, 채광, 구조 강성, 동선 분기)를 하나씩 찾아보니, 문헌은 각 근거의 바탕은 말하지만 &#39;그래서 접합부&#39;라는 결론은 말하지 않는다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 결론을 잇는 것은 우리 계산과 사례다.</p>
+<div class="table-wrap"><table><caption>표 1. 접합부 코어 규칙 후보. 근거 갈래는 이슈의 넷(피난 거리, 채광, 구조 강성, 동선 분기)에 향을 더했다. 등급은 규칙을 그 꼴로 말한 근거 가운데 가장 높은 것이다. 규칙을 받치는 사례나 계산의 등급은 따로 적었다.</caption><thead><tr><th>규칙</th><th>근거 갈래</th><th>규칙 자체의 근거</th><th>받치는 것</th><th>사례 맞음/어긋남</th></tr></thead><tbody><tr><td><strong>R1</strong> 날개 셋 이상이 한 점에서 만나면 코어를 그 점에 둔다.</td><td>채광, 피난 거리, 구조</td><td>추정 <sup class="refs"><a class="ref" href="#C44">C44</a></sup></td><td>계산: 창에서 먼 바닥이 그 점에만 생기고, 보행거리가 가장 짧다(원문, C40, C41). 사례: 부르즈 할리파의 날개가 코어를 버틴다는 설계 설명(2차, C29), 레이크 포인트(2차, C30)</td><td>3 / 1</td></tr><tr><td><strong>R2</strong> 덩어리가 ㄱ자로 꺾이면 접합부(안쪽 모서리 쪽)에 코어를 둔다.</td><td>피난 거리, 구조(편심), 채광</td><td>추정 <sup class="refs"><a class="ref" href="#C44">C44</a></sup></td><td>계산: 끝 코어보다 거리 61%, 편심 0.67 대 1.36(원문, C41, C42). 비대칭 코어가 비틀림을 부른다(2차, C12). 사례: 트렐릭(원문, C32)</td><td>2 / 0</td></tr><tr><td><strong>R3</strong> 직통계단 둘 이상이 필요하면 가장 먼 두 계단의 출입구를 평면 대각선의 1/2(스프링클러가 있으면 1/3) 이상 띄운다. 그래서 접합부 코어 하나에 계단을 모두 모으지 못한다.</td><td>피난 거리</td><td>2차자료 <sup class="refs"><a class="ref" href="#C15">C15</a></sup></td><td>계산: 8 m 코어 하나로는 ㄱ자 날개가 16.5 m 를 넘으면 1/3 조건을 못 채운다(원문, C42). 보행거리 상한 30·50·40 m(2차, C14)</td><td>0 / 2</td></tr><tr><td><strong>R4</strong> 더운 기후에서는 코어를 더운 쪽(동·서) 외벽에 붙인다.</td><td>향(열 완충)</td><td>원문확인 <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C13">C13</a></sup></td><td>사례: 메나라 메시니아가(원문, C24). 외벽을 따라 둔 코어는 스스로 빛과 바람을 받는다(원문, C28)</td><td>1 / 1</td></tr><tr><td><strong>R5</strong> 바닥이 정사각형에 가까우면 가운데 코어, 길면 끝·나눔 코어가 맞는다.</td><td>바닥 모양(사무 깊이)</td><td>2차자료 <sup class="refs"><a class="ref" href="#C48">C48</a></sup></td><td>#89 C27 을 이번에도 원문으로 열지 못했다</td><td>4 / 5</td></tr><tr><td><strong>R6</strong> 날개가 만나는 재입 모서리가 크면 이음매로 날개를 떼어 각자 서게 한다.</td><td>구조 강성</td><td>2차자료 <sup class="refs"><a class="ref" href="#C18">C18</a>, <a class="ref" href="#C19">C19</a></sup></td><td>재입 모서리에 힘이 몰린다는 것은 원문(C18). 그 자리에 코어를 두라는 문헌은 찾지 못했다(C20)</td><td>0 / 0</td></tr><tr><td><strong>R7</strong> 한 계단실에서 세대가 여러 방위로 갈라지면 계단실을 갈림의 가운데에 둔다.</td><td>동선 분기</td><td>추정 <sup class="refs"><a class="ref" href="#C44">C44</a></sup></td><td>사례: 하이포인트 I 의 계단실마다 네 방위 네 세대(2차, C31). 공동주택 코어를 주호 출입구로 가는 축으로 나눈 분류(원문, C21)</td><td>0 / 0</td></tr></tbody></table></div>
+<p>피난 거리는 법이 숫자로 정한다. 거실의 각 부분에서 가장 가까운 직통계단까지 30 m, 내화구조면 50 m 이고 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>, 계단을 둘 이상 둘 때 가장 먼 두 계단 출입구는 평면 최대 대각선의 절반 이상 떨어져야 한다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 두 계단 사이에는 거실과 이어진 통로도 있어야 한다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>. 앞의 조건은 코어를 가운데로 당기고, 뒤의 조건은 계단을 떼어 놓는다. 두 조건을 함께 채우는 꼴이 &#39;접합부 코어 + 날개 끝 계단&#39;이다(3절). 층당 4세대 이하 공동주택은 두 계단 의무에서 빠진다고 알고 있지만 조문으로 확인하지 못했다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>.</p>
+<p>구조 문헌은 재입 모서리를 위험한 자리로 본다. 큰 재입 모서리는 평면 비정형이고 힘이 몰린다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. 그러나 그 해법으로 드는 것은 이음매로 날개를 떼어 따로 서게 하는 것이다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>. 코어를 모서리에 두라는 말은 이번에 읽은 범위에서 찾지 못했다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 비대칭 코어가 비틀림을 부른다는 지적은 있다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. 국내 Y자형 아파트 연구도 코어 벽이 횡변위를 잡는다고 보지만 자리는 묻지 않았다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. 우리 말로 바꾸면, 구조는 &#39;코어를 바닥 무게중심 가까이&#39;를 말하고, 꺾인 매스에서 그 자리가 접합부 근처라는 것은 계산으로 보일 일이다.</p>
+<p>채광과 향은 다른 방향의 규칙을 낸다. 더운 기후에서는 코어를 더운 쪽에 두어 열을 막는 것이 에너지를 가장 줄였다 <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C13">C13</a></sup>. 이것은 원문으로 확인한 유일한 자리 규칙이지만 접합부 규칙이 아니라 향 규칙이다. 외벽을 따라 둔 코어는 스스로 빛과 바람을 받는다는 진술도 있다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>. 반대로 &#39;빛이 불리한 자리를 코어로 채운다&#39;는 문장은 찾지 못했다. 가장자리 코어는 동선이 길고 피난 거리가 어렵다는 약점도 지적된다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>.</p>
+<p>국내 공동주택 문헌은 꼴은 말하고 코어 자리는 말하지 않는다. 탑상 평면은 Y·X·T 형과 L·Y·ㅁ·양날개 결합으로 정리되고 <sup class="refs"><a class="ref" href="#C22">C22</a>, <a class="ref" href="#C23">C23</a></sup>, 코어는 동선 방식·출입 축·접근 세대 수로 분류된다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 비정형 초고층 코어 연구도 모양과 면적만 다룬다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 동선 분기의 근거는 사례 하나에서 나온다. 하이포인트 I 은 계단실 하나가 네 방위의 네 세대를 거느린다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 바닥 모양에 따라 코어 유형이 갈린다는 #89 의 진술은 이번에도 원문으로 확인하지 못했다 <sup class="refs"><a class="ref" href="#C48">C48</a></sup>.</p>
+</section>
+<section id="s3"><h2>3. 계산으로 본 접합부: 거리, 빛, 편심, 두 계단</h2>
+<p>날개가 만나는 자리는 창에서 가장 먼 바닥이 생기는 유일한 자리다(그림 1, 표 2). 깊이 15 m 날개를 다섯 꼴로 이었다. 한 줄에서는 어느 바닥도 외벽에서 7.5 m 를 넘지 않는다. ㄱ·T·Y·십자에서는 넘는 바닥이 5~46 m² 생기고 모두 접합부 가운데 3 m 안에 있다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. 8 × 8 m 코어를 접합부에 두면 그 바닥의 대부분을 덮는다.</p>
+<figure id="F1" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 66" role="img" aria-label="한 줄(접합부 없음)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="82,49.19 147.63,49.19 147.63,16.38 82,16.38" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="82,16.38 16.38,16.38 16.38,49.19 82,49.19" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="73.25,41.53 90.75,41.53 90.75,24.03 73.25,24.03" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="82,49.19 147.63,49.19" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="147.63,49.19 147.63,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="147.63,16.38 16.38,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,16.38 16.38,49.19" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,49.19 82,49.19" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    
+  </svg><div class="panel-title">(a) 한 줄(접합부 없음)</div></div><div class="panel" style="flex:0 1 115px"><svg viewBox="0 0 115 115" role="img" aria-label="ㄱ자(둘이 직각)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="16.38,98.41 98.41,98.41 98.41,65.59 16.38,65.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="49.19,98.41 49.19,16.38 16.38,16.38 16.38,98.41" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="32.78,82 44.81,82 44.81,80.91 33.88,69.97 32.78,69.97" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24.03,90.75 41.53,90.75 41.53,73.25 24.03,73.25" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="16.38,98.41 98.41,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,98.41 98.41,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,65.59 49.19,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,65.59 16.38,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="49.19,65.59 49.19,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="49.19,16.38 16.38,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,16.38 16.38,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,98.41 49.19,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    
+  </svg><div class="panel-title">(b) ㄱ자(둘이 직각)</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 115" role="img" aria-label="T자(셋, 직각)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="82,98.41 147.63,98.41 147.63,65.59 82,65.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="82,65.59 16.38,65.59 16.38,98.41 82,98.41" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="98.41,82 98.41,16.38 65.59,16.38 65.59,82" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.97,82 94.03,82 94.03,80.91 83.09,69.97 80.91,69.97 69.97,80.91" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="73.25,90.75 90.75,90.75 90.75,73.25 73.25,73.25" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="82,98.41 147.63,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="147.63,98.41 147.63,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="147.63,65.59 98.41,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.59,65.59 16.38,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,65.59 16.38,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,98.41 82,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,65.59 98.41,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,16.38 65.59,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.59,16.38 65.59,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    
+  </svg><div class="panel-title">(c) T자(셋, 직각)</div></div><div class="panel" style="flex:0 1 163px"><svg viewBox="0 0 163 145" role="img" aria-label="Y자(셋, 120도)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="97.82,82 97.82,16.38 65,16.38 65,82" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="73.21,67.78 16.38,100.59 32.78,129.03 89.61,96.22" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="73.21,96.22 130.04,129.03 146.44,100.59 89.61,67.78" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="97.84,72.51 81.41,63.03 64.98,72.51 64.98,91.49 81.41,100.97 97.84,91.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="77.63,84.19 85.28,84.19 85.28,83.09 82,77.63 80.91,77.63 77.63,83.09" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="72.66,90.75 90.16,90.75 90.16,73.25 72.66,73.25" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="97.82,73.25 97.82,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="97.82,16.38 65,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65,16.38 65,73.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.64,72.16 16.38,100.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,100.59 32.78,129.03" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="32.78,129.03 82.04,100.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="80.78,100.59 130.04,129.03" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="130.04,129.03 146.44,100.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="146.44,100.59 97.18,72.16" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    
+  </svg><div class="panel-title">(d) Y자(셋, 120도)</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 164" role="img" aria-label="십자(넷)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="82,98.41 147.63,98.41 147.63,65.59 82,65.59" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="98.41,82 98.41,16.38 65.59,16.38 65.59,82" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="82,65.59 16.38,65.59 16.38,98.41 82,98.41" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="65.59,82 65.59,147.63 98.41,147.63 98.41,82" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.97,83.09 80.91,94.03 83.09,94.03 94.03,83.09 94.03,80.91 83.09,69.97 80.91,69.97 69.97,80.91" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="73.25,90.75 90.75,90.75 90.75,73.25 73.25,73.25" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="98.41,98.41 147.63,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="147.63,98.41 147.63,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="147.63,65.59 98.41,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,65.59 98.41,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,16.38 65.59,16.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.59,16.38 65.59,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.59,65.59 16.38,65.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,65.59 16.38,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.38,98.41 65.59,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.59,98.41 65.59,147.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="65.59,147.63 98.41,147.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="98.41,147.63 98.41,98.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    <g class="fig-scale"><line x1="12" y1="156" x2="40.44" y2="156" /><text x="46.44" y="156" dominant-baseline="central">13m</text></g>
+  </svg><div class="panel-title">(e) 십자(넷)</div></div></div>
+<figcaption><b>F1</b> 날개가 만나는 자리만 창에서 멀다. 깊이 15 m 날개를 접합부 가운데에서 30 m 씩 뻗은 다섯 꼴이다. 파란 칸은 외벽에서 7.5 m(깊이의 절반)보다 먼 바닥이고, 가는 선 네모는 접합부에 놓은 8 × 8 m 코어 자리다. 한 줄에는 파란 칸이 없고, 나머지 넷은 모두 접합부에 생긴다. 넓이는 Y 5 m², ㄱ 11.5 m², T 23 m², 십자 46 m² 다. 우리 시험 평면이다 <sup class="refs"><a class="ref" href="#C40">C40</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 2. 접합부 시험(계산값). 깊이 15 m, 날개 30 m. 어두운 바닥은 외벽에서 7.5 m 밖, 편심은 코어와 바닥의 무게중심 거리 ÷ 바닥의 회전반경이다(비교용 숫자) <sup class="refs"><a class="ref" href="#C40">C40</a>, <a class="ref" href="#C41">C41</a></sup>.</caption><thead><tr><th>꼴</th><th>바닥 m²</th><th>어두운 바닥 m²</th><th>그 중심과 접합부 거리</th><th>코어가 덮은 어두운 바닥</th><th>최대 거리: 접합부 / 끝</th><th>편심: 접합부 / 끝</th></tr></thead><tbody><tr><td>한 줄(접합부 없음)</td><td>900</td><td>0</td><td>-</td><td>-</td><td>27.4 / 53.4 m</td><td>0 / 1.46</td></tr><tr><td>ㄱ자(둘이 직각)</td><td>900</td><td>11.5</td><td>2.3 m</td><td>87%</td><td>27.4 / 44.7 m</td><td>0.67 / 1.36</td></tr><tr><td>T자(셋, 직각)</td><td>1237.5</td><td>23</td><td>1.6 m</td><td>87%</td><td>27.4 / 53.4 m</td><td>0.29 / 1.49</td></tr><tr><td>Y자(셋, 120도)</td><td>1253</td><td>5</td><td>0 m</td><td>100%</td><td>28.1 / 51.2 m</td><td>0.01 / 1.41</td></tr><tr><td>십자(넷)</td><td>1575</td><td>46</td><td>0 m</td><td>87%</td><td>27.4 / 53.4 m</td><td>0 / 1.37</td></tr></tbody></table></div>
+<p>같은 시험에서 접합부 코어는 보행거리와 편심을 함께 줄인다. 모든 꼴에서 접합부 코어의 최대 거리가 날개 끝 코어보다 짧다 <sup class="refs"><a class="ref" href="#C41">C41</a></sup>. 이것은 법이 거리를 묻고 <sup class="refs"><a class="ref" href="#C14">C14</a></sup> 구조 문헌이 비대칭을 경계하는 <sup class="refs"><a class="ref" href="#C12">C12</a></sup> 두 바탕을 접합부로 잇는 계산이다. ㄱ자에서는 코어를 접합부 가운데보다 안쪽 모서리 쪽으로 옮길 때 편심이 0.67 에서 0.34 로 더 줄었다. 바닥 무게중심이 안쪽 모서리 쪽에 있기 때문이다.</p>
+<figure id="F2" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 164" role="img" aria-label="접합부 하나" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.75,145.25 145.25,145.25 145.25,94.65 18.75,94.65" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.35,145.25 69.35,18.75 18.75,18.75 18.75,145.25" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="18.75,145.25 145.25,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,145.25 145.25,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,94.65 69.35,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,94.65 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,94.65 69.35,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,18.75 18.75,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,18.75 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,145.25 69.35,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="30.55,133.45 57.54,133.45 57.54,106.46 30.55,106.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><polyline points="19.76,19.42 31.57,107.13" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="35.06,95.56 31.57,107.13 25.15,96.9" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(a) 접합부 하나</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 164" role="img" aria-label="접합부 안쪽 모서리" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.75,145.25 145.25,145.25 145.25,94.65 18.75,94.65" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.35,145.25 69.35,18.75 18.75,18.75 18.75,145.25" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="18.75,145.25 145.25,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,145.25 145.25,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,94.65 69.35,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,94.65 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,94.65 69.35,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,18.75 18.75,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,18.75 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,145.25 69.35,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="42.36,121.64 69.35,121.64 69.35,94.65 42.36,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><polyline points="19.76,19.42 43.37,95.33" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="44.88,83.34 43.37,95.33 35.33,86.31" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(b) 접합부 안쪽 모서리</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 164" role="img" aria-label="날개 끝 하나" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.75,145.25 145.25,145.25 145.25,94.65 18.75,94.65" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.35,145.25 69.35,18.75 18.75,18.75 18.75,145.25" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="18.75,145.25 145.25,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,145.25 145.25,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,94.65 69.35,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,94.65 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,94.65 69.35,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,18.75 18.75,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,18.75 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,145.25 69.35,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="118.27,133.45 145.25,133.45 145.25,106.46 118.27,106.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><polyline points="19.76,19.42 119.28,107.13" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="114.33,96.11 119.28,107.13 107.72,103.61" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(c) 날개 끝 하나</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 164" role="img" aria-label="두 날개 끝" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.75,145.25 145.25,145.25 145.25,94.65 18.75,94.65" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.35,145.25 69.35,18.75 18.75,18.75 18.75,145.25" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="18.75,145.25 145.25,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,145.25 145.25,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,94.65 69.35,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,94.65 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,94.65 69.35,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,18.75 18.75,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,18.75 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,145.25 69.35,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="118.27,133.45 145.25,133.45 145.25,106.46 118.27,106.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="30.55,45.73 57.54,45.73 57.54,18.75 30.55,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><polyline points="19.76,144.24 31.57,44.72" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="25.31,55.05 31.57,44.72 35.24,56.23" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(d) 두 날개 끝</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 164" role="img" aria-label="접합부 + 먼 끝 계단" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.75,145.25 145.25,145.25 145.25,94.65 18.75,94.65" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="69.35,145.25 69.35,18.75 18.75,18.75 18.75,145.25" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="18.75,145.25 145.25,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,145.25 145.25,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.25,94.65 69.35,94.65" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,94.65 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,94.65 69.35,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="69.35,18.75 18.75,18.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,18.75 18.75,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="18.75,145.25 69.35,145.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="30.55,133.45 57.54,133.45 57.54,106.46 30.55,106.46" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="131.76,130.07 145.25,130.07 145.25,109.83 131.76,109.83" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><polyline points="19.76,19.42 31.57,107.13" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="35.06,95.56 31.57,107.13 25.15,96.9" style="fill:var(--fig-accent)" /></g>
+    <g class="fig-scale"><line x1="12" y1="156" x2="38.99" y2="156" /><text x="44.99" y="156" dominant-baseline="central">8m</text></g>
+  </svg><div class="panel-title">(e) 접합부 + 먼 끝 계단</div></div></div>
+<figcaption><b>F2</b> ㄱ자 하나에서 코어 자리만 바꾼 다섯 안. 파란 화살표는 코어에서 가장 먼 바닥에서 가장 가까운 계단까지다(벽이 없는 바닥의 칸 최단거리라 실제 보행거리의 아래 경계). 최대 거리는 접합부 하나 27.4 m, 접합부 안쪽 모서리 25.4 m, 날개 끝 하나 44.7 m, 두 날개 끝 30.9 m, 접합부 + 먼 끝 계단 27.4 m. 접합부 코어는 거리가 날개 끝 코어의 61% 이고 편심도 작지만, 혼자서는 계단 둘의 거리 조건을 못 채운다(표 3). 우리 시험 평면이다 <sup class="refs"><a class="ref" href="#C41">C41</a>, <a class="ref" href="#C42">C42</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>그러나 접합부 코어 하나로는 계단 둘의 거리 조건을 못 채운다(표 3). ㄱ자의 대각선은 53 m 인데 8 m 코어 안에서 두 계단을 아무리 떼어도 11.3 m 다. 스프링클러 조건(1/3)을 채우려면 날개가 16.5 m 이하여야 한다 <sup class="refs"><a class="ref" href="#C42">C42</a></sup>. 먼 날개 끝에 계단 하나를 더하면 계단 사이가 28 m 가 되어 1/2 조건도 채운다. 우리 해석으로는 &#39;접합부 코어&#39;는 홀로 서는 규칙이 아니라 날개 끝 계단과 짝을 이루는 규칙이다.</p>
+<div class="table-wrap"><table><caption>표 3. ㄱ자의 코어 자리 다섯(계산값). 계단 사이는 코어 하나면 그 대각선(11.3 m, 두 계단을 코어 양 모서리에 둔다고 친 가장 좋은 경우), 둘이면 중심 거리다. 평면 대각선은 53 m 이다. 1/2·1/3 은 피난·방화 규칙 제8조 ② 1호의 조건이다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C42">C42</a></sup>.</caption><thead><tr><th>안</th><th>코어 값(규칙)</th><th>최대 거리</th><th>편심</th><th>계단 사이</th><th>1/2 조건</th><th>1/3 조건(스프링클러)</th></tr></thead><tbody><tr><td>접합부 하나</td><td>가운데</td><td>27.4 m</td><td>0.67</td><td>11.3 m</td><td>못 채움</td><td>못 채움</td></tr><tr><td>접합부 안쪽 모서리</td><td>가운데</td><td>25.4 m</td><td>0.34</td><td>11.3 m</td><td>못 채움</td><td>못 채움</td></tr><tr><td>날개 끝 하나</td><td>가장자리</td><td>44.7 m</td><td>1.36</td><td>11.3 m</td><td>못 채움</td><td>못 채움</td></tr><tr><td>두 날개 끝</td><td>양끝</td><td>30.9 m</td><td>0.57</td><td>36.8 m</td><td>채움</td><td>채움</td></tr><tr><td>접합부 + 먼 끝 계단</td><td>양끝</td><td>27.4 m</td><td>0.48</td><td>28 m</td><td>채움</td><td>채움</td></tr></tbody></table></div>
+</section>
+<section id="s4"><h2>4. 지어진 건물 13동: 두 번 매기고 규칙에 대 보기</h2>
+<p>지어진 건물 13동의 코어 자리를 두 번 매겨 값은 12동(92%), 접합부 여부는 12동(92%)이 일치했다 <sup class="refs"><a class="ref" href="#C43">C43</a></sup>. 첫째 매김은 출처의 글을 읽고 손으로, 둘째 매김은 글을 따라 다시 그린 단순 평면에 #89 의 판정 식을 걸어 매겼다. 둘째 매김의 폴리곤은 첫째 매김과 같은 글에서 나왔으므로, 두 매김은 독립된 두 사람의 판정이 아니라 글과 규칙이 맞는지를 본다.</p>
+<figure id="F4" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 144px"><svg viewBox="0 0 144 129" role="img" aria-label="레이크 포인트 타워 · 가운데 · 접합부" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="87.81,71.67 87.81,15.53 56.23,15.53 56.23,71.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="64.12,58 15.51,86.07 31.3,113.4 79.91,85.33" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="64.12,85.33 112.74,113.4 128.53,86.07 79.91,58" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="87.82,62.54 72.02,53.42 56.21,62.54 56.21,80.79 72.02,89.91 87.82,80.79" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="87.81,62.89 87.81,15.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="87.81,15.53 56.23,15.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="56.23,15.53 56.23,62.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="56.53,62.39 15.51,86.07" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="15.51,86.07 31.3,113.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="31.3,113.4 72.32,89.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="71.72,89.72 112.74,113.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="112.74,113.4 128.53,86.07" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="128.53,86.07 87.51,62.39" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="72.02,89.89 87.81,62.54 56.23,62.54" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="72.02" cy="71.67" r="4" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(a) 레이크 포인트 타워 · 가운데 · 접합부</div></div><div class="panel" style="flex:0 1 164px"><svg viewBox="0 0 164 146" role="img" aria-label="부르즈 할리파 · 가운데 · 접합부" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="99.56,82.25 99.56,15.58 64.47,15.58 64.47,82.25" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="73.25,67.05 15.51,100.39 33.05,130.77 90.79,97.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="73.25,97.44 130.98,130.77 148.53,100.39 90.79,67.05" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="99.58,72.11 82.02,61.96 64.46,72.11 64.46,92.39 82.02,102.53 99.58,92.39" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="99.56,72.6 99.56,15.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="99.56,15.58 64.47,15.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="64.47,15.58 64.47,72.6" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="64.89,71.88 15.51,100.39" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="15.51,100.39 33.05,130.77" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="33.05,130.77 82.44,102.26" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="81.6,102.26 130.98,130.77" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="130.98,130.77 148.53,100.39" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="148.53,100.39 99.14,71.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="95.68,74.35 82.02,66.46 68.35,74.35 68.35,90.14 82.02,98.04 95.68,90.14" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="82.02" cy="82.25" r="4" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(b) 부르즈 할리파 · 가운데 · 접합부</div></div><div class="panel" style="flex:0 1 126px"><svg viewBox="0 0 126 80" role="img" aria-label="하이포인트 I · 나눠 놓기 · 접합부" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="32.18,64.63 47.96,64.63 47.96,15.51 32.18,15.51" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="15.51,47.96 64.63,47.96 64.63,32.18 15.51,32.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="77.79,64.63 93.58,64.63 93.58,15.51 77.79,15.51" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="61.12,47.96 110.25,47.96 110.25,32.18 61.12,32.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="32.18,64.63 47.96,64.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="47.96,64.63 47.96,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="47.96,32.18 47.96,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="47.96,15.51 32.18,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="32.18,15.51 32.18,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="32.18,47.96 32.18,64.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="15.51,47.96 32.18,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="47.96,47.96 64.63,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="64.63,32.18 47.96,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="32.18,32.18 15.51,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="15.51,32.18 15.51,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="77.79,64.63 93.58,64.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="93.58,64.63 93.58,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="93.58,32.18 93.58,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="93.58,15.51 77.79,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="77.79,15.51 77.79,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="77.79,47.96 77.79,64.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="61.12,47.96 77.79,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="93.58,47.96 110.25,47.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="110.25,47.96 110.25,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="110.25,32.18 93.58,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="77.79,32.18 61.12,32.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="35.68,44.46 44.46,44.46 44.46,35.68 35.68,35.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="81.3,44.46 90.07,44.46 90.07,35.68 81.3,35.68" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="40.07" cy="40.07" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="85.68" cy="40.07" r="4" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(c) 하이포인트 I · 나눠 놓기 · 접합부</div></div><div class="panel" style="flex:0 1 157px"><svg viewBox="0 0 157 98" role="img" aria-label="트렐릭 타워 · 바깥" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="36.56,38.32 141.82,38.32 141.82,15.51 36.56,15.51" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="36.56,82.18 59.37,82.18 59.37,38.32 36.56,38.32" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="29.54,29.54 36.56,29.54 36.56,24.28 29.54,24.28" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="59.37,38.32 141.82,38.32" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="141.82,38.32 141.82,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="141.82,15.51 36.56,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="36.56,15.51 36.56,38.32" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="36.56,82.18 59.37,82.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="59.37,82.18 59.37,38.32" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="36.56,38.32 36.56,82.18" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="15.51,34.81 29.54,34.81 29.54,19.02 15.51,19.02" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="47.96" cy="26.91" r="4" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(d) 트렐릭 타워 · 바깥</div></div><div class="panel" style="flex:0 1 136px"><svg viewBox="0 0 136 123" role="img" aria-label="코메르츠방크 타워 · 나눠 놓기 · 접합부" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="68.07,15.51 15.51,106.56 120.63,106.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="68.07,58.67 52.88,84.98 83.26,84.98" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="68.07,15.51 15.51,106.56" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="15.51,106.56 120.63,106.56" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="120.63,106.56 68.07,15.51" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="60.63,26.67 60.63,41.54 75.51,41.54 75.51,26.67" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="28.88,107.44 41.77,99.98 34.33,87.09 21.44,94.54" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="114.7,94.54 101.81,87.09 94.37,99.98 107.26,107.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><circle cx="68.07" cy="34.11" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="31.61" cy="97.26" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="104.53" cy="97.26" r="4" style="fill:var(--fig-accent)" /></g>
+    <g class="fig-scale"><line x1="12" y1="115" x2="34.81" y2="115" /><text x="40.81" y="115" dominant-baseline="central">13m</text></g>
+  </svg><div class="panel-title">(e) 코메르츠방크 타워 · 나눠 놓기 · 접합부</div></div></div>
+<figcaption><b>F4</b> 날개 접합부가 있는 다섯 동. 출처의 서술을 따라 다시 그린 단순 평면이고 치수는 어림이다. 굵은 테두리 칸이 코어, 파란 점이 날개 접합부다. 칸 제목은 둘째 매김(폴리곤 규칙)의 값이다. 레이크 포인트와 부르즈 할리파는 세 날개가 만나는 점에, 하이포인트 I 은 십자마다 가운데에 코어가 있다. 트렐릭은 ㄱ자의 모서리 밖에, 코메르츠방크는 세 모서리에 둔다(모서리 자리는 추정) <sup class="refs"><a class="ref" href="#C29">C29~C32</a>, <a class="ref" href="#C36">C36</a>, <a class="ref" href="#C37">C37</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<figure id="F5" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 200px"><svg viewBox="0 0 200 156" role="img" aria-label="로이즈 빌딩 · 나눠 놓기" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.96,121.8 165.72,121.8 165.72,33.96 33.96,33.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="77.88,99.84 121.8,99.84 121.8,55.92 77.88,55.92" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="33.96,121.8 165.72,121.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="165.72,121.8 165.72,33.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="165.72,33.96 33.96,33.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="33.96,33.96 33.96,121.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="165.72,112.04 182.8,112.04 182.8,94.96 165.72,94.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="165.72,60.8 182.8,60.8 182.8,43.72 165.72,43.72" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="131.56,33.96 148.64,33.96 148.64,16.88 131.56,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="51.04,33.96 68.12,33.96 68.12,16.88 51.04,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="16.88,77.88 33.96,77.88 33.96,60.8 16.88,60.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="94.96,138.88 112.04,138.88 112.04,121.8 94.96,121.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(a) 로이즈 빌딩 · 나눠 놓기</div></div><div class="panel" style="flex:0 1 190px"><svg viewBox="0 0 190 78" role="img" aria-label="인랜드 스틸 빌딩 · 바깥" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="16.88,60.8 148.64,60.8 148.64,16.88 16.88,16.88" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="16.88,60.8 148.64,60.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="148.64,60.8 148.64,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="148.64,16.88 16.88,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="16.88,16.88 16.88,60.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="148.64,55.92 173.04,55.92 173.04,21.76 148.64,21.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(b) 인랜드 스틸 빌딩 · 바깥</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 114" role="img" aria-label="HSBC 본점 · 양끝" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="36.4,97.4 170.6,97.4 170.6,16.88 36.4,16.88" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="36.4,97.4 170.6,97.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="170.6,97.4 170.6,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="170.6,16.88 36.4,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="36.4,16.88 36.4,97.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="16.88,97.4 36.4,97.4 36.4,16.88 16.88,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="170.6,97.4 190.12,97.4 190.12,16.88 170.6,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(c) HSBC 본점 · 양끝</div></div><div class="panel" style="flex:0 1 151px"><svg viewBox="0 0 151 126" role="img" aria-label="라킨 빌딩 · 나눠 놓기" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="26.64,99.84 124.24,99.84 124.24,26.64 26.64,26.64" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="51.04,77.88 99.84,77.88 99.84,48.6 51.04,48.6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="26.64,99.84 124.24,99.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="124.24,99.84 124.24,26.64" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="124.24,26.64 26.64,26.64" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="26.64,26.64 26.64,99.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="16.88,109.6 36.4,109.6 36.4,90.08 16.88,90.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="114.48,109.6 134,109.6 134,90.08 114.48,90.08" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="114.48,36.4 134,36.4 134,16.88 114.48,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="16.88,36.4 36.4,36.4 36.4,16.88 16.88,16.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g class="fig-scale"><line x1="12" y1="118" x2="36.40" y2="118" /><text x="42.40" y="118" dominant-baseline="central">10m</text></g>
+  </svg><div class="panel-title">(d) 라킨 빌딩 · 나눠 놓기</div></div></div>
+<figcaption><b>F5</b> 코어를 바닥 밖이나 끝으로 뺀 네 동. 바닥 안의 가는 선 네모는 아트리움·빛 마당이다. 로이즈와 라킨은 가운데를 비우고 코어를 둘레로 흩었다. 첫째 매김과 둘째 매김이 갈린 것은 로이즈 하나다. 글로는 바깥, 규칙으로는 수가 여섯이라 나눠 놓기가 된다 <sup class="refs"><a class="ref" href="#C33">C33~C35</a>, <a class="ref" href="#C38">C38</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<figure id="F6" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 192px"><svg viewBox="0 0 192 192" role="img" aria-label="메나라 메시니아가 · 가장자리" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="172.13,95.88 169.53,76.13 161.91,57.75 149.78,41.97 134,29.84 115.62,22.22 95.88,19.63 76.13,22.22 57.75,29.84 41.97,41.97 29.84,57.75 22.22,76.13 19.63,95.88 22.22,115.62 29.84,134 41.97,149.78 57.75,161.91 76.13,169.53 95.88,172.13 115.62,169.53 134,161.91 149.78,149.78 161.91,134 169.53,115.62" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="172.13,95.88 169.53,76.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="169.53,76.13 161.91,57.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="161.91,57.75 149.78,41.97" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="149.78,41.97 134,29.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="134,29.84 115.62,22.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="115.62,22.22 95.88,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="95.88,19.63 76.13,22.22" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="76.13,22.22 57.75,29.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="57.75,29.84 41.97,41.97" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="41.97,41.97 29.84,57.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="29.84,57.75 22.22,76.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="22.22,76.13 19.63,95.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="19.63,95.88 22.22,115.62" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="22.22,115.62 29.84,134" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="29.84,134 41.97,149.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="41.97,149.78 57.75,161.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="57.75,161.91 76.13,169.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="76.13,169.53 95.88,172.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="95.88,172.13 115.62,169.53" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="115.62,169.53 134,161.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="134,161.91 149.78,149.78" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="149.78,149.78 161.91,134" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="161.91,134 169.53,115.62" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="169.53,115.62 172.13,95.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="141.63,118.75 170.6,118.75 170.6,73 141.63,73" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(a) 메나라 메시니아가 · 가장자리</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 207" role="img" aria-label="콤타르 · 가운데" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="187.38,103.5 176.13,61.56 145.44,30.87 103.5,19.63 61.56,30.87 30.87,61.56 19.63,103.5 30.87,145.44 61.56,176.13 103.5,187.38 145.44,176.13 176.13,145.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="187.38,103.5 176.13,61.56" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="176.13,61.56 145.44,30.87" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.44,30.87 103.5,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="103.5,19.63 61.56,30.87" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="61.56,30.87 30.87,61.56" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="30.87,61.56 19.63,103.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="19.63,103.5 30.87,145.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="30.87,145.44 61.56,176.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="61.56,176.13 103.5,187.38" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="103.5,187.38 145.44,176.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="145.44,176.13 176.13,145.44" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="176.13,145.44 187.38,103.5" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="76.81,130.19 130.19,130.19 130.19,76.81 76.81,76.81" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(b) 콤타르 · 가운데</div></div><div class="panel" style="flex:0 1 108px"><svg viewBox="0 0 108 199" role="img" aria-label="111 웨스트 57번가 · 가장자리" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="19.63,179.75 88.25,179.75 88.25,19.63 19.63,19.63" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="19.63,179.75 88.25,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.25,179.75 88.25,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.25,19.63 19.63,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="19.63,19.63 19.63,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="34.88,50.13 73,50.13 73,19.63 34.88,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(c) 111 웨스트 57번가 · 가장자리</div></div><div class="panel" style="flex:0 1 116px"><svg viewBox="0 0 116 169" role="img" aria-label="53 웨스트 53 · 가장자리" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="19.63,149.25 95.88,149.25 95.88,19.63 19.63,19.63" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="19.63,149.25 95.88,149.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="95.88,149.25 95.88,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="95.88,19.63 19.63,19.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="19.63,19.63 19.63,149.25" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="19.63,103.5 50.13,103.5 50.13,57.75 19.63,57.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g class="fig-scale"><line x1="12" y1="161" x2="31.06" y2="161" /><text x="37.06" y="161" dominant-baseline="central">5m</text></g>
+  </svg><div class="panel-title">(d) 53 웨스트 53 · 가장자리</div></div></div>
+<figcaption><b>F6</b> 점 꼴 네 동. 메나라 메시니아가는 더운 쪽(동쪽)에, 콤타르는 가운데에 코어를 두었다. 두 뉴욕 초고층은 한쪽 가장자리에 코어를 붙였다. 위가 북쪽이 아니고, 동쪽만 오른쪽으로 맞췄다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C24">C24</a>, <a class="ref" href="#C25">C25</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 4. 지어진 건물 13동의 코어 자리 매김. 첫째(A)는 출처의 글을 읽고 손으로, 둘째(B)는 다시 그린 폴리곤에 #89 의 판정 식을 걸어 매겼다. 값 일치 12/13(92%), 접합부 여부 일치 12/13(92%).</caption><thead><tr><th>건물</th><th>꼴</th><th>A 글</th><th>B 규칙</th><th>접합부 A/B</th><th>출처의 서술</th><th>근거</th></tr></thead><tbody><tr><td>레이크 포인트 타워(시카고, 주거)</td><td>Y(날개 셋)</td><td>가운데</td><td>가운데</td><td>예 / 예</td><td>세 날개 가운데의 삼각 코어(폭 18 m, 승강기 아홉, 계단 셋)</td><td>2차 <sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>부르즈 할리파(두바이, 복합)</td><td>Y(날개 셋)</td><td>가운데</td><td>가운데</td><td>예 / 예</td><td>세 날개가 버티는 육각 가운데 코어</td><td>2차 <sup class="refs"><a class="ref" href="#C29">C29</a></sup></td></tr><tr><td>하이포인트 I(런던, 주거)</td><td>겹십자(십자 둘)</td><td>나눠 놓기</td><td>나눠 놓기</td><td>예 / 예</td><td>계단실마다 네 방위로 네 세대, 안쪽 홀 양끝에 승강기와 계단</td><td>2차 <sup class="refs"><a class="ref" href="#C31">C31</a></sup></td></tr><tr><td>트렐릭 타워(런던, 주거)</td><td>ㄱ자(판 + 낮은 날개)</td><td>바깥</td><td>바깥</td><td>예 / 아니오</td><td>ㄱ자 동의 모서리에 반쯤 떨어진 35층 설비탑, 세 층마다 이어짐</td><td>원문 <sup class="refs"><a class="ref" href="#C32">C32</a></sup></td></tr><tr><td>로이즈 빌딩(런던, 사무)</td><td>네모 + 가운데 아트리움</td><td>바깥</td><td><strong>나눠 놓기</strong></td><td>아니오 / 아니오</td><td>둘레에 바람개비처럼 내민 위성 탑 여섯(계단·승강기·화장실·덕트)</td><td>원문 <sup class="refs"><a class="ref" href="#C33">C33</a></sup></td></tr><tr><td>인랜드 스틸 빌딩(시카고, 사무)</td><td>긴 판</td><td>바깥</td><td>바깥</td><td>아니오 / 아니오</td><td>창 없는 25층 설비탑을 옆에 붙여 승강기·계단·화장실을 모음, 사무 바닥은 기둥 없음</td><td>원문 <sup class="refs"><a class="ref" href="#C34">C34</a></sup></td></tr><tr><td>HSBC 본점(홍콩, 사무)</td><td>긴 판(층마다 물러남)</td><td>양끝</td><td>양끝</td><td>아니오 / 아니오</td><td>가운데 코어의 것을 모두 빼서 양옆에 드러냄</td><td>2차 <sup class="refs"><a class="ref" href="#C35">C35</a></sup></td></tr><tr><td>메나라 메시니아가(수방자야, 사무)</td><td>둥근 점</td><td>가장자리</td><td>가장자리</td><td>아니오 / 아니오</td><td>코어를 대략 동쪽에 두어 더운 쪽의 열 완충으로 씀</td><td>원문 <sup class="refs"><a class="ref" href="#C24">C24</a></sup></td></tr><tr><td>콤타르(조지타운, 사무)</td><td>둥근 점</td><td>가운데</td><td>가운데</td><td>아니오 / 아니오</td><td>가운데 서비스 코어</td><td>원문 <sup class="refs"><a class="ref" href="#C25">C25</a></sup></td></tr><tr><td>111 웨스트 57번가(뉴욕, 주거)</td><td>아주 가는 판</td><td>가장자리</td><td>가장자리</td><td>아니오 / 아니오</td><td>초고층 주거 27동 가운데 가장자리 코어 둘의 하나</td><td>원문 <sup class="refs"><a class="ref" href="#C8">C8</a></sup></td></tr><tr><td>53 웨스트 53(뉴욕, 주거)</td><td>가는 점</td><td>가장자리</td><td>가장자리</td><td>아니오 / 아니오</td><td>초고층 주거 27동 가운데 가장자리 코어 둘의 하나</td><td>원문 <sup class="refs"><a class="ref" href="#C8">C8</a></sup></td></tr><tr><td>코메르츠방크 타워(프랑크푸르트, 사무)</td><td>세모 + 가운데 아트리움</td><td>나눠 놓기</td><td>나눠 놓기</td><td>예 / 예</td><td>세 날개가 둘씩 만나는 세 모서리에 코어(모서리 자리는 추정)</td><td>추정 <sup class="refs"><a class="ref" href="#C37">C37</a></sup></td></tr><tr><td>라킨 빌딩(버펄로, 사무)</td><td>네모 + 가운데 빛 마당</td><td>나눠 놓기</td><td>나눠 놓기</td><td>아니오 / 아니오</td><td>네 모서리의 네모난 탑(계단이 든 것은 추정)</td><td>2차 <sup class="refs"><a class="ref" href="#C38">C38</a></sup></td></tr></tbody></table></div>
+<p>갈린 것은 두 동이고 까닭이 다르다. 로이즈 빌딩은 글로는 바깥 코어인데 규칙은 탑이 여섯이라 나눠 놓기로 매긴다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. 규칙이 수를 자리보다 먼저 보기 때문이고, 1절의 &#39;자리와 수를 나누자&#39;는 제안과 같은 문제다. 트렐릭 타워는 글로는 ㄱ자의 모서리에 선 탑인데 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>, 다시 그린 평면에서 탑이 몸통에서 떨어져 있어 거리 문턱에 걸리지 않았다. 떨어진 코어는 거리보다 다리가 어디에 붙는지로 접합부를 읽어야 한다.</p>
+<p>규칙과 대조한 19건 가운데 9건이 어긋났고, 어긋남은 접합부 규칙보다 바닥 모양 규칙(R5)에 몰렸다(표 5). R1(셋 이상 만나는 점)은 맞음 3, 어긋남 1 이다. 어긋난 하나인 코메르츠방크는 세 날개가 둘러싼 가운데를 아트리움에 주고 코어를 세 모서리로 보냈다 <sup class="refs"><a class="ref" href="#C36">C36</a>, <a class="ref" href="#C37">C37</a></sup>. 가운데 빈 칸이 빛과 하늘 정원을 위한 것이라는 설명이 있다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 우리 말로 바꾸면, 창에서 먼 접합부를 채우는 방법은 코어와 빈 칸 둘이고, 사무 고층은 빈 칸을 고르기도 한다. R5(정사각형 → 가운데)는 맞음 4, 어긋남 5 로 가장 약했다. 기후(메나라 메시니아가), 가는 바닥(뉴욕 두 동), 가운데를 비운 평면(로이즈, 라킨)이 모두 이 규칙을 이겼다 <sup class="refs"><a class="ref" href="#C24">C24</a>, <a class="ref" href="#C8">C8</a>, <a class="ref" href="#C33">C33</a>, <a class="ref" href="#C38">C38</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 5. 규칙과 사례의 대조. 걸리는 규칙만 적었다. 대조 19건 가운데 맞음 10, 어긋남 9. 어긋난 행마다 까닭과 그 까닭의 등급을 적었다.</caption><thead><tr><th>건물</th><th>규칙</th><th>판정</th><th>까닭</th><th>까닭의 등급</th></tr></thead><tbody><tr><td>레이크 포인트 타워</td><td>R1</td><td>맞음</td><td>세 날개가 만나는 점에 코어</td><td>-</td></tr><tr><td>레이크 포인트 타워</td><td>R3</td><td><strong>어긋남</strong></td><td>계단 셋이 한 코어(폭 18 m)에 모였다. 한국 규칙(대각선의 1/3)을 대면 모자란다. 미국 1968년 건물이라 그 규칙이 걸리지 않는다</td><td>추정</td></tr><tr><td>부르즈 할리파</td><td>R1</td><td>맞음</td><td>날개가 가운데 코어를 버틴다는 설계 설명과 같다</td><td>-</td></tr><tr><td>부르즈 할리파</td><td>R3</td><td><strong>어긋남</strong></td><td>가운데 코어 하나에 계단이 모였다. 다른 나라 법이라 한국 규칙이 걸리지 않는다</td><td>추정</td></tr><tr><td>하이포인트 I</td><td>R1</td><td>맞음</td><td>십자마다 네 팔이 만나는 점에 계단실</td><td>-</td></tr><tr><td>하이포인트 I</td><td>R5</td><td>맞음</td><td>십자 둘에 코어 둘</td><td>-</td></tr><tr><td>트렐릭 타워</td><td>R2</td><td>맞음</td><td>ㄱ자의 모서리에 코어. 다만 몸통 밖에 떼어 놓아 바깥 값이다</td><td>-</td></tr><tr><td>트렐릭 타워</td><td>R4</td><td>해당 없음</td><td>향은 출처에 없다</td><td>-</td></tr><tr><td>로이즈 빌딩</td><td>R5</td><td><strong>어긋남</strong></td><td>바닥이 네모에 가까운데 가운데 코어가 아니다. 가운데는 아트리움이 차지했고 설비는 밖으로 냈다. 까닭은 출처에 없다</td><td>추정</td></tr><tr><td>인랜드 스틸 빌딩</td><td>R5</td><td>맞음</td><td>긴 판의 한 끝(밖)에 코어</td><td>-</td></tr><tr><td>HSBC 본점</td><td>R5</td><td>맞음</td><td>긴 판의 양끝에 코어</td><td>-</td></tr><tr><td>메나라 메시니아가</td><td>R4</td><td>맞음</td><td>더운 쪽(동쪽)에 코어</td><td>-</td></tr><tr><td>메나라 메시니아가</td><td>R5</td><td><strong>어긋남</strong></td><td>둥근 점인데 가운데 코어가 아니다. 기후 규칙이 바닥 모양 규칙을 이겼다</td><td>원문확인</td></tr><tr><td>콤타르</td><td>R4</td><td><strong>어긋남</strong></td><td>더운 기후인데 가운데 코어. 출처는 가운데 코어가 냉방 부하를 늘린다고만 적고 설계 까닭은 적지 않았다</td><td>추정</td></tr><tr><td>콤타르</td><td>R5</td><td>맞음</td><td>둥근 점에 가운데 코어</td><td>-</td></tr><tr><td>111 웨스트 57번가</td><td>R5</td><td><strong>어긋남</strong></td><td>가는 판인데 끝이나 나눔이 아니라 한쪽 가장자리. 바닥이 좁아 가운데 코어를 둘 수 없었을 것이다</td><td>추정</td></tr><tr><td>53 웨스트 53</td><td>R5</td><td><strong>어긋남</strong></td><td>점에 가까운데 가장자리 코어. 출처는 가장자리 코어의 약점(긴 동선, 피난 거리)만 적는다</td><td>추정</td></tr><tr><td>코메르츠방크 타워</td><td>R1</td><td><strong>어긋남</strong></td><td>세 날개가 둘러싼 가운데를 코어가 아니라 아트리움이 차지했다. 날개가 둘씩 만나는 세 모서리에 코어를 두었다(모서리 자리는 추정). 가운데 빈 칸은 빛과 하늘 정원을 위한 것으로 설명된다</td><td>2차자료</td></tr><tr><td>코메르츠방크 타워</td><td>R2</td><td>맞음</td><td>날개가 꺾이는 모서리마다 코어</td><td>-</td></tr><tr><td>라킨 빌딩</td><td>R1</td><td>해당 없음</td><td>날개 접합부가 아니라 네모의 볼록 모서리</td><td>-</td></tr><tr><td>라킨 빌딩</td><td>R5</td><td><strong>어긋남</strong></td><td>네모에 가까운데 코어를 네 모서리로 흩었다. 가운데는 빛 마당이다. 까닭은 출처에 없다</td><td>추정</td></tr></tbody></table></div>
+<p>한국 피난 조문(R3)은 다른 나라 건물에 걸리지 않으므로 레이크 포인트와 부르즈 할리파의 &#39;어긋남&#39;은 법 위반이 아니라 규칙의 적용 범위를 보여 준다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C29">C29</a>, <a class="ref" href="#C30">C30</a></sup>. 국내 공동주택 실례는 이번에 평면 자료를 열지 못해 넣지 못했다. 그래서 R3 와 접합부 규칙이 한국 탑상형에서 어떻게 만나는지는 아직 사례로 확인되지 않았다. 나머지 사례의 근거는 표 4 의 근거 열에 있다 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C34">C34</a>, <a class="ref" href="#C35">C35</a></sup>.</p>
+</section>
+<section id="s5"><h2>5. 규칙을 액션 문장으로</h2>
+<p>규칙 넷과 검사 하나를 #81 의 꼴로 적었다(표 6). #81 은 액션 문장을 조건구·작용구와 선택 결과구로 쓰고, 결과구만 있는 검사는 액션과 따로 둔다 <sup class="refs"><a class="ref" href="#C47">C47</a></sup>. 접합부 규칙은 모두 &#39;놓기&#39; 하나로 적히고 새 동사가 필요 없다. 모자란 것은 기술자다. 점에서 만나는 날개 수와 접합부를 읽는 기술자가 아직 없다 <sup class="refs"><a class="ref" href="#C45">C45</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 6. 규칙의 액션 문장(#81 꼴). 조건구·작용구·결과구 열은 시험용 표기이고 표면 문법 제안이 아니다.</caption><thead><tr><th>문장</th><th>조건구</th><th>작용구</th><th>결과구</th><th>사람 말 문장</th><th>판정</th><th>규칙 근거</th></tr></thead><tbody><tr><td>문장 1 (R1)</td><td>있으면 P∈점: 날개 수(P) ≥ 3</td><td>놓기(코어 C, P 를 덮게)</td><td>창 거리(바닥 − C) ≤ 깊이 ÷ 2 거의 모두</td><td>날개 셋 이상이 만나는 점 P 가 있으면, P 를 덮도록 코어 C 를 놓는다. 그러면 창에서 깊이의 절반보다 먼 바닥이 거의 남지 않는다.</td><td>두 구 + 결과구. 기술자 &quot;날개 수(점)&quot; 가 없다</td><td>추정</td></tr><tr><td>문장 2 (R2)</td><td>있으면 J∈접합부(덩어리 M): 날개 수(J) = 2</td><td>놓기(코어 C, J 의 안쪽 모서리 쪽)</td><td>최대 보행거리(M, C) ≤ 날개 길이 + 깊이 ÷ 2</td><td>덩어리 M 이 꺾여 날개 둘이 만나는 접합부 J 가 있으면, J 의 안쪽 모서리 쪽에 코어 C 를 놓는다. 그러면 가장 먼 바닥에서 C 까지가 날개 하나 길이 안팎이다.</td><td>두 구 + 결과구. 기술자 &quot;접합부&quot; 가 없다</td><td>추정</td></tr><tr><td>문장 3 (R3)</td><td>직통계단 수(층) ≥ 2 그리고 있으면 C∈코어: 접합부 위(C)</td><td>놓기(계단 S, C 에서 가장 먼 날개 끝)</td><td>거리(문(C), 문(S)) ≥ 최대 대각선(층) × 1/2</td><td>층에 직통계단이 둘 이상 필요하고 코어 C 가 접합부에 있으면, C 에서 가장 먼 날개 끝에 계단 S 를 놓는다. 그러면 두 계단 문 사이가 평면 최대 대각선의 절반 이상이다.</td><td>두 구 + 결과구. 결과구는 법령 검사와 같다</td><td>2차자료</td></tr><tr><td>문장 4 (R4)</td><td>기후 = 더움 그리고 마다 W∈외벽(바닥): 향(W) ∈ {동, 서}</td><td>놓기(코어 C, W 에 붙여)</td><td>-</td><td>더운 기후에서 바닥의 동쪽·서쪽 외벽마다, 그 외벽에 붙여 코어를 놓는다.</td><td>두 구. 기술자 &quot;향&quot; 은 있으나 &quot;기후&quot; 는 대지 속성이 필요</td><td>원문확인</td></tr><tr><td>검사 (R3 의 바탕)</td><td>마다 x∈거실 부분</td><td>-</td><td>보행거리(x, 가장 가까운 직통계단) ≤ 30 m (주요구조부 내화 50 m)</td><td>거실의 어느 자리에서도 가장 가까운 직통계단까지 30 m(내화 구조면 50 m) 안이어야 한다.</td><td>결과구만 있는 검사. 액션이 아니다(#81 R15 와 같은 무리)</td><td>2차자료</td></tr></tbody></table></div>
+<p>문장 2 와 3 은 차례로 걸 때 뜻이 선다(그림 7). 접합부에 코어를 놓고, 계단 둘이 필요하면 가장 먼 날개 끝에 계단을 더한다. 마지막 줄의 보행거리 조건은 액션이 아니라 검사이므로 결과구만 있다. R1·R2 가 추정이라는 것을 숨기지 않으려고 표에 규칙 근거 등급을 함께 적었다 <sup class="refs"><a class="ref" href="#C44">C44</a></sup>.</p>
+<figure id="F7">
+<div class="panels"><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 209" role="img" aria-label="접합부 J 를 읽는다" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24.76,184.24 184.24,184.24 184.24,120.45 24.76,120.45" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="88.55,184.24 88.55,24.76 24.76,24.76 24.76,184.24" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="24.76,184.24 184.24,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="184.24,184.24 184.24,120.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="184.24,120.45 88.55,120.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,120.45 24.76,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.55,120.45 88.55,24.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.55,24.76 24.76,24.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,24.76 24.76,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,184.24 88.55,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    
+    <g><circle cx="56.66" cy="152.34" r="4" style="fill:var(--fig-accent)" /></g>
+    
+  </svg><div class="panel-title">(a) 접합부 J 를 읽는다</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 209" role="img" aria-label="J 에 코어를 놓는다(문장 2)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24.76,184.24 184.24,184.24 184.24,120.45 24.76,120.45" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="88.55,184.24 88.55,24.76 24.76,24.76 24.76,184.24" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="24.76,184.24 184.24,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="184.24,184.24 184.24,120.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="184.24,120.45 88.55,120.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,120.45 24.76,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.55,120.45 88.55,24.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.55,24.76 24.76,24.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,24.76 24.76,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,184.24 88.55,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="39.64,169.36 73.67,169.36 73.67,135.33 39.64,135.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    
+  </svg><div class="panel-title">(b) J 에 코어를 놓는다(문장 2)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 209px"><svg viewBox="0 0 209 239" role="img" aria-label="먼 끝에 계단을 놓는다(문장 3)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24.76,184.24 184.24,184.24 184.24,120.45 24.76,120.45" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="88.55,184.24 88.55,24.76 24.76,24.76 24.76,184.24" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="24.76,184.24 184.24,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="184.24,184.24 184.24,120.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="184.24,120.45 88.55,120.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,120.45 24.76,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.55,120.45 88.55,24.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="88.55,24.76 24.76,24.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,24.76 24.76,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polyline points="24.76,184.24 88.55,184.24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polyline>
+    <polygon points="39.64,169.36 73.67,169.36 73.67,135.33 39.64,135.33" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="167.23,165.1 184.24,165.1 184.24,139.59 167.23,139.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <g><polyline points="60.91,199.13 171.48,199.13" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="160.48,194.13 171.48,199.13 160.48,204.13" style="fill:var(--text-secondary)" /></g>
+    <text x="116.2" y="214.01" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">계단 사이 28 m</text>
+    <g class="fig-scale"><line x1="12" y1="231" x2="50.28" y2="231" /><text x="56.28" y="231" dominant-baseline="central">9m</text></g>
+  </svg><div class="panel-title">(c) 먼 끝에 계단을 놓는다(문장 3)</div></div></div>
+<figcaption><b>F7</b> 액션 문장 둘을 ㄱ자에 차례로 건 것. (a) 날개 두 개가 만나는 접합부 J(파란 점)를 기술자로 읽는다. (b) J 에 코어를 놓으면 가장 먼 바닥까지 27.4 m 다. (c) 계단 둘이 필요하면 접합부 코어에서 가장 먼 날개 끝에 계단을 더 놓는다. 그러면 두 계단 사이가 평면 대각선의 절반을 넘는다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C42">C42</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p><strong>첫째, 코어 값 다섯 가운데 셋(가운데·가장자리·바깥)은 원문 분류에 짝이 있고, 나눠 놓기는 수의 값이다.</strong> 헤크만은 고층의 가운데 코어를 경향으로 적었을 뿐 자리 분류를 두지 않았고, 원문 분류(일근)는 나눔을 모든 자리에 붙인다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a>, <a class="ref" href="#C7">C7</a></sup>. 그래서 우리에게는, 코어 축을 자리와 수 두 칸으로 나누고 아트리움을 다시 볼 일이다(결정 요청 가).</p>
+<p><strong>둘째, 접합부 코어는 문헌의 규칙이 아니라 계산과 사례가 받치는 추정 규칙이다.</strong> 창에서 먼 바닥은 접합부에만 생기고, 접합부 코어는 거리와 편심을 함께 줄인다 <sup class="refs"><a class="ref" href="#C40">C40</a>, <a class="ref" href="#C41">C41</a></sup>. 그러나 문헌은 그 결론을 쓰지 않았고 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>, 같은 자리를 아트리움으로 채운 사례도 있다 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>. 그래서 우리에게는, R1·R2 를 유형 카드의 생성 액션 후보로 두되 근거 등급을 추정으로 달아야 한다는 뜻이다.</p>
+<p><strong>셋째, 한국 조문은 접합부 코어에 날개 끝 계단을 짝지운다.</strong> 계단 둘을 대각선의 절반만큼 떼야 하므로, 접합부 코어 하나로는 짧은 날개(16.5 m 이하)에서만 버틴다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C42">C42</a></sup>. 그래서 우리에게는, 문장 2 와 3 을 한 묶음으로 쓰고 보행거리 조건은 검사로 따로 두면 된다는 뜻이다.</p>
+<p>남은 일: 귀르야이 본문과 국가법령정보센터 조문을 다시 연다. 국내 탑상형 아파트의 공개 평면으로 접합부 규칙과 두 계단 조건을 대조한다. 접합부·날개 수 기술자를 #89 의 기술자 후보에 더할지 정한다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>헤크만의 분류는 고층 항목에서 대부분의 경우 공간을 가운데 접근 코어 둘레에 묶고, 흔히 한쪽만 향한다고 적는다.<br><q>In most cases, spaces are grouped around a central access core, often oriented toward one side only.</q></td><td><a href="#src-S1">S1</a></td><td>Morphological Type &gt; High-Rise</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>같은 글은 높이 항목에서 8층 이상의 건물에 고층이라는 말을 써 왔다고 적는다.</td><td><a href="#src-S1">S1</a></td><td>Height 항목</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>같은 글에서 코어는 접근 유형 일곱 가운데 하나인 수직 코어로 나오고, 코어의 자리를 가르는 분류는 없다.</td><td><a href="#src-S1">S1</a></td><td>Access Type &gt; Vertical Core</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>귀르야이(2012)의 초록은 높이·바닥 면적·재료가 같은 모형 16개를 코어 유형·자리·향만 바꿔 비교했고, 나눔 코어가 에너지를 가장 적게, 끝 코어가 중간, 가운데 코어가 가장 많이 썼다고 적는다.</td><td><a href="#src-S2">S2</a></td><td>초록</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>그 초록에는 아트리움 코어와 &#39;양 2000&#39; 인용이 나오지 않고, 논문 본문(2.4.2절)은 이번에 열지 못했다.</td><td><a href="#src-S2">S2</a></td><td>초록, 본문 PDF 접속 불가</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>#89 가 &#39;양 2000&#39;으로 적은 출처는 켄 예앙(Ken Yeang)의 『Service Cores』(2000)일 가능성이 높다.</td><td><a href="#src-S27">S27</a></td><td>#89 C27 의 인용 표기</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>일근(2021)은 코어를 가운데(가운데, 가운데 나눔), 아트리움(아트리움, 아트리움 나눔), 바깥(붙음, 떨어짐, 부분 나눔, 전체 나눔), 가장자리(부분, 전체, 부분 나눔, 전체 나눔) 넷으로 나누고, 이 분류를 일근 외(2021)에서 가져왔다고 적는다.</td><td><a href="#src-S3">S3</a></td><td>3.1.1 Core Planning</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>같은 논문의 초고층 주거 27동 가운데 가운데 코어가 93% 이고, 가장자리 코어는 111 웨스트 57번가와 53 웨스트 53 두 동이며, 아트리움·바깥 코어는 없다.</td><td><a href="#src-S3">S3</a></td><td>표 2, 3.1.1절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>같은 논문은 가장자리 코어의 약점으로 긴 동선에 따른 낮은 면적 효율과 어려운 피난 거리를 든다.</td><td><a href="#src-S3">S3</a></td><td>3.1.1절</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>크렘 외(2013)는 예앙(1999)을 따라 구조 코어·벽의 자리를 가운데, 가장자리, 반쪽 옆, 양옆 넷으로 두고 기후대마다 하나씩 시험했다.</td><td><a href="#src-S4">S4</a></td><td>p.32</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>같은 논문은 결론에서 코어·벽을 동쪽과 서쪽에 두고 평면비 1:3 으로 하면 가장 나쁜 안보다 에너지를 6~32% 줄일 수 있다고 적는다.<br><q>in the east and west sides</q></td><td><a href="#src-S4">S4</a></td><td>p.39 결론</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>같은 논문은 가장자리·반쪽 옆처럼 비대칭인 자리가 바람에 비틀림을 일으키고, 세 자리(양옆·반쪽 옆·가장자리)는 한 방향만 굳힌다고 적는다.</td><td><a href="#src-S4">S4</a></td><td>p.38-39</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>라지 외는 얀카심·입(2006)이 예앙의 고층 셋에서 서비스 코어를 더운 쪽에 둘 때 에너지 절감이 가장 컸다고 보고했다고 적는다.<br><q>placing the service core on the hot side</q></td><td><a href="#src-S5">S5</a></td><td>p.47</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>건축법 시행령 제34조 ①은 거실의 각 부분에서 가장 가까운 직통계단까지 보행거리를 30 m 이하로 하고, 주요구조부가 내화구조·불연재료면 50 m, 16층 이상 공동주택의 16층 이상 층은 40 m 로 한다.</td><td><a href="#src-S6">S6</a></td><td>제34조 제1항</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>피난·방화구조 규칙 제8조 ② 1호는 직통계단을 둘 이상 둘 때 가장 멀리 있는 두 계단 출입구의 직선거리를 평면 최대 대각선의 1/2 이상으로 하고, 스프링클러 등이 있으면 1/3 이상으로 한다.<br><q>건축물 평면의 최대 대각선 거리의 2분의 1 이상으로 할 것</q></td><td><a href="#src-S7">S7</a></td><td>제8조 제2항 제1호</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>같은 조 ② 2호는 각 직통계단 사이에 거실과 이어진 복도 등 통로를 두게 한다.</td><td><a href="#src-S7">S7</a></td><td>제8조 제2항 제2호</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>층당 4세대 이하인 공동주택 층은 직통계단 두 개 의무에서 빠지므로, 탑상형 아파트의 가운데 코어 하나가 법으로 가능하다.</td><td><a href="#src-S27">S27</a></td><td>시행령 제34조 제2항(조문 미확인)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>TI 809-02 는 큰 재입 모서리를 평면 비정형으로 들고, 이런 비정형이 응력 집중과 국부적으로 큰 힘을 만든다고 적는다.<br><q>large reentrant corners</q></td><td><a href="#src-S8">S8</a></td><td>2절 a항, p.2-5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>같은 문서는 날개를 이음매로 떼어 각 날개가 따로 서게 하는 것이 흔하고, 붙은 날개를 엄밀히 해석하는 것보다 실용적일 때가 많다고 적는다.</td><td><a href="#src-S8">S8</a></td><td>2절 a항, p.2-5</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>이번에 읽은 구조·코어 문헌에서 재입 모서리의 해법으로 코어를 그 자리에 두라는 진술은 찾지 못했다.</td><td><a href="#src-S27">S27</a></td><td>S4, S8, S22, S23 을 읽은 범위</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>전남일(2003)의 초록은 공동주택 코어를 주동 안 동선 방식, 주호 출입구로 가는 축 방식, 접근하는 주호 수의 세 범주로 나눈다.<br><q>circulation types in the housing block</q></td><td><a href="#src-S19">S19</a></td><td>영문 초록</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>성이용(2012)은 초고층 주상복합의 탑상 평면을 정방형 조합 Y자형, X자형, T자형, Y자 변형으로 들고 향과 조망을 이유로 대지만, 코어의 자리는 분석하지 않는다.<br><q>정방형조합 Y자형, X자형, T자형, Y자 변형</q></td><td><a href="#src-S20">S20</a></td><td>p.59, p.61</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>김유원 외는 탑상형 아파트를 3호 결합의 L자·Y자형과 4호 결합의 ㅁ자·양날개형으로 정리한 앞선 연구를 인용한다.<br><q>3호 결합형에서는 L자형과 Y자형이</q></td><td><a href="#src-S21">S21</a></td><td>Ⅲ.2 문헌고찰</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>라지 외는 메나라 메시니아가의 코어가 대략 동쪽에 놓여 더운 쪽의 열 완충이 된다고 적는다.<br><q>approximately towards east</q></td><td><a href="#src-S5">S5</a></td><td>p.67, 그림 2.6(p.65)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>같은 글은 콤타르가 가운데 서비스 코어를 가졌다고 적고, 다른 사례에서는 가운데 코어가 냉방 부하를 늘린다고 적는다.<br><q>has a central service core</q></td><td><a href="#src-S5">S5</a></td><td>p.66-68</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>박천석·안재혁(2014)은 Y자형 무량판 아파트에서 코어 벽이 횡변위를 잡는 중심이며, 코어 면적비 18% 가 9% 보다 최상층 횡변위를 약 45% 줄인다고 보고한다.</td><td><a href="#src-S22">S22</a></td><td>초록</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>장인선 외(2019)는 비정형 초고층의 코어를 모양(정사각형·원·타원)과 면적으로 분석하고 자리는 다루지 않는다.</td><td><a href="#src-S23">S23</a></td><td>초록</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>라지 외는 서비스 코어를 외벽을 따라 두면 코어가 자연 환기와 채광을 받을 수 있다고 적는다.<br><q>placing the service core along the façade provide this possibility to be naturally ventilated and lit</q></td><td><a href="#src-S5">S5</a></td><td>p.78</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>부르즈 할리파의 공식 설명은 Y자 평면의 세 날개가 육각 가운데 코어에 붙어 서로를 버티고, 코어가 비틀림을, 날개가 바람의 전단을 받는다고 적는다.</td><td><a href="#src-S9">S9</a></td><td>Structural System</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>레이크 포인트 타워는 120도로 벌어진 세 날개의 가운데에 승강기 아홉과 계단 셋이 든 폭 59 ft 의 삼각 코어를 둔다.<br><q>At the center of the building is a triangular core, 59 feet wide, that contains nine elevators and three stairwells.</q></td><td><a href="#src-S10">S10</a></td><td>Design and construction</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>하이포인트 I 은 겹십자 평면의 6층 동이고, 계단실 하나가 네 방위의 네 세대를 거느리며, 안쪽 홀의 양끝에 승강기와 계단이 있다.<br><q>each stairwell serves four flats of two types</q></td><td><a href="#src-S11">S11</a></td><td>목록 문안 본문</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>트렐릭 타워는 ㄱ자 동과 그 모서리에 반쯤 떨어져 선 35층 설비탑으로 되어 있고, 탑에 승강기·계단·쓰레기 관이 들며, 동은 세 층마다 탑과 이어진다.<br><q>L-shaped block linked by 35 storey service tower semi-freestanding at corner</q></td><td><a href="#src-S12">S12</a></td><td>Official list entry &gt; Details</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>로이즈 빌딩은 가운데 아트리움을 둔 바닥 둘레에 계단·승강기·화장실·덕트를 담은 위성 탑 여섯을 바람개비처럼 내밀었다.<br><q>the &#39;satellite&#39; stair and service towers project in a pinwheel fashion around the perimeter</q></td><td><a href="#src-S13">S13</a></td><td>Details &gt; Plan</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>인랜드 스틸 빌딩은 화장실·승강기 일곱·계단을 창 없는 25층 탑에 따로 모으고, 사무 바닥은 기둥 없이 비웠다.<br><q>lavatories, seven elevators, staircases and vertical circulation</q></td><td><a href="#src-S14">S14</a></td><td>본문</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>HSBC 본점은 전통적인 가운데 코어에 있던 것을 모두 빼서 건물 양옆에 드러냈다고 설명된다.<br><q>all the stuff that was in the traditional central core has been taken out and is expressed on the sides</q></td><td><a href="#src-S15">S15</a></td><td>본문</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>코메르츠방크 타워의 평면은 모서리를 둥글린 정삼각형이고, 볼록한 세 면이 높이 160 m 의 아트리움을 둘러싸며, 사무 날개는 약 400 m² 의 기둥 없는 바닥이다.<br><q>an equilateral triangle with rounded corners and slightly convex side façades</q></td><td><a href="#src-S16">S16</a></td><td>프로젝트 설명</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>코메르츠방크 타워의 승강기·계단 코어는 삼각형의 세 모서리에 있다.</td><td><a href="#src-S27">S27</a></td><td>S16, S17 에는 코어 자리가 없다</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>라킨 빌딩은 가운데 빛 마당을 둔 덩어리의 네 모서리에 네모난 관 모양 탑을 세웠다.<br><q>square tubular volumes at each corner</q></td><td><a href="#src-S18">S18</a></td><td>사진·모형 설명</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>코메르츠방크 타워의 아트리움은 아홉 높이에서 한 면으로 열려 하늘 정원이 되고, 이 열림이 빛을 들여 조명을 줄인다고 설명된다.</td><td><a href="#src-S17">S17</a></td><td>Design and construction</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>깊이 15 m 날개의 시험 평면에서 외벽에서 7.5 m 보다 먼 바닥은 한 줄에는 없고, ㄱ·T·Y·십자에서는 모두 접합부 가운데 3 m 안에 모이며 넓이는 5~46 m² 다.</td><td><a href="#src-S26">S26</a></td><td>results.json synthetic</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C41"><td class="id">C41</td><td>같은 시험에서 코어를 접합부에 두면 날개 끝에 둘 때보다 최대 보행거리(칸 최단거리)가 짧고 편심이 작다. ㄱ자에서 27.4 m 대 44.7 m, 편심 0.67 대 1.36 다.</td><td><a href="#src-S26">S26</a></td><td>results.json synthetic, ell</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C42"><td class="id">C42</td><td>ㄱ자(대각선 53 m)에서 8 × 8 m 접합부 코어 하나에 계단 둘을 두면 계단 사이가 11.3 m 라 1/3 조건도 못 채우고, 먼 날개 끝에 계단을 더하면 28 m 로 1/2 조건을 채운다. 접합부 코어 하나로 1/3 조건을 채우는 날개 길이는 16.5 m 까지다.</td><td><a href="#src-S26">S26</a></td><td>results.json ell, 표 3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C43"><td class="id">C43</td><td>지어진 건물 13동을 두 번 매긴 결과 코어 값은 12동, 접합부 여부는 12동이 일치했다.</td><td><a href="#src-S26">S26</a></td><td>results.json cases, 표 4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C44"><td class="id">C44</td><td>접합부 규칙 R1·R2·R7 과 새 값 후보 &#39;접합부&#39;는 계산과 사례에서 우리가 일반화한 제안이다.</td><td><a href="#src-S28">S28</a></td><td>rules.mjs RULES</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C45"><td class="id">C45</td><td>액션 문장은 사람이 #81 의 꼴과 동사에 대 본 것이고 엔진에 걸어 본 것은 아니다.</td><td><a href="#src-S28">S28</a></td><td>rules.mjs SENTENCES</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C46"><td class="id">C46</td><td>#89 는 코어 축 값을 없음·가운데·가장자리·바깥·양끝·나눠 놓기로 두고, 주 코어 수를 먼저 본 뒤 하나일 때만 외벽 접촉과 볼록 껍질로 자리를 가렸다(양끝 문턱 0.7 은 제안).</td><td><a href="#src-S24">S24</a></td><td>표 1 ⑤ 코어, form.mjs read()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C47"><td class="id">C47</td><td>#81 은 액션 문장을 조건구·작용구와 선택 결과구로 적고, 결과구만 있는 검사는 액션과 섞지 않는다.</td><td><a href="#src-S25">S25</a></td><td>그림 1, 표 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C48"><td class="id">C48</td><td>#89 C27 의 &#39;가운데 코어는 정사각형에 가까운 바닥에, 나눔·끝 코어는 직사각형 건물에 맞는다&#39;는 진술은 이번에도 원문을 열지 못해 2차자료로 남는다.</td><td><a href="#src-S2">S2</a></td><td>2.4.2절(#89 경유)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>웹 검색으로 자료를 찾고 페이지를 도구로 열어 읽었다. 도구가 원문 문장과 위치(절, 쪽, 표)를 그대로 돌려준 것만 원문확인으로 매기고, 풀어 옮기기만 한 것은 원문 페이지라도 2차자료로 매겼다. 법령은 국가법령정보센터 본문이 열리지 않아 조문을 다시 실은 페이지로 읽었으므로 2차자료다. 위키백과, 기사, 목록 재게시 사이트도 2차자료다. 사람이 원문 쪽을 눈으로 대조하지는 않았다. 계산은 core.mjs 가 한다. 시험 평면은 깊이 15 m 날개를 접합부 가운데에서 30 m 씩 뻗었고, 바닥을 0.5 m 칸으로 나눠 외벽까지 거리, 칸 사이 최단거리(벽이 없다고 친 보행거리의 아래 경계), 코어와 바닥의 편심을 쟀다. 지어진 건물은 cases.mjs 에 출처의 서술을 따라 단순한 폴리곤으로 다시 그렸다. 첫째 매김은 출처 글을 읽고 값을 손으로 준 것이고, 둘째 매김은 그 폴리곤에 #89 의 판정 식(수를 먼저 보고, 하나면 외벽 접촉과 볼록 껍질로 자리를 본다)을 그대로 건 것이다. 둘째 매김의 접합부 여부는 코어 중심이 접합점에서 &#39;코어 반대각선 + 깊이의 절반&#39; 안에 드는지로 보았다(우리 제안 문턱). gen.mjs 의 검사 12개가 시험 결과와 대조표의 빠짐을 본다.</p>
+<h3>한계</h3><ul><li>접속 불가: 귀르야이(2012) 본문 PDF(METU 저장소, 열람 허가가 시간 안에 나지 않음), 헤크만 글의 첫 주소(같은 사유, 다른 주소로 읽음), 국가법령정보센터 조문 본문(목록만 열림). 우회하지 않았다. 법령은 조문 재게시 페이지로 읽어 2차자료로 매겼다.</li><li>지어진 건물의 폴리곤은 출처의 서술로 다시 그린 것이고 치수는 어림이다. 도면을 보지 않았으므로 둘째 매김은 첫째 매김과 같은 글에 기대며, 서로 독립된 판정이 아니다. 코메르츠방크의 코어 자리와 라킨의 탑 안 계단은 기억이다(추정).</li><li>보행거리는 벽과 실이 없는 바닥의 칸 최단거리라 실제보다 짧다. 편심은 바닥 칸의 무게중심으로 잰 비교용 숫자이고 구조 해석이 아니다(범위 밖). 창 거리 7.5 m 는 #89 의 비교용 숫자다.</li><li>국내 공동주택 실례(탑상형 Y·ㄱ자)는 공개 평면 자료를 찾지 못해 매김에 넣지 못했다. 13동 가운데 주거는 5동이다. 층당 4세대 이하 공동주택의 두 계단 예외는 조문을 확인하지 못했다(C17).</li><li>설비 샤프트 세부와 구조 해석은 다루지 않았다.</li></ul>
+<h3>다음 질문</h3><ul><li>국내 탑상형 아파트(Y·ㄱ·양날개) 공개 평면 10동 이상에서 코어 자리, 접합부 여부, 두 계단 거리를 재고 R1·R2·R3 를 대조한다.</li><li>코어 축을 자리 × 수 두 칸으로 나눌 때 #89 의 시험 평면과 이번 13동의 판정이 어떻게 바뀌는지, 그리고 &#39;접합부&#39;를 값으로 둘지 관계로 둘지 시험한다.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://bdt.degruyter.com/?p=22661" rel="noopener">O. Heckmann, &#39;A Taxonomy of Typological Classifications&#39;, Building Types Online (Birkhäuser/De Gruyter)</a> · 원전</li><li id="src-S2">S2. <a href="https://avesis.metu.edu.tr/yonetilen-tez/84ba1adc-2321-46bc-a7ca-5a96d40d43b5/sustainability-of-high-rise-buildingsenergy-consumption-by-service-core-configuration" rel="noopener">İ. Güryay, Sustainability of High-Rise Buildings: Energy Consumption by Service Core Configuration, 석사논문, METU, 2012 (초록 페이지)</a> · 논문</li><li id="src-S3">S3. <a href="https://mdpi.com/2673-8945/1/1/4" rel="noopener">H. E. Ilgın, Space Efficiency in Contemporary Supertall Residential Buildings, Architecture 1(1), 2021, 25-37</a> · 논문</li><li id="src-S4">S4. <a href="https://www.ce.jhu.edu/perspectives/handouts_unprotected/building_morphology.pdf" rel="noopener">M. Krem, S. T. Hoque, S. R. Arwade, S. F. Breña, Structural Configuration and Building Energy Performance, Journal of Architectural Engineering 19(1), 2013, 29-40</a> · 논문</li><li id="src-S5">S5. <a href="https://journals.open.tudelft.nl/abe/article/download/3536/3675" rel="noopener">B. Raji, M. J. Tenpierik, A. van den Dobbelsteen, A comparative study: design strategies for energy-efficiency of high-rise office buildings (TU Delft A+BE 학위논문 수록본)</a> · 논문</li><li id="src-S6">S6. <a href="https://www.nepla.ai/wiki/국토와-건설-부동산/건설-건축-주거환경/-유권해석-건축법-시행령-제34조-직통계단의-설치-zxk9ejv387me" rel="noopener">건축법 시행령 제34조 (법령해석 위키의 조문 인용, 시행 2024.5.17 판)</a> · 표준</li><li id="src-S7">S7. <a href="https://www.nepla.ai/law/%EA%B1%B4%EC%B6%95%EB%AC%BC%EC%9D%98%20%ED%94%BC%EB%82%9C%C2%B7%EB%B0%A9%ED%99%94%EA%B5%AC%EC%A1%B0%20%EB%93%B1%EC%9D%98%20%EA%B8%B0%EC%A4%80%EC%97%90%20%EA%B4%80%ED%95%9C%20%EA%B7%9C%EC%B9%99" rel="noopener">건축물의 피난ㆍ방화구조 등의 기준에 관한 규칙 제8조 (조문 재게시본, 시행 2026.10.06, 국토교통부령 제1631호)</a> · 표준</li><li id="src-S8">S8. <a href="https://buildingcriteria1.tpub.com/ufc_3_310_02a/ufc_3_310_02a0021.htm" rel="noopener">TI 809-02 Structural Design Criteria for Buildings (1999), 2절 (재게시본)</a> · 표준</li><li id="src-S9">S9. <a href="https://www.burjkhalifa.ae/en/the-tower/structures/" rel="noopener">Burj Khalifa 공식 사이트, The Tower &gt; Structures</a> · 해설</li><li id="src-S10">S10. <a href="https://en.wikipedia.org/wiki/Lake_Point_Tower" rel="noopener">Wikipedia, Lake Point Tower</a> · 해설</li><li id="src-S11">S11. <a href="https://britishlistedbuildings.co.uk/101358885-highpoint-i-highpoint-i-numbers-a-to-d-highpoint-i-numbers-g-h-i-k-highgate-ward" rel="noopener">Highpoint I 등록 문화재 목록 문안 (British Listed Buildings 재게시)</a> · 해설</li><li id="src-S12">S12. <a href="https://historicengland.org.uk/listing/the-list/list-entry/1246688" rel="noopener">Historic England, Trellick Tower 목록 항목 1246688</a> · 원전</li><li id="src-S13">S13. <a href="https://historicengland.org.uk/listing/the-list/list-entry/1405493" rel="noopener">Historic England, Lloyd&#39;s Building 목록 항목 1405493</a> · 원전</li><li id="src-S14">S14. <a href="https://www.architecture.org/online-resources/buildings-of-chicago/inland-steel" rel="noopener">Chicago Architecture Center, Inland Steel</a> · 해설</li><li id="src-S15">S15. <a href="https://www.dezeen.com/2019/11/27/norman-foster-hsbc-building-hong-kong-bank/" rel="noopener">Dezeen, HSBC Building in Hong Kong by Norman Foster (2019)</a> · 해설</li><li id="src-S16">S16. <a href="https://www.arup.com/projects/commerzbank-tower/" rel="noopener">Arup, Commerzbank Tower 프로젝트 페이지</a> · 원전</li><li id="src-S17">S17. <a href="https://en.wikipedia.org/wiki/Commerzbank_Tower" rel="noopener">Wikipedia, Commerzbank Tower</a> · 해설</li><li id="src-S18">S18. <a href="https://saalck.pressbooks.pub/spaces-places/chapter/larkin-building/" rel="noopener">Spaces and Places (교재), Larkin Building</a> · 해설</li><li id="src-S19">S19. <a href="https://koreascience.or.kr/article/JAKO200311921641230.page?lang=ko" rel="noopener">전남일, 공동주택의 코어계획기법에 대한 연구 - 유럽의 사례를 중심으로(I), 한국주거학회논문집 14(2), 2003 (초록)</a> · 논문</li><li id="src-S20">S20. <a href="https://koreascience.kr/article/JAKO201208439036989.pdf" rel="noopener">성이용, 초고층 주상복합 건축물에서 조닝분석을 통한 단위세대 평면 유형 및 계획특성에 관한 연구, 한국실내디자인학회논문집 21(6), 2012</a> · 논문</li><li id="src-S21">S21. <a href="https://koreascience.kr/article/CFKO201125752340434.pdf" rel="noopener">김유원 외, 탑상형 아파트의 외피개방유형에 따른 에너지 사용량 사례 분석 (연세대, 2011 무렵 학술발표)</a> · 논문</li><li id="src-S22">S22. <a href="https://www.earticle.net/Article/A234037" rel="noopener">박천석·안재혁, Y자형 무량판 구조시스템 아파트의 코어 면적 비율에 따른 횡력 저항 성능 비교분석, 대한건축학회연합논문집 16(4), 2014 (초록)</a> · 논문</li><li id="src-S23">S23. <a href="https://koreascience.kr/article/JAKO201935236777802.page" rel="noopener">장인선·임자은·박상민, 비정형 초고층건물의 코어 특성에 관한 연구, 대한건축학회논문집 계획계 35(11), 2019 (초록)</a> · 논문</li><li id="src-S24">S24. R-2026-12-19-form-type-axes (#89 형식 유형 축) · 내부 보고서</li><li id="src-S25">S25. R-2026-12-18-action-sentence (#81 액션 문장 꼴) · 내부 보고서</li><li id="src-S26">S26. 이 보고서의 계산 (core.mjs, cases.mjs, gen.mjs → results.json) · 계산</li><li id="src-S27">S27. 작성자의 기억과 판단 (검증 필요) · 추정</li><li id="src-S28">S28. 이 보고서의 제안 (rules.mjs 의 규칙과 문장) · 제안</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
