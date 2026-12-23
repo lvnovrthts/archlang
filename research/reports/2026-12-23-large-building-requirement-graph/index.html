@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>큰 건물의 요구 그래프 v0: 병원·공항·학교를 묶음으로, 방마다 붙는 요구사항 칸, 필수는 어느 하나·금지는 모두</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>큰 건물의 요구 그래프 v0: 병원·공항·학교를 묶음으로, 방마다 붙는 요구사항 칸, 필수는 어느 하나·금지는 모두</h1>
+<p class="meta">2026-12-23 · research · 이슈 #104 · R-2026-12-23-large-building-requirement-graph</p>
+<div class="abstract"><b>초록</b>#96 은 유형마다 뼈대가 되는 방만 요구 그래프로 적어 병원은 병동 하나, 공항은 다섯 노드에 그쳤다. 이 보고서는 잉글랜드의 병원 기준(HBN 04-01, HTM 08-01, HTM 03-01)과 학교 기준(BB103, BB93), 미국의 WBDG 병원 쪽과 공항 지침 ACRP 25 를 읽고, 세 큰 건물을 묶음과 묶음 사이의 선으로 다시 적었다. 학교는 묶음 대부분이 #96 유형 이름으로 읽히지만 병원은 진단·치료 묶음이, 공항은 확인 문이 넓어진 묶음이 이름 밖에 남는다. 묶음 사이에는 지금 칸에 없는 통과 금지·흐름 분리·가까움이 나오고, 시선에는 금지가 필요하다. 기준이 방에 다는 요구 20칸 가운데 숫자로 적힌 것은 대부분 소음·환기 같은 환경 성능이라 도면에서 판정하지 못하고, 말로 적힌 것은 방 사이 관계라 기술자로 판정된다. 묶음 사이의 선은 필수면 어느 한 짝, 금지면 모든 짝으로 방까지 내려오며, 방 27개짜리 시험 병원에서 실패는 모두 금지 선에서 나왔다. 다만 금지를 끝 묶음 안까지 내리면 지어질 수 있는 병원도 실패해서 예외가 필요하다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 40</span><span class="badge g-2차자료">2차자료 1</span><span class="badge g-추정">추정 5</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>병원, 공항 여객터미널, 학교 전체를 묶음(병동, 외래, 공급 등)과 묶음 사이의 선으로 적을 수 있나. 묶음 하나하나가 #96 목록의 유형으로 읽히나.</li><li>묶음과 방에는 어떤 요구사항(면적, 높이, 빛, 소리, 공기, 접근 통제, 인접)이 붙나. 공개된 설계 기준은 이를 숫자로 적나, 말로 적나.</li><li>묶음 사이의 선은 지금 요구 그래프의 통행·인접(#65)으로 충분한가. #96 이 제안한 시선·물건 말고 더 필요한 선이 있나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 세 건물을 묶음으로 적기</a><a href="#s2">2. 묶음 사이의 선: 통행·인접으로 충분한가</a><a href="#s3">3. 요구사항 칸 목록 v0</a><a href="#s4">4. 병동 하나를 방까지 펼치기</a><a href="#s5">5. 두 층위 사이의 규칙과 병원 하나로 시험</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 세 건물을 묶음으로 적기</h2>
+<p>병원, 공항 여객터미널, 학교는 모두 묶음 열 개 안팎과 그 사이의 선으로 적힌다(그림 1). <strong>묶음</strong>, 곧 방 여럿이 한 기능을 함께 맡아 바깥에서 한 점처럼 다뤄지는 덩어리를 노드로 두고, #65 의 통행·인접과 #96 의 시선·물건을 선으로 썼다 <sup class="refs"><a class="ref" href="#C40">C40</a>, <a class="ref" href="#C41">C41</a></sup>. 병원 묶음은 미국 WBDG 가 드는 기능 구성(입원·외래·진단·치료·관리·서비스)에 응급·수술·영안을 나눠 열 개로 두었다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 공항은 ACRP 25 의 기능 구역 목록을 따라 열 개로 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>, 학교는 잉글랜드 BB103 의 면적 범주를 따라 여덟 개로 두었다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>.</p>
+<figure id="F1" class="wide">
+<svg viewBox="0 0 640 855" role="img" aria-label="세 건물의 묶음 그래프. 파란 상자는 #96 목록의 유형 이름이 붙는 묶음(상자 안 → 유형 이름), 회색 상자는 이름이 붙지 않는 묶음이다. 옅은 실선은 통행, 짙은 실선은 인접, 1점쇄선은 가까움, 화살표는 물건, 파란 선은 금지(통과×, 분리, 안 보임)다. 같은 짝에 선이 여럿이면 하나만 그렸다. 외부와의 선과 묶음 안의 선(예: 학교 배식대–식당, 과학 준비실–실험실)은 표 1 에만 적었다. (a) 종합병원: 묶음 열 가운데 다섯이 이름 없음(응급·진단·수술·관리·입구) [C1~C8]. (b) 공항 여객터미널: 다섯이 이름 없음이고 그중 보안검색·입국심사는 방이 아니라 확인 문이 넓어진 것이다 [C20~C25]. (c) 중·고등학교: 여덟 가운데 둘(현관·행정, 교직원실)만 이름 없음 [C30~C33]. 묶음과 선은 이 보고서가 기준의 서술에서 재구성했다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.25,170.15 125.75,170.15 125.75,125.75 33.25,125.75" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 입구·로비</title></polygon>
+    <polygon points="394,96.15 486.5,96.15 486.5,51.75 394,51.75" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 응급</title></polygon>
+    <polygon points="273.75,96.15 366.25,96.15 366.25,51.75 273.75,51.75" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 진단</title></polygon>
+    <polygon points="273.75,170.15 366.25,170.15 366.25,125.75 273.75,125.75" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 수술·중환자</title></polygon>
+    <polygon points="394,170.15 486.5,170.15 486.5,125.75 394,125.75" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 관리</title></polygon>
+    <polygon points="33.25,368.1 125.75,368.1 125.75,323.7 33.25,323.7" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 도로변</title></polygon>
+    <polygon points="273.75,368.1 366.25,368.1 366.25,323.7 273.75,323.7" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 보안검색</title></polygon>
+    <polygon points="394,460.6 486.5,460.6 486.5,416.2 394,416.2" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 입국심사</title></polygon>
+    <polygon points="273.75,547.55 366.25,547.55 366.25,503.15 273.75,503.15" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 수하물 수취</title></polygon>
+    <polygon points="514.25,368.1 606.75,368.1 606.75,323.7 514.25,323.7" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 항공사 운영</title></polygon>
+    <polygon points="33.25,732.55 125.75,732.55 125.75,688.15 33.25,688.15" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 현관·행정</title></polygon>
+    <polygon points="153.5,640.05 246,640.05 246,595.65 153.5,595.65" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 교직원실</title></polygon>
+    <polygon points="153.5,96.15 246,96.15 246,51.75 153.5,51.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 외래</title></polygon>
+    <polygon points="153.5,170.15 246,170.15 246,125.75 153.5,125.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 병동</title></polygon>
+    <polygon points="153.5,275.6 246,275.6 246,231.2 153.5,231.2" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 공급·주방</title></polygon>
+    <polygon points="273.75,275.6 366.25,275.6 366.25,231.2 273.75,231.2" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 하역·폐기</title></polygon>
+    <polygon points="33.25,260.8 125.75,260.8 125.75,216.4 33.25,216.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 영안실</title></polygon>
+    <polygon points="153.5,368.1 246,368.1 246,323.7 153.5,323.7" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 출발 로비</title></polygon>
+    <polygon points="394,368.1 486.5,368.1 486.5,323.7 394,323.7" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 탑승 구역</title></polygon>
+    <polygon points="514.25,460.6 606.75,460.6 606.75,416.2 514.25,416.2" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 상업</title></polygon>
+    <polygon points="33.25,547.55 125.75,547.55 125.75,503.15 33.25,503.15" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 도착 홀</title></polygon>
+    <polygon points="153.5,460.6 246,460.6 246,416.2 153.5,416.2" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 수하물 처리</title></polygon>
+    <polygon points="273.75,732.55 366.25,732.55 366.25,688.15 273.75,688.15" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 일반 교실</title></polygon>
+    <polygon points="273.75,640.05 366.25,640.05 366.25,595.65 273.75,595.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 과학실</title></polygon>
+    <polygon points="394,640.05 486.5,640.05 486.5,595.65 394,595.65" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 강당</title></polygon>
+    <polygon points="514.25,732.55 606.75,732.55 606.75,688.15 514.25,688.15" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 식당·주방</title></polygon>
+    <polygon points="394,819.5 486.5,819.5 486.5,775.1 394,775.1" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 체육관</title></polygon>
+    <polygon points="153.5,819.5 246,819.5 246,775.1 153.5,775.1" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 도서실</title></polygon>
+    <polyline points="404.18,125.75 356.07,96.15" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="469.11,368.1 531.64,416.2" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="394,73.95 366.25,73.95" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="514.25,345.9 486.5,345.9" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="228.61,640.05 291.14,688.15" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="199.75,96.15 199.75,125.75" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="273.75,253.4 246,253.4" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="125.75,168.3 273.75,233.05" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="170.34,170.15 108.91,216.4" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="440.25,368.1 440.25,416.2" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="79.5,547.55 79.5,554.95 501.3,554.95 501.3,381.05 486.5,368.1" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="115.58,125.75 163.67,96.15" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="246,73.95 273.75,73.95" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="125.75,147.95 153.5,147.95" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="246,147.95 273.75,147.95" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="125.75,345.9 153.5,345.9" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="246,345.9 273.75,345.9" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="366.25,345.9 394,345.9" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="409.54,460.6 350.71,503.15" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="273.75,525.35 125.75,525.35" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="79.5,503.15 79.5,368.1" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="125.75,710.35 273.75,710.35" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="320,688.15 320,640.05" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="348.86,688.15 411.39,640.05" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="366.25,710.35 514.25,710.35" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="350.71,732.55 409.54,775.1" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="289.29,732.55 230.46,775.1" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <text x="79.5" y="139.63" text-anchor="middle" dominant-baseline="central" class="fig-label">입구·로비</text>
+    <text x="199.75" y="65.63" text-anchor="middle" dominant-baseline="central" class="fig-label">외래</text>
+    <text x="440.25" y="65.63" text-anchor="middle" dominant-baseline="central" class="fig-label">응급</text>
+    <text x="320" y="65.63" text-anchor="middle" dominant-baseline="central" class="fig-label">진단</text>
+    <text x="320" y="139.63" text-anchor="middle" dominant-baseline="central" class="fig-label">수술·중환자</text>
+    <text x="199.75" y="139.63" text-anchor="middle" dominant-baseline="central" class="fig-label">병동</text>
+    <text x="440.25" y="139.63" text-anchor="middle" dominant-baseline="central" class="fig-label">관리</text>
+    <text x="199.75" y="245.08" text-anchor="middle" dominant-baseline="central" class="fig-label">공급·주방</text>
+    <text x="320" y="245.08" text-anchor="middle" dominant-baseline="central" class="fig-label">하역·폐기</text>
+    <text x="79.5" y="230.27" text-anchor="middle" dominant-baseline="central" class="fig-label">영안실</text>
+    <text x="79.5" y="337.58" text-anchor="middle" dominant-baseline="central" class="fig-label">도로변</text>
+    <text x="199.75" y="337.58" text-anchor="middle" dominant-baseline="central" class="fig-label">출발 로비</text>
+    <text x="320" y="337.58" text-anchor="middle" dominant-baseline="central" class="fig-label">보안검색</text>
+    <text x="440.25" y="337.58" text-anchor="middle" dominant-baseline="central" class="fig-label">탑승 구역</text>
+    <text x="560.5" y="430.08" text-anchor="middle" dominant-baseline="central" class="fig-label">상업</text>
+    <text x="440.25" y="430.08" text-anchor="middle" dominant-baseline="central" class="fig-label">입국심사</text>
+    <text x="320" y="517.03" text-anchor="middle" dominant-baseline="central" class="fig-label">수하물 수취</text>
+    <text x="79.5" y="517.03" text-anchor="middle" dominant-baseline="central" class="fig-label">도착 홀</text>
+    <text x="199.75" y="430.08" text-anchor="middle" dominant-baseline="central" class="fig-label">수하물 처리</text>
+    <text x="560.5" y="337.58" text-anchor="middle" dominant-baseline="central" class="fig-label">항공사 운영</text>
+    <text x="79.5" y="702.02" text-anchor="middle" dominant-baseline="central" class="fig-label">현관·행정</text>
+    <text x="320" y="702.02" text-anchor="middle" dominant-baseline="central" class="fig-label">일반 교실</text>
+    <text x="320" y="609.53" text-anchor="middle" dominant-baseline="central" class="fig-label">과학실</text>
+    <text x="440.25" y="609.53" text-anchor="middle" dominant-baseline="central" class="fig-label">강당</text>
+    <text x="560.5" y="702.02" text-anchor="middle" dominant-baseline="central" class="fig-label">식당·주방</text>
+    <text x="440.25" y="788.98" text-anchor="middle" dominant-baseline="central" class="fig-label">체육관</text>
+    <text x="199.75" y="788.98" text-anchor="middle" dominant-baseline="central" class="fig-label">도서실</text>
+    <text x="199.75" y="609.53" text-anchor="middle" dominant-baseline="central" class="fig-label">교직원실</text>
+    <text x="204.38" y="105.77" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">통과×</text>
+    <text x="259.88" y="282.08" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">분리·물건</text>
+    <g><polyline points="199.75,231.2 199.75,170.15" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="194.75,181.15 199.75,170.15 204.75,181.15" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="225.09,170.15 294.66,231.2" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="289.69,220.19 294.66,231.2 283.09,227.7" style="fill:var(--text-secondary)" /></g>
+    <text x="196.97" y="193.65" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">분리</text>
+    <text x="147.39" y="187.17" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">안 보임</text>
+    <text x="79.5" y="159.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="199.75" y="85.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 의원·외래</text>
+    <text x="440.25" y="85.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="320" y="85.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="320" y="159.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="199.75" y="159.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 병원 병동</text>
+    <text x="440.25" y="159.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="199.75" y="264.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 보관 창고</text>
+    <text x="320" y="264.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 택배 분류장</text>
+    <text x="79.5" y="249.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 장례식장</text>
+    <text x="31.4" y="35.1" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(a) 종합병원</text>
+    <text x="444.88" y="386.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">분리</text>
+    <g><polyline points="199.75,368.1 199.75,416.2" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="204.75,405.2 199.75,416.2 194.75,405.2" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="246,420.64 394,363.66" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="381.94,362.95 394,363.66 385.53,372.28" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="230.46,460.6 289.29,503.15" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="283.31,492.65 289.29,503.15 277.45,500.75" style="fill:var(--text-secondary)" /></g>
+    <text x="505" y="484.65" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">통과×</text>
+    <text x="79.5" y="357" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="199.75" y="357" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 공항 터미널</text>
+    <text x="320" y="357" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="440.25" y="357" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 버스터미널</text>
+    <text x="560.5" y="449.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 쇼핑몰</text>
+    <text x="440.25" y="449.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="320" y="536.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="79.5" y="536.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 공항 터미널</text>
+    <text x="199.75" y="449.5" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 택배 분류장</text>
+    <text x="560.5" y="357" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="31.4" y="307.05" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(b) 공항 여객터미널</text>
+    <text x="79.5" y="721.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="320" y="721.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 중·고등학교</text>
+    <text x="320" y="628.95" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 연구소·실험실</text>
+    <text x="440.25" y="628.95" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 강당·집회장</text>
+    <text x="560.5" y="721.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 구내식당</text>
+    <text x="440.25" y="808.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 체육관</text>
+    <text x="199.75" y="808.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">→ 도서관</text>
+    <text x="199.75" y="628.95" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">유형 없음</text>
+    <text x="31.4" y="579" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(c) 중·고등학교</text>
+    
+  </svg>
+<figcaption><b>F1</b> 세 건물의 묶음 그래프. 파란 상자는 #96 목록의 유형 이름이 붙는 묶음(상자 안 → 유형 이름), 회색 상자는 이름이 붙지 않는 묶음이다. 옅은 실선은 통행, 짙은 실선은 인접, 1점쇄선은 가까움, 화살표는 물건, 파란 선은 금지(통과×, 분리, 안 보임)다. 같은 짝에 선이 여럿이면 하나만 그렸다. 외부와의 선과 묶음 안의 선(예: 학교 배식대–식당, 과학 준비실–실험실)은 표 1 에만 적었다. (a) 종합병원: 묶음 열 가운데 다섯이 이름 없음(응급·진단·수술·관리·입구) <sup class="refs"><a class="ref" href="#C1">C1~C8</a></sup>. (b) 공항 여객터미널: 다섯이 이름 없음이고 그중 보안검색·입국심사는 방이 아니라 확인 문이 넓어진 것이다 <sup class="refs"><a class="ref" href="#C20">C20~C25</a></sup>. (c) 중·고등학교: 여덟 가운데 둘(현관·행정, 교직원실)만 이름 없음 <sup class="refs"><a class="ref" href="#C30">C30~C33</a></sup>. 묶음과 선은 이 보고서가 기준의 서술에서 재구성했다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>유형 이름이 붙지 않는 묶음은 병원 5개, 공항 5개, 학교 2개다 <sup class="refs"><a class="ref" href="#C44">C44</a></sup>. 학교는 일반 교실(L1), 강당(C3), 구내식당(S3), 체육관(K1), 도서관(L3)이 그대로 묶음 이름이 되어 #96 목록만으로 거의 다 읽힌다. 병원에서는 응급·진단·수술이 빠진다. #96 목록에 의료는 병동과 의원·외래 둘뿐이어서, 병원을 병원답게 하는 진단·치료 묶음이 비어 있다. 공항에서 빠지는 보안검색과 입국심사는 성격이 다르다. 우리 말로 바꾸면 이 둘은 방의 유형이 아니라 #96 이 문(gate)에 단 &quot;확인&quot; 이 넓어져 방이 된 것이다 <sup class="refs"><a class="ref" href="#C22">C22</a>, <a class="ref" href="#C23">C23</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 1. 세 건물의 묶음과 #96 유형 이름. &quot;그래프 없음&quot; 은 #96 목록에 이름은 있고 요구 그래프는 없는 것. 대응은 이 보고서의 판단이다.</caption><thead><tr><th>건물</th><th>묶음</th><th>#96 유형</th><th>까닭·비고</th><th>근거</th></tr></thead><tbody><tr><td>종합병원</td><td>입구·로비</td><td>없음</td><td>여러 묶음이 나눠 쓰는 맞이 공간이라 유형이 아니라 부분이다</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>외래</td><td>의원·외래 (그래프 없음)</td><td>–</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>응급</td><td>없음</td><td>#96 목록에 없다. 구급차 입구와 진단이 붙는 묶음</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>진단(영상·검사)</td><td>없음</td><td>#96 목록에 없다. 연구소·실험실이 가장 가깝지만 손님(환자)이 든다</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>수술·중환자</td><td>없음</td><td>#96 목록에 없다. 갈아입음 문 뒤의 깨끗한 구역</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>병동</td><td>병원 병동 (M1)</td><td>–</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>관리</td><td>없음</td><td>#96 목록에 사무소가 없다(#90 에는 있다)</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>공급·주방</td><td>보관 창고 (G1)</td><td>청결 물품 창고 부분만 맞는다. 주방은 식당(S2)의 주방 노드</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>하역·폐기</td><td>택배 분류장 (G2)</td><td>받는 문과 내보내는 문이 있는 점만 같다(추정)</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>영안실</td><td>장례식장 (U1)</td><td>안치실 노드 하나만 맞는다</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>공항 여객터미널</td><td>도로변(커브)</td><td>없음</td><td>건물 밖 띠. 유형이 아니라 외부와의 접면</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>출발 로비·체크인</td><td>공항 여객터미널 (R3)</td><td>R3 의 출발홀 노드</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>보안검색</td><td>없음</td><td>유형이 아니라 문(gate: 검색)이 방이 된 것</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>탑승 구역(게이트·대기실)</td><td>버스터미널 (R1)</td><td>대합실 → 승차장 꼴이 같다. 표 확인은 도시철도역(R2)</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>상업(면세·식음)</td><td>쇼핑몰 (그래프 없음)</td><td>#96 에 이름은 있고 요구 그래프는 없다</td><td><sup class="refs"><a class="ref" href="#C21">C21</a></sup></td></tr><tr><td>공항 여객터미널</td><td>입국심사(FIS)</td><td>없음</td><td>유형이 아니라 확인 문 여럿이 이어진 것</td><td><sup class="refs"><a class="ref" href="#C23">C23</a></sup></td></tr><tr><td>공항 여객터미널</td><td>수하물 수취</td><td>없음</td><td>손님이 물건을 되찾는 방. #96 에 같은 꼴이 없다</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>도착 홀(맞이)</td><td>공항 여객터미널 (R3)</td><td>R3 의 도착홀 노드</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>수하물 처리</td><td>택배 분류장 (G2)</td><td>한쪽으로 받아 쌓지 않고 다른 쪽으로 보낸다</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>항공사 사무·운영</td><td>없음</td><td>#96 목록에 사무소가 없다</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>중·고등학교</td><td>현관·행정</td><td>없음</td><td>#96 목록에 사무소가 없다</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>일반 교실</td><td>중·고등학교 (L1)</td><td>L1 교실동 그대로</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>과학실·준비실</td><td>연구소·실험실 (그래프 없음)</td><td>#96 에 이름은 있고 요구 그래프는 없다</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>강당</td><td>강당·집회장 (C3)</td><td>–</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>식당·주방</td><td>구내식당 (S3)</td><td>같은 시각에 모두 와서 먹는다</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>체육관·탈의</td><td>체육관 (K1)</td><td>–</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>도서실</td><td>도서관 (L3)</td><td>–</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr><tr><td>중·고등학교</td><td>교직원실</td><td>없음</td><td>#96 목록에 사무소가 없다</td><td><sup class="refs"><a class="ref" href="#C30">C30</a></sup></td></tr></tbody></table></div>
+<p>관리(사무)는 세 건물 모두에서 이름이 없다. #96 목록에 사무소가 없기 때문이다. #90 의 대표 프로그램에는 사무소가 있으므로, 우리 분류에서는 목록의 빈칸이지 유형이 없는 것은 아니다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. 하역·폐기 묶음과 공항 수하물 처리를 택배 분류장(G2)에, 탑승 구역을 버스터미널(R1)에 대응시킨 것은 꼴이 같다는 우리 읽기다 <sup class="refs"><a class="ref" href="#C50">C50</a></sup>.</p>
+</section>
+<section id="s2"><h2>2. 묶음 사이의 선: 통행·인접으로 충분한가</h2>
+<p>통행·인접·시선·물건 넷으로는 모자라고, 세 종류가 더 나온다(그림 6). 기준들이 묶음 사이에 요구하는 것을 선으로 옮겨 보니 다음 셋이 지금 칸에 없었다.</p>
+<ul><li><strong>통과 금지</strong>, 곧 A 에서 C 로 갈 때 B 를 지나지 않는다. &quot;외래 환자는 진단·치료 구역에 갈 때 입원 구역을 지나지 않는다&quot; 가 그대로 이 꼴이다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 공항의 &quot;도착 홀에서 검색을 거치지 않고 비행기 쪽에 들지 않는다&quot; 도 같다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>.</li><li><strong>흐름 분리</strong>, 곧 두 흐름이 같은 방을 쓰지 않는다. 손님 대 물류, 깨끗한 물품 대 더러운 물품(병원) <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C4">C4</a></sup>, 국제선 도착객 대 출발객(공항) <sup class="refs"><a class="ref" href="#C23">C23</a></sup>이 이 꼴이다.</li><li><strong>가까움</strong>, 곧 문을 함께 쓰지 않아도 짧은 길로 닿는다. 중환자 병상은 처치에 가장 가깝게, 보건실은 행정실 가까이, 탈의실은 운동 시설 가까이처럼 기준은 인접보다 느슨한 말을 자주 쓴다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C32">C32</a>, <a class="ref" href="#C33">C33</a></sup>.</li></ul>
+<figure id="F6">
+<svg viewBox="0 0 640 250" role="img" aria-label="세 건물의 묶음 사이 선을 종류별로 셌다(외부·자기 자신 선 포함). 막대 셋은 왼쪽부터 종합병원·공항·학교다. 통행이 가장 많고, 지금 칸(#65 통행·인접, #96 시선·물건)에 없는 세 종류(통과 금지, 흐름 분리, 가까움)가 병원에 다섯, 공항에 셋, 학교에 넷 나온다. 학교의 넷은 모두 가까움이다 [C2~C8, C23, C31~C33, C44]. 이 보고서의 계산이다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="46.92,199.69 66.01,199.69 66.01,85.11 46.92,85.11" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="127.12,199.69 146.22,199.69 146.22,180.59 127.12,180.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="207.33,199.69 226.43,199.69 226.43,180.59 207.33,180.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="287.54,199.69 306.63,199.69 306.63,142.4 287.54,142.4" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="367.74,199.69 386.84,199.69 386.84,180.59 367.74,180.59" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="447.95,199.69 467.05,199.69 467.05,161.5 447.95,161.5" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="528.15,199.69 547.25,199.69 547.25,161.5 528.15,161.5" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="417.39,50.74 432.67,50.74 432.67,39.28 417.39,39.28" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="69.83,199.69 88.93,199.69 88.93,46.92 69.83,46.92" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="150.04,199.69 169.14,199.69 169.14,180.59 150.04,180.59" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="310.45,199.69 329.55,199.69 329.55,142.4 310.45,142.4" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="390.66,199.69 409.75,199.69 409.75,180.59 390.66,180.59" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="470.86,199.69 489.96,199.69 489.96,180.59 470.86,180.59" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="551.07,199.69 570.17,199.69 570.17,180.59 551.07,180.59" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="417.39,71.74 432.67,71.74 432.67,60.28 417.39,60.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="92.75,199.69 111.85,199.69 111.85,66.01 92.75,66.01" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="172.95,199.69 192.05,199.69 192.05,180.59 172.95,180.59" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="333.37,199.69 352.46,199.69 352.46,180.59 333.37,180.59" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="573.99,199.69 593.08,199.69 593.08,123.3 573.99,123.3" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="417.39,92.75 432.67,92.75 432.67,81.29 417.39,81.29" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="39.28,199.69 604.54,199.69" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    
+    <text x="56.46" y="76.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">6</text>
+    <text x="79.38" y="38.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">8</text>
+    <text x="102.3" y="57.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">7</text>
+    <text x="79.38" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">통행</text>
+    <text x="79.38" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">#65</text>
+    <text x="136.67" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="159.59" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="182.5" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="159.59" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">인접</text>
+    <text x="159.59" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">#65</text>
+    <text x="216.88" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="239.79" y="191.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0</text>
+    <text x="262.71" y="191.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0</text>
+    <text x="239.79" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">시선</text>
+    <text x="239.79" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">#96</text>
+    <text x="297.08" y="133.81" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="320" y="133.81" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3</text>
+    <text x="342.92" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="320" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">물건</text>
+    <text x="320" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">#96</text>
+    <text x="377.29" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="400.21" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="423.12" y="191.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0</text>
+    <text x="400.21" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">통과금지</text>
+    <text x="400.21" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">새 후보</text>
+    <text x="457.5" y="152.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="480.41" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="503.33" y="191.1" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0</text>
+    <text x="480.41" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">흐름분리</text>
+    <text x="480.41" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">새 후보</text>
+    <text x="537.7" y="152.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="560.62" y="172" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1</text>
+    <text x="583.54" y="114.71" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">4</text>
+    <text x="560.62" y="210.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가까움</text>
+    <text x="560.62" y="224.52" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">새 후보</text>
+    <text x="440.31" y="45.01" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">종합병원</text>
+    <text x="440.31" y="66.01" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">공항 여객터미널</text>
+    <text x="440.31" y="87.02" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">중·고등학교</text>
+    
+  </svg>
+<figcaption><b>F6</b> 세 건물의 묶음 사이 선을 종류별로 셌다(외부·자기 자신 선 포함). 막대 셋은 왼쪽부터 종합병원·공항·학교다. 통행이 가장 많고, 지금 칸(#65 통행·인접, #96 시선·물건)에 없는 세 종류(통과 금지, 흐름 분리, 가까움)가 병원에 다섯, 공항에 셋, 학교에 넷 나온다. 학교의 넷은 모두 가까움이다 <sup class="refs"><a class="ref" href="#C2">C2~C8</a>, <a class="ref" href="#C23">C23</a>, <a class="ref" href="#C31">C31~C33</a>, <a class="ref" href="#C44">C44</a></sup>. 이 보고서의 계산이다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span></div>
+</figure>
+<p>시선에는 금지 쪽이 필요하다. #96 의 시선은 &quot;본다&quot;(간호대가 병실을 지킴)였는데, 병원에는 &quot;보이지 않게&quot; 가 있다. 시신 이송은 환자와 방문객이 보지 않는 곳으로 해야 한다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. 우리 분류에서는 시선 변에 #65 와 같은 강도(필수·금지)를 붙이면 새 종류 없이 적힌다. 이번 시험에서는 시선 금지를 &quot;그 흐름의 경로가 손님 방을 지나지 않는다&quot; 로 근사했다.</p>
+<div class="table-wrap"><table><caption>표 2. 세 건물의 묶음 사이 선. 종류 = #65(통행·인접) / #96(시선·물건) / 이 카드의 시험 후보(통과금지·흐름분리·가까움). 근거가 &quot;추정&quot; 인 선은 기준에서 찾지 못하고 우리가 이은 것이다 <sup class="refs"><a class="ref" href="#C47">C47~C49</a></sup>.</caption><thead><tr><th>건물</th><th>선</th><th>종류</th><th>강도</th><th>덧붙임</th><th>근거</th></tr></thead><tbody><tr><td>종합병원</td><td>외부 → 입구</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>입구 → 외래</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>외래 → 진단</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C2">C2</a></sup></td></tr><tr><td>종합병원</td><td>외부 → 응급</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>종합병원</td><td>응급 → 진단</td><td>가까움</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>종합병원</td><td>입구 → 병동</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>병동 → 수술</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C1">C1</a></sup></td></tr><tr><td>종합병원</td><td>수술 → 병동</td><td>가까움</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C8">C8</a></sup></td></tr><tr><td>종합병원</td><td>외래 → 병동</td><td>통과금지</td><td>금지</td><td>거치는 곳: 진단</td><td><sup class="refs"><a class="ref" href="#C2">C2</a></sup></td></tr><tr><td>종합병원</td><td>하역 → 공급</td><td>물건</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C4">C4</a></sup></td></tr><tr><td>종합병원</td><td>공급 → 병동</td><td>물건</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C4">C4</a></sup></td></tr><tr><td>종합병원</td><td>병동 → 하역</td><td>물건</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C4">C4</a></sup></td></tr><tr><td>종합병원</td><td>공급 → 하역</td><td>흐름분리</td><td>금지</td><td>깨끗한 것 대 더러운 것</td><td><sup class="refs"><a class="ref" href="#C4">C4</a></sup></td></tr><tr><td>종합병원</td><td>입구 → 하역</td><td>흐름분리</td><td>금지</td><td>손님 대 물류</td><td><sup class="refs"><a class="ref" href="#C3">C3</a></sup></td></tr><tr><td>종합병원</td><td>병동 → 영안</td><td>시선</td><td>금지</td><td>시신 이송을 손님이 보지 않게</td><td><sup class="refs"><a class="ref" href="#C5">C5</a></sup></td></tr><tr><td>종합병원</td><td>관리 → 진단</td><td>인접</td><td>선호</td><td>–</td><td><sup class="refs"><a class="ref" href="#C6">C6</a></sup></td></tr><tr><td>공항 여객터미널</td><td>외부 → 커브</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>공항 여객터미널</td><td>커브 → 출발로비</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>출발로비 → 검색</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>검색 → 게이트</td><td>통행</td><td>필수</td><td>확인: 검색</td><td><sup class="refs"><a class="ref" href="#C22">C22</a></sup></td></tr><tr><td>공항 여객터미널</td><td>게이트 → 상업</td><td>인접</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C21">C21</a></sup></td></tr><tr><td>공항 여객터미널</td><td>게이트 → 입국</td><td>통행</td><td>필수</td><td>국제 도착</td><td><sup class="refs"><a class="ref" href="#C23">C23</a></sup></td></tr><tr><td>공항 여객터미널</td><td>입국 → 수취</td><td>통행</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C23">C23</a></sup></td></tr><tr><td>공항 여객터미널</td><td>수취 → 도착홀</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>공항 여객터미널</td><td>도착홀 → 커브</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>공항 여객터미널</td><td>입국 → 게이트</td><td>흐름분리</td><td>금지</td><td>도착 국제객 대 출발객</td><td><sup class="refs"><a class="ref" href="#C23">C23</a></sup></td></tr><tr><td>공항 여객터미널</td><td>출발로비 → 수하물</td><td>물건</td><td>필수</td><td>–</td><td><sup class="refs"><a class="ref" href="#C20">C20</a></sup></td></tr><tr><td>공항 여객터미널</td><td>수하물 → 게이트</td><td>물건</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>공항 여객터미널</td><td>수하물 → 수취</td><td>물건</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>공항 여객터미널</td><td>도착홀 → 게이트</td><td>통과금지</td><td>금지</td><td>거치는 곳: 검색, 검색을 거치지 않고 비행기 쪽에 들지 않는다</td><td>추정</td></tr><tr><td>공항 여객터미널</td><td>운영 → 게이트</td><td>가까움</td><td>선호</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>외부 → 현관</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>현관 → 교실</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>교실 → 과학</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>교실 → 강당</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>교실 → 식당</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>교실 → 체육</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>교실 → 도서</td><td>통행</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>식당 → 식당</td><td>인접</td><td>필수</td><td>배식대–식당</td><td><sup class="refs"><a class="ref" href="#C31">C31</a></sup></td></tr><tr><td>중·고등학교</td><td>현관 → 현관</td><td>가까움</td><td>필수</td><td>보건실–행정·화장실, 면담실–현관</td><td><sup class="refs"><a class="ref" href="#C32">C32</a></sup></td></tr><tr><td>중·고등학교</td><td>체육 → 외부</td><td>가까움</td><td>필수</td><td>탈의실–실내·실외 운동</td><td><sup class="refs"><a class="ref" href="#C33">C33</a></sup></td></tr><tr><td>중·고등학교</td><td>과학 → 과학</td><td>가까움</td><td>필수</td><td>준비실이 실험실 가운데</td><td><sup class="refs"><a class="ref" href="#C33">C33</a></sup></td></tr><tr><td>중·고등학교</td><td>외부 → 식당</td><td>물건</td><td>필수</td><td>–</td><td>추정</td></tr><tr><td>중·고등학교</td><td>교무 → 교실</td><td>가까움</td><td>선호</td><td>–</td><td>추정</td></tr></tbody></table></div>
+<p>공항의 묶음 사이 선은 대부분 확인 문이 달린 통행이다. 검색을 지나야 탑승 구역에 들고, 국제선 도착객은 무균 통로로만 입국심사에 닿는다 <sup class="refs"><a class="ref" href="#C22">C22</a>, <a class="ref" href="#C23">C23</a></sup>. #96 이 문에 단 확인 표기(표·검색·갈아입음)는 공항에서 묶음 사이 선의 주된 칸이 된다. 우리 말로 바꾸면 공항은 방의 건물이라기보다 문의 건물이다.</p>
+</section>
+<section id="s3"><h2>3. 요구사항 칸 목록 v0</h2>
+<p>기준이 방과 묶음에 다는 요구는 20칸으로 모였고, 숫자로 적는 칸일수록 도면에서 판정하지 못한다(그림 2) <sup class="refs"><a class="ref" href="#C45">C45</a></sup>. 면적·개수·인접·층·외기 다섯 칸은 #65 판정과 실 기록 칸으로 지금 된다. 1인당 면적, 최소 치수, 높이, 확인 문, 통과 금지, 흐름 분리, 관찰, 문 위치 여덟 칸은 기술자가 하나씩 더 있으면 된다. 소음·차음·잔향·환기·공기질·온도 같은 환경 성능 여섯 칸과 조망 한 칸은 못 한다.</p>
+<figure id="F2" class="wide">
+<svg viewBox="0 0 640 471" role="img" aria-label="요구사항 칸 목록 v0(표 3)의 20칸을 두 축에 놓았다. 가로는 도면에서 판정할 수 있는가(지금 됨 / 기술자가 더 필요 / 못 함), 세로는 기준이 그 칸을 숫자로 적는가 말로 적는가다. 숫자로 적힌 칸은 소음·차음·잔향·환기·공기질·온도처럼 재료와 설비가 정하는 값에 몰려 &quot;못 함&quot; 에 있고, 말로 적힌 칸은 통과 금지·흐름 분리·관찰처럼 방 사이의 관계라 &quot;기술자&quot; 에 있다 [C2~C5, C10~C17, C35~C37]. 판정 칸은 이 보고서의 판단이다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="438.4,248.11 607.54,248.11 607.54,57.83 438.4,57.83" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="438.4,442.63 607.54,442.63 607.54,256.57 438.4,256.57" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="91.66,248.11 260.8,248.11 260.8,57.83 91.66,57.83" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="91.66,442.63 260.8,442.63 260.8,256.57 91.66,256.57" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="265.03,248.11 434.17,248.11 434.17,57.83 265.03,57.83" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="265.03,442.63 434.17,442.63 434.17,256.57 265.03,256.57" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="176.23" y="38.8" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--fig-accent)">지금 됨</text>
+    <text x="100.11" y="76.86" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">면적</text>
+    <text x="100.11" y="103.29" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">개수·비율</text>
+    <text x="252.34" y="235.43" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">2칸</text>
+    <text x="100.11" y="275.6" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">인접·통행(필수·금지)</text>
+    <text x="100.11" y="302.03" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">층 위치</text>
+    <text x="100.11" y="328.46" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">외기·자연광</text>
+    <text x="252.34" y="429.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">3칸</text>
+    <text x="349.6" y="38.8" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">기술자가 더 필요</text>
+    <text x="273.49" y="76.86" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1인당 면적</text>
+    <text x="273.49" y="103.29" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">최소 치수(여유 공간)</text>
+    <text x="273.49" y="129.71" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">높이</text>
+    <text x="425.71" y="235.43" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">3칸</text>
+    <text x="273.49" y="275.6" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">접근 통제(확인 문)</text>
+    <text x="273.49" y="302.03" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">통과 금지(경유)</text>
+    <text x="273.49" y="328.46" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">흐름 분리</text>
+    <text x="273.49" y="354.89" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">관찰·시선 금지</text>
+    <text x="273.49" y="381.31" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">문 위치(어디로 열리나)</text>
+    <text x="425.71" y="429.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">5칸</text>
+    <text x="522.97" y="38.8" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">못 함</text>
+    <text x="446.86" y="76.86" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">실내 소음</text>
+    <text x="446.86" y="103.29" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">차음(방 사이)</text>
+    <text x="446.86" y="129.71" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">잔향</text>
+    <text x="446.86" y="156.14" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">환기·압력</text>
+    <text x="446.86" y="182.57" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">공기질(CO2)</text>
+    <text x="446.86" y="209" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">온도</text>
+    <text x="599.09" y="235.43" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">6칸</text>
+    <text x="446.86" y="275.6" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">조망·창대 높이</text>
+    <text x="599.09" y="429.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">1칸</text>
+    <text x="55.71" y="152.97" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">숫자</text>
+    <text x="55.71" y="349.6" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">말</text>
+    
+  </svg>
+<figcaption><b>F2</b> 요구사항 칸 목록 v0(표 3)의 20칸을 두 축에 놓았다. 가로는 도면에서 판정할 수 있는가(지금 됨 / 기술자가 더 필요 / 못 함), 세로는 기준이 그 칸을 숫자로 적는가 말로 적는가다. 숫자로 적힌 칸은 소음·차음·잔향·환기·공기질·온도처럼 재료와 설비가 정하는 값에 몰려 &quot;못 함&quot; 에 있고, 말로 적힌 칸은 통과 금지·흐름 분리·관찰처럼 방 사이의 관계라 &quot;기술자&quot; 에 있다 <sup class="refs"><a class="ref" href="#C2">C2~C5</a>, <a class="ref" href="#C10">C10~C17</a>, <a class="ref" href="#C35">C35~C37</a></sup>. 판정 칸은 이 보고서의 판단이다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>같은 칸도 기준에 따라 숫자이거나 말이다. 소음은 잉글랜드 병원 기준(HTM 08-01, 2013)과 학교 기준(BB93, 2015)이 모두 dB 로 적는다 <sup class="refs"><a class="ref" href="#C14">C14</a>, <a class="ref" href="#C35">C35</a></sup>. 자연광은 병원 기준이 &quot;모든 병상 자리에&quot; 라는 말로만 적는다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 접근 통제와 흐름 분리는 미국 공항 지침(ACRP 25, 2010)도 숫자 없이 서술한다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 우리 판정에서 말로 적힌 칸은 대부분 방 사이의 관계여서 기술자로 계산할 수 있고, 숫자로 적힌 칸은 대부분 재료와 설비가 정하는 값이어서 범위 밖이다.</p>
+<div class="table-wrap"><table><caption>표 3. 요구사항 칸 목록 v0. &quot;기준&quot; 은 그 칸이 적힌 주장 번호. 판정(지금 됨 / 기술자가 더 필요 / 못 함)과 판정 근거는 이 보고서의 판단이다. 외국 기준의 숫자는 그 나라·연도의 값이고 우리 기본값이 아니다.</caption><thead><tr><th>칸</th><th>단위</th><th>숫자/말</th><th>기준</th><th>도면 판정</th><th>판정 근거(우리 판단)</th></tr></thead><tbody><tr><td>면적</td><td>㎡</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C30">C30</a>, <a class="ref" href="#C40">C40</a></sup></td><td>지금 됨</td><td>#65 노드 면적 범위 = DCEL 면 넓이</td></tr><tr><td>개수·비율</td><td>개, %</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C9">C9</a></sup></td><td>지금 됨</td><td>같은 용도 표지의 방을 센다</td></tr><tr><td>인접·통행(필수·금지)</td><td>–</td><td>말</td><td><sup class="refs"><a class="ref" href="#C6">C6</a>, <a class="ref" href="#C31">C31</a>, <a class="ref" href="#C32">C32</a></sup></td><td>지금 됨</td><td>#65 판정 그대로</td></tr><tr><td>층 위치</td><td>층</td><td>말</td><td><sup class="refs"><a class="ref" href="#C7">C7</a></sup></td><td>지금 됨</td><td>실 기록의 level 칸(D-041~D-053)</td></tr><tr><td>외기·자연광</td><td>있음/없음</td><td>말</td><td><sup class="refs"><a class="ref" href="#C11">C11</a></sup></td><td>지금 됨</td><td>외부 노드와의 인접으로 근사(#65). 창의 크기는 못 봄</td></tr><tr><td>1인당 면적</td><td>㎡/인</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C24">C24</a>, <a class="ref" href="#C30">C30</a></sup></td><td>기술자가 더 필요</td><td>인원 칸(#90 share)과 면적의 나눗셈</td></tr><tr><td>최소 치수(여유 공간)</td><td>m × m</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C24">C24</a>, <a class="ref" href="#C25">C25</a></sup></td><td>기술자가 더 필요</td><td>면 안에 그 사각형이 들어가는지(내접 사각형)</td></tr><tr><td>높이</td><td>m</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C34">C34</a></sup></td><td>기술자가 더 필요</td><td>층고 칸(#96 h 시험)과 단면</td></tr><tr><td>접근 통제(확인 문)</td><td>표·검색·갈아입음</td><td>말</td><td><sup class="refs"><a class="ref" href="#C22">C22</a>, <a class="ref" href="#C23">C23</a></sup></td><td>기술자가 더 필요</td><td>#96 gate 시험 칸. 문에 확인을 다는 칸이 없다</td></tr><tr><td>통과 금지(경유)</td><td>–</td><td>말</td><td><sup class="refs"><a class="ref" href="#C2">C2</a></sup></td><td>기술자가 더 필요</td><td>#66 동선 기술자의 경로에서 묶음을 빼고 찾기</td></tr><tr><td>흐름 분리</td><td>–</td><td>말</td><td><sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C4">C4</a>, <a class="ref" href="#C23">C23</a></sup></td><td>기술자가 더 필요</td><td>두 흐름의 경로가 방을 함께 쓰는지</td></tr><tr><td>관찰·시선 금지</td><td>–</td><td>말</td><td><sup class="refs"><a class="ref" href="#C5">C5</a>, <a class="ref" href="#C12">C12</a></sup></td><td>기술자가 더 필요</td><td>시선 변(D-116) + 가시성 계산. 지금은 경로로 근사</td></tr><tr><td>문 위치(어디로 열리나)</td><td>–</td><td>말</td><td><sup class="refs"><a class="ref" href="#C13">C13</a></sup></td><td>기술자가 더 필요</td><td>문이 어느 영역(침대 자리)에 닿는지. 방 안 영역이 없다</td></tr><tr><td>조망·창대 높이</td><td>m</td><td>말</td><td><sup class="refs"><a class="ref" href="#C11">C11</a></sup></td><td>못 함</td><td>입면·단면의 창 높이가 필요하다</td></tr><tr><td>실내 소음</td><td>dB LAeq</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C14">C14</a>, <a class="ref" href="#C35">C35</a></sup></td><td>못 함</td><td>외부 소음원과 외피 성능이 필요하다. 소음원 인접 금지로만 대신</td></tr><tr><td>차음(방 사이)</td><td>dB DnT,w</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C15">C15</a></sup></td><td>못 함</td><td>벽체 구성은 범위 밖(12-06 회의)</td></tr><tr><td>잔향</td><td>초</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C36">C36</a></sup></td><td>못 함</td><td>마감 재료가 필요하다</td></tr><tr><td>환기·압력</td><td>회/h, Pa</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup></td><td>못 함</td><td>설비는 범위 밖. 압력 순서만 방 사이 선으로 적을 수 있다</td></tr><tr><td>공기질(CO2)</td><td>ppm</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C37">C37</a></sup></td><td>못 함</td><td>설비·운영 값</td></tr><tr><td>온도</td><td>°C</td><td>숫자</td><td><sup class="refs"><a class="ref" href="#C16">C16</a></sup></td><td>못 함</td><td>설비 값</td></tr></tbody></table></div>
+<p>못 하는 칸 가운데 둘은 방 사이 선으로 일부를 옮길 수 있다. 소음은 &quot;소음원과 인접 금지&quot; 로, 환기 압력은 &quot;청결 물품실(양압) → 복도 → 오물실(음압)&quot; 이라는 공기 방향의 순서로 적을 수 있다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>. 숫자 자체는 판정하지 못하지만, 그 숫자를 지키기 쉬운 배치인지는 볼 수 있다는 뜻이다. 이것은 우리 해석이고 시험하지 않았다.</p>
+</section>
+<section id="s4"><h2>4. 병동 하나를 방까지 펼치기</h2>
+<p>잉글랜드 HBN 04-01(2013)의 24병상 예시 일정으로 병동을 방까지 펼치면 방 69개, 복도를 뺀 면적 741.1㎡, 병상당 30.9㎡ 이 된다(그림 3, 표 4) <sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C43">C43</a></sup>. 1인실 비율은 기준이 하나로 정하지 않아 비용 산정에 쓰는 83%(1인실 20 + 4인실 1)를 골랐다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 4인실이 있으므로 처치실 16㎡ 가 들어간다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>.</p>
+<figure id="F3" class="wide">
+<svg viewBox="0 0 640 602" role="img" aria-label="병동 하나(24병상, 1인실 20 + 4인실 1, 1인실 83%)를 방까지 펼친 것을 같은 축척의 정사각형으로 그렸다. 실제 평면이 아니라 면적을 정사각형으로 바꾼 개념도다. (a) 1인실 19.0㎡ 에 침대 둘레 여유 3.6 × 3.7 m(파랑)를 넣으면 들어간다. (b) 4인실 64.0㎡ 에 여유 넷(53.3㎡)이 8 × 8 m 안에 들어간다. 이처럼 &quot;최소 치수&quot; 칸은 면적만으로는 판정되지 않고 면 안에 사각형이 들어가는지를 봐야 한다. (c) 지원실은 한 개 면적의 정사각형이고, 파랑은 물건이 드나드는 방(청결 물품실·오물실·처분 대기실)이다. 숫자는 잉글랜드 HBN 04-01(2013) 의 예시 일정이다 [C9, C10, C12]. 4인실이 있으므로 처치실이 들어간다 [C10]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="127.77,162.6 164.69,162.6 164.69,125.68 127.77,125.68" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="34.45,344.38 108.27,344.38 108.27,270.55 34.45,270.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="131.95,344.38 201.6,344.38 201.6,274.73 131.95,274.73" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="229.46,344.38 299.11,344.38 299.11,274.73 229.46,274.73" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="326.96,344.38 394.35,344.38 394.35,276.99 326.96,276.99" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="424.47,344.38 484.72,344.38 484.72,284.13 424.47,284.13" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="34.45,452.33 92.25,452.33 92.25,394.52 34.45,394.52" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="131.95,452.33 187.5,452.33 187.5,396.79 131.95,396.79" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="229.46,452.33 278.73,452.33 278.73,403.05 229.46,403.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="326.96,452.33 376.24,452.33 376.24,403.05 326.96,403.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="424.47,452.33 473.75,452.33 473.75,403.05 424.47,403.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="34.45,560.28 77.11,560.28 77.11,517.62 34.45,517.62" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="229.46,560.28 269.85,560.28 269.85,519.89 229.46,519.89" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="326.96,560.28 357.09,560.28 357.09,530.16 326.96,530.16" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="424.47,560.28 449.02,560.28 449.02,535.73 424.47,535.73" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="51.86,201.6 127.77,201.6 127.77,125.68 51.86,125.68" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="274.73,201.6 414.02,201.6 414.02,62.31 274.73,62.31" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="58.48,195.85 121.16,195.85 121.16,131.43 58.48,131.43" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="279.43,198.12 342.11,198.12 342.11,133.69 279.43,133.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="346.64,198.12 409.32,198.12 409.32,133.69 346.64,133.69" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="279.43,130.21 342.11,130.21 342.11,65.79 279.43,65.79" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="346.64,130.21 409.32,130.21 409.32,65.79 346.64,65.79" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="521.98,344.38 582.22,344.38 582.22,284.13 521.98,284.13" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="521.98,452.33 571.25,452.33 571.25,403.05 521.98,403.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="131.95,560.28 174.61,560.28 174.61,517.62 131.95,517.62" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="51.86,201.6 127.77,201.6 127.77,125.68 51.86,125.68 51.86,201.6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="274.73,201.6 414.02,201.6 414.02,62.31 274.73,62.31 274.73,201.6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    
+    <g class="fig-dim"><line x1="58.48" y1="195.85" x2="58.48" y2="215.88" /><line x1="121.16" y1="195.85" x2="121.16" y2="215.88" /><line x1="58.48" y1="213.27" x2="121.16" y2="213.27" /><line x1="53.48" y1="218.27" x2="63.48" y2="208.27" /><line x1="116.16" y1="218.27" x2="126.16" y2="208.27" /><text x="89.82" y="219.36" text-anchor="middle" dominant-baseline="central">3.6</text></g>
+    <g class="fig-dim"><line x1="58.48" y1="195.85" x2="38.45" y2="195.85" /><line x1="58.48" y1="131.43" x2="38.45" y2="131.43" /><line x1="41.06" y1="195.85" x2="41.06" y2="131.43" /><line x1="36.06" y1="200.85" x2="46.06" y2="190.85" /><line x1="36.06" y1="136.43" x2="46.06" y2="126.43" /><text x="34.97" y="163.64" text-anchor="middle" dominant-baseline="central">3.7</text></g>
+    <text x="90.16" y="163.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침대 여유</text>
+    <text x="146.23" y="115.24" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">샤워 4.5</text>
+    <text x="30.96" y="39.67" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(a) 1인실 19.0 + 샤워 4.5㎡</text>
+    <text x="267.76" y="39.67" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(b) 4인실 64.0㎡(8 × 8 로 봄)</text>
+    <text x="420.99" y="131.95" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">여유 넷 = 53.3㎡</text>
+    <text x="34.45" y="354.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">창고 18</text>
+    <text x="131.95" y="354.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">처치실 16</text>
+    <text x="229.46" y="354.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">사무·회의실 16</text>
+    <text x="326.96" y="354.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">보조 욕실 15</text>
+    <text x="424.47" y="354.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">배선실 12</text>
+    <text x="521.98" y="354.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">오물실 ×2 12</text>
+    <text x="34.45" y="462.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">접수 11</text>
+    <text x="131.95" y="462.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">대기 10.2</text>
+    <text x="229.46" y="462.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">면담실 8</text>
+    <text x="326.96" y="462.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">약품 8</text>
+    <text x="424.47" y="462.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">청소 8</text>
+    <text x="521.98" y="462.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">청결 8</text>
+    <text x="34.45" y="570.73" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">쉼 자리 ×3 6</text>
+    <text x="131.95" y="570.73" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">처분 대기 6</text>
+    <text x="229.46" y="570.73" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">휴게 5.4</text>
+    <text x="326.96" y="570.73" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">사물함 3</text>
+    <text x="424.47" y="570.73" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거점 ×6 2</text>
+    <text x="30.96" y="239.91" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(c) 지원실, 한 개 면적(㎡)</text>
+    <g class="fig-scale"><line x1="24" y1="594" x2="145.88" y2="594" /><text x="151.88" y="594" dominant-baseline="central">7m</text></g>
+  </svg>
+<figcaption><b>F3</b> 병동 하나(24병상, 1인실 20 + 4인실 1, 1인실 83%)를 방까지 펼친 것을 같은 축척의 정사각형으로 그렸다. 실제 평면이 아니라 면적을 정사각형으로 바꾼 개념도다. (a) 1인실 19.0㎡ 에 침대 둘레 여유 3.6 × 3.7 m(파랑)를 넣으면 들어간다. (b) 4인실 64.0㎡ 에 여유 넷(53.3㎡)이 8 × 8 m 안에 들어간다. 이처럼 &quot;최소 치수&quot; 칸은 면적만으로는 판정되지 않고 면 안에 사각형이 들어가는지를 봐야 한다. (c) 지원실은 한 개 면적의 정사각형이고, 파랑은 물건이 드나드는 방(청결 물품실·오물실·처분 대기실)이다. 숫자는 잉글랜드 HBN 04-01(2013) 의 예시 일정이다 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C10">C10</a>, <a class="ref" href="#C12">C12</a></sup>. 4인실이 있으므로 처치실이 들어간다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>. (평면, 34×31.8m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 4. 병동(24병상, 1인실 83%)을 방까지 펼친 요구사항. 면적은 HBN 04-01(잉글랜드, 2013), 소음은 HTM 08-01(2013, 바깥 소음의 실내 LAeq,1h 낮/밤), 환기·압력은 HTM 03-01(2021). 높이는 세 기준에서 찾지 못했다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. 모두 잉글랜드의 값이다.</caption><thead><tr><th>방</th><th>개수</th><th>㎡(한 개)</th><th>소음 dB</th><th>환기 회/h</th><th>압력</th><th>높이</th><th>근거</th></tr></thead><tbody><tr><td>1인실(가족 자리 포함)</td><td>20</td><td>19.0</td><td>40/35</td><td>6</td><td>0 또는 음압</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C14">C14</a>, <a class="ref" href="#C16">C16</a></sup></td></tr><tr><td>1인실 샤워·화장실</td><td>20</td><td>4.5</td><td>찾지 못함</td><td>3</td><td>음압</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C16">C16</a></sup></td></tr><tr><td>4인실</td><td>1</td><td>64.0</td><td>45/35</td><td>6</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C14">C14</a>, <a class="ref" href="#C16">C16</a></sup></td></tr><tr><td>4인실 보조 샤워실</td><td>1</td><td>6.5</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>4인실 화장실</td><td>1</td><td>2.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>처치실(4인실이 있을 때만)</td><td>1</td><td>16.0</td><td>40</td><td>10</td><td>중립</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C14">C14</a>, <a class="ref" href="#C16">C16</a></sup></td></tr><tr><td>직원 거점(흩어 둠)</td><td>6</td><td>2.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C12">C12</a></sup></td></tr><tr><td>사무·회의실</td><td>1</td><td>16.0</td><td>40</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C14">C14</a></sup></td></tr><tr><td>면담실</td><td>1</td><td>8.0</td><td>40</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C14">C14</a></sup></td></tr><tr><td>쉼 자리</td><td>3</td><td>6.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>병동 배선실</td><td>1</td><td>12.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>오물실</td><td>2</td><td>12.0</td><td>찾지 못함</td><td>6</td><td>음압</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C16">C16</a></sup></td></tr><tr><td>약품 보관·준비</td><td>1</td><td>8.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>청소 도구실</td><td>1</td><td>8.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>청결 물품실</td><td>1</td><td>8.0</td><td>찾지 못함</td><td>6</td><td>양압</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a>, <a class="ref" href="#C16">C16</a></sup></td></tr><tr><td>처분 대기실</td><td>1</td><td>6.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>병동 창고</td><td>1</td><td>18.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>직원 휴게·간이 주방</td><td>1</td><td>5.4</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>직원 사물함</td><td>1</td><td>3.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>접수</td><td>1</td><td>11.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>대기</td><td>1</td><td>10.2</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>보조 욕실</td><td>1</td><td>15.0</td><td>찾지 못함</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>복도</td><td>1</td><td>–</td><td>55</td><td>찾지 못함</td><td>–</td><td>찾지 못함</td><td><sup class="refs"><a class="ref" href="#C14">C14</a></sup></td></tr></tbody></table></div>
+<p>숫자를 채우고 나니 #96 의 병동 그래프(M1)와 다른 점이 둘 드러났다. 첫째, HBN 04-01 에는 가운데 간호대가 없고 직원 거점 여섯을 흩어 두며, 관찰은 병실과 복도 사이의 유리로 한다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. #96 은 간호대 하나가 병실 셋을 지켜보는 꼴로 적었다 <sup class="refs"><a class="ref" href="#C41">C41</a></sup>. 우리 분류에서는 &quot;지킴&quot; 시선의 출발점이 노드 하나가 아니라 여럿일 수 있어야 한다. 둘째, 청결 물품실·오물실·처분 대기실은 물건이 드나드는 방이라 병동 묶음의 물건 문 구실을 한다. 묶음 사이의 물건 선은 이 방들에 내려앉는다.</p>
+<p>높이는 비어 있다. 읽은 병원 기준 세 편에서 병실 천장고 숫자를 찾지 못했다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. 학교 체육관 7.5 m 처럼 높이가 적힌 곳은 큰 방뿐이었다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>. 빈칸을 시험값으로 채우지 않고 &quot;찾지 못함&quot; 으로 남겼다.</p>
+</section>
+<section id="s5"><h2>5. 두 층위 사이의 규칙과 병원 하나로 시험</h2>
+<p>묶음 사이의 선은 필수면 &quot;어느 한 짝&quot;, 금지면 &quot;모든 짝&quot; 으로 방 사이에 내려온다(그림 4). 필수 쪽은 #82 가 1:n 대응에서 정한 규칙과 같다 <sup class="refs"><a class="ref" href="#C42">C42</a></sup>. 금지 쪽은 반대로 하나라도 어기면 실패다. 외래 환자가 진단의 방 하나에라도 병동을 지나야 닿으면 통과 금지는 실패다.</p>
+<figure id="F4" class="wide">
+<svg viewBox="0 0 640 640" role="img" aria-label="묶음 사이의 선이 방 사이의 선으로 내려오는 규칙. 회색 테두리가 묶음, 안의 상자가 방이다. (a) 필수 선(통행·인접·물건)은 두 묶음의 방 가운데 어느 한 짝이 이으면 채워진다. #82 가 1:n·n:1 대응에서 정한 &quot;묶음을 한 점으로 줄인 판정&quot; 과 같다 [C42]. (b) 금지 선(통행 금지, 흐름 분리, 통과 금지)은 모든 짝에서 지켜야 한다. (c) 그런데 시신 이송과 물품 공급은 병동 복도를 지나야 하고, 그 복도는 손님(면회객)도 쓴다. 금지를 끝 묶음 안까지 &quot;모두&quot; 로 내리면 지어질 수 있는 병원이 실패한다(표 4) [C46]. 그래서 끝 묶음 안은 세지 않는 예외 E1 을 시험했다. 규칙과 그림은 이 보고서의 제안이다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="43.73,140.43 114.77,140.43 114.77,104.91 43.73,104.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 대기</title></polygon>
+    <polygon points="124.64,140.43 195.68,140.43 195.68,104.91 124.64,104.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 진료</title></polygon>
+    <polygon points="205.55,140.43 276.59,140.43 276.59,104.91 205.55,104.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 처치</title></polygon>
+    <polygon points="359.47,140.43 430.51,140.43 430.51,104.91 359.47,104.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 영상</title></polygon>
+    <polygon points="440.37,140.43 511.41,140.43 511.41,104.91 440.37,104.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 검사</title></polygon>
+    <polygon points="521.28,140.43 592.32,140.43 592.32,104.91 521.28,104.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 판독</title></polygon>
+    <polygon points="43.73,357.49 114.77,357.49 114.77,321.97 43.73,321.97" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 병실</title></polygon>
+    <polygon points="124.64,357.49 195.68,357.49 195.68,321.97 124.64,321.97" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 복도</title></polygon>
+    <polygon points="205.55,357.49 276.59,357.49 276.59,321.97 205.55,321.97" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 청결</title></polygon>
+    <polygon points="359.47,357.49 430.51,357.49 430.51,321.97 359.47,321.97" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 하역장</title></polygon>
+    <polygon points="440.37,357.49 511.41,357.49 511.41,321.97 440.37,321.97" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 폐기</title></polygon>
+    <polygon points="521.28,357.49 592.32,357.49 592.32,321.97 521.28,321.97" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스</title></polygon>
+    <polygon points="43.73,582.45 114.77,582.45 114.77,546.93 43.73,546.93" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 병실</title></polygon>
+    <polygon points="124.64,582.45 195.68,582.45 195.68,546.93 124.64,546.93" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 복도</title></polygon>
+    <polygon points="241.07,582.45 312.11,582.45 312.11,546.93 241.07,546.93" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스</title></polygon>
+    <polygon points="321.97,582.45 393.01,582.45 393.01,546.93 321.97,546.93" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 승강기</title></polygon>
+    <polygon points="438.4,582.45 509.44,582.45 509.44,546.93 438.4,546.93" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 영안실</title></polygon>
+    <polygon points="31.89,162.13 288.43,162.13 288.43,63.47 31.89,63.47" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="347.63,162.13 604.16,162.13 604.16,63.47 347.63,63.47" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="31.89,379.2 288.43,379.2 288.43,280.53 31.89,280.53" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="347.63,379.2 604.16,379.2 604.16,280.53 347.63,280.53" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="67.41,357.49 67.41,389.07 383.15,389.07 383.15,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="79.25,357.49 79.25,391.63 464.05,391.63 464.05,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="91.09,357.49 91.09,394.2 544.96,394.2 544.96,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="148.32,357.49 148.32,396.76 394.99,396.76 394.99,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="160.16,357.49 160.16,399.33 475.89,399.33 475.89,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="172,357.49 172,401.89 556.8,401.89 556.8,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="229.23,357.49 229.23,404.46 406.83,404.46 406.83,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="241.07,357.49 241.07,407.02 487.73,407.02 487.73,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="252.91,357.49 252.91,409.59 568.64,409.59 568.64,357.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polygon points="31.89,604.16 213.44,604.16 213.44,505.49 31.89,505.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="229.23,604.16 410.77,604.16 410.77,505.49 229.23,505.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="426.56,604.16 604.16,604.16 604.16,505.49 426.56,505.49" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="276.59,122.67 359.47,122.67" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <text x="79.25" y="122.67" text-anchor="middle" dominant-baseline="central" class="fig-label">대기</text>
+    <text x="160.16" y="122.67" text-anchor="middle" dominant-baseline="central" class="fig-label">진료</text>
+    <text x="241.07" y="122.67" text-anchor="middle" dominant-baseline="central" class="fig-label">처치</text>
+    <text x="394.99" y="122.67" text-anchor="middle" dominant-baseline="central" class="fig-label">영상</text>
+    <text x="475.89" y="122.67" text-anchor="middle" dominant-baseline="central" class="fig-label">검사</text>
+    <text x="556.8" y="122.67" text-anchor="middle" dominant-baseline="central" class="fig-label">판독</text>
+    <text x="79.25" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-label">병실</text>
+    <text x="160.16" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-label">복도</text>
+    <text x="241.07" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-label">청결</text>
+    <text x="394.99" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-label">하역장</text>
+    <text x="475.89" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-label">폐기</text>
+    <text x="556.8" y="339.73" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스</text>
+    <text x="79.25" y="564.69" text-anchor="middle" dominant-baseline="central" class="fig-label">병실</text>
+    <text x="160.16" y="564.69" text-anchor="middle" dominant-baseline="central" class="fig-label">복도</text>
+    <text x="276.59" y="564.69" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스</text>
+    <text x="357.49" y="564.69" text-anchor="middle" dominant-baseline="central" class="fig-label">승강기</text>
+    <text x="473.92" y="564.69" text-anchor="middle" dominant-baseline="central" class="fig-label">영안실</text>
+    <text x="160.16" y="79.25" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">외래</text>
+    <text x="475.89" y="79.25" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">진단</text>
+    <text x="318.03" y="102.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">문 하나</text>
+    <text x="31.89" y="37.81" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(a) 필수 → 어느 한 짝이면 된다(∃)</text>
+    <text x="160.16" y="296.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">병동</text>
+    <text x="475.89" y="296.32" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">하역</text>
+    <text x="318.03" y="426.56" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">아홉 짝 모두 문 없음</text>
+    <text x="31.89" y="254.88" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(b) 금지 → 모든 짝에서 지킨다(∀)</text>
+    <text x="122.67" y="521.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">병동(끝 묶음)</text>
+    <text x="320" y="521.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">서비스 길</text>
+    <text x="515.36" y="521.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">영안</text>
+    <g><polyline points="114.77,564.69 124.64,564.69" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="113.64,559.69 124.64,564.69 113.64,569.69" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="195.68,564.69 241.07,564.69" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="230.07,559.69 241.07,564.69 230.07,569.69" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="312.11,564.69 321.97,564.69" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="310.97,559.69 321.97,564.69 310.97,569.69" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="393.01,564.69 438.4,564.69" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="427.4,559.69 438.4,564.69 427.4,569.69" style="fill:var(--fig-accent)" /></g>
+    <text x="160.16" y="597.25" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">손님도 쓰는 복도</text>
+    <text x="31.89" y="479.84" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(c) 예외 E1: 금지 선의 끝 묶음 안은 세지 않는다</text>
+    
+  </svg>
+<figcaption><b>F4</b> 묶음 사이의 선이 방 사이의 선으로 내려오는 규칙. 회색 테두리가 묶음, 안의 상자가 방이다. (a) 필수 선(통행·인접·물건)은 두 묶음의 방 가운데 어느 한 짝이 이으면 채워진다. #82 가 1:n·n:1 대응에서 정한 &quot;묶음을 한 점으로 줄인 판정&quot; 과 같다 <sup class="refs"><a class="ref" href="#C42">C42</a></sup>. (b) 금지 선(통행 금지, 흐름 분리, 통과 금지)은 모든 짝에서 지켜야 한다. (c) 그런데 시신 이송과 물품 공급은 병동 복도를 지나야 하고, 그 복도는 손님(면회객)도 쓴다. 금지를 끝 묶음 안까지 &quot;모두&quot; 로 내리면 지어질 수 있는 병원이 실패한다(표 4) <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 그래서 끝 묶음 안은 세지 않는 예외 E1 을 시험했다. 규칙과 그림은 이 보고서의 제안이다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<aside class="note">내려오는 규칙(시험 표기, graph.mjs descend). R1 통행 필수: 흐름이 쓸 수 있는 방만 지나 A 의 어느 방에서 B 의 어느 방까지 문 경로가 있다. R2 인접: 어느 한 짝이 벽이나 문을 함께 쓴다. R2′ 가까움: 경로가 방 다섯 이하. R3 통과 금지: B 의 방을 빼고도 C 의 방 모두에 닿는다. R4 물건: 물건 흐름으로 R1. R5 흐름 분리: 손님 방과 물류 묶음 방 사이에 문이 없다. R6 시선 금지: 그 흐름의 경로가 손님 방을 지나지 않는다. 예외 E1: 금지 선의 끝 묶음 안의 방은 세지 않는다.</aside>
+<p>방 27개짜리 시험 병원으로 병원 묶음 선 16개를 내려 판정했다(그림 5, 표 5). 나쁜 안은 검체검사를 병동 층에 두고, 하역장과 영안실을 공용 복도로 열어 세 개가 실패했다. 고친 안은 모두 통과했다 <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 실패는 모두 금지 선에서 나왔고, 필수 선은 두 안 모두 통과했다. 우리 해석으로는 큰 건물에서 배치의 질을 가르는 것은 &quot;닿는가&quot; 보다 &quot;닿지 말아야 할 것이 닿는가&quot; 다.</p>
+<figure id="F5" class="wide">
+<svg viewBox="0 0 640 541" role="img" aria-label="병원 하나로 시험한 방 층위. 방 27개를 층별로 놓았고 선은 문이다(벽만 함께 쓰는 짝은 그리지 않았다). 옅은 칸은 손님(환자·면회객)이 쓰는 방, 회색은 안사람·물건만 쓰는 방이다. 병원 묶음 선 16개를 F4 의 규칙으로 내려 판정했다. (a) 나쁜 안: 검체검사를 병동 층에 두어 외래 환자가 병동 복도를 지나야 하고(통과 금지 실패), 하역장이 공용 복도로 열리고(흐름 분리 실패), 영안실에 닿는 길이 공용 복도뿐이다(시선 금지 실패). 파란 칸과 선이 실패한 경로다. (b) 고친 안: 검체검사를 1층 공용 복도에 붙이고 영안실을 서비스 복도로 돌리면 16개가 모두 통과한다. 다만 예외 E1 을 끄면 (b) 도 2개가 실패한다(병동 복도) [C46]. 배치는 이 보고서가 만든 시험용 방 그래프이고 평면이 아니다." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="33.87,260.8 55.24,260.8 55.24,58.53 33.87,58.53" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="518.98,260.8 540.36,260.8 540.36,58.53 518.98,58.53" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="149.8,225.44 210.64,225.44 210.64,204.07 149.8,204.07" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 관리실</title></polygon>
+    <polygon points="445.8,192.56 506.64,192.56 506.64,171.18 445.8,171.18" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 하역장</title></polygon>
+    <polygon points="445.8,156.38 506.64,156.38 506.64,135 445.8,135" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 폐기물실</title></polygon>
+    <polygon points="445.8,225.44 506.64,225.44 506.64,204.07 445.8,204.07" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 주방</title></polygon>
+    <polygon points="223.8,153.09 284.64,153.09 284.64,131.71 223.8,131.71" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 수술실</title></polygon>
+    <polygon points="371.8,153.09 432.64,153.09 432.64,131.71 371.8,131.71" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스복도2</title></polygon>
+    <polygon points="223.8,116.91 284.64,116.91 284.64,95.53 223.8,95.53" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 청결실</title></polygon>
+    <polygon points="297.8,116.91 358.64,116.91 358.64,95.53 297.8,95.53" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 오물실</title></polygon>
+    <polygon points="371.8,116.91 432.64,116.91 432.64,95.53 371.8,95.53" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 처분대기</title></polygon>
+    <polygon points="371.8,84.02 432.64,84.02 432.64,62.64 371.8,62.64" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스복도3</title></polygon>
+    <polygon points="33.87,504.18 55.24,504.18 55.24,301.91 33.87,301.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="518.98,504.18 540.36,504.18 540.36,301.91 518.98,301.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="149.8,468.82 210.64,468.82 210.64,447.44 149.8,447.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 관리실</title></polygon>
+    <polygon points="371.8,435.93 432.64,435.93 432.64,414.56 371.8,414.56" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스복도1</title></polygon>
+    <polygon points="445.8,435.93 506.64,435.93 506.64,414.56 445.8,414.56" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 하역장</title></polygon>
+    <polygon points="445.8,399.76 506.64,399.76 506.64,378.38 445.8,378.38" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 폐기물실</title></polygon>
+    <polygon points="371.8,468.82 432.64,468.82 432.64,447.44 371.8,447.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 청결창고</title></polygon>
+    <polygon points="445.8,468.82 506.64,468.82 506.64,447.44 445.8,447.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 주방</title></polygon>
+    <polygon points="75.8,468.82 136.64,468.82 136.64,447.44 75.8,447.44" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 영안실</title></polygon>
+    <polygon points="223.8,396.47 284.64,396.47 284.64,375.09 223.8,375.09" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 수술실</title></polygon>
+    <polygon points="371.8,396.47 432.64,396.47 432.64,375.09 371.8,375.09" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스복도2</title></polygon>
+    <polygon points="223.8,360.29 284.64,360.29 284.64,338.91 223.8,338.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 청결실</title></polygon>
+    <polygon points="297.8,360.29 358.64,360.29 358.64,338.91 297.8,338.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 오물실</title></polygon>
+    <polygon points="371.8,360.29 432.64,360.29 432.64,338.91 371.8,338.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 처분대기</title></polygon>
+    <polygon points="371.8,327.4 432.64,327.4 432.64,306.02 371.8,306.02" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 서비스복도3</title></polygon>
+    <polygon points="75.8,192.56 136.64,192.56 136.64,171.18 75.8,171.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 로비</title></polygon>
+    <polygon points="297.8,192.56 358.64,192.56 358.64,171.18 297.8,171.18" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 진료실</title></polygon>
+    <polygon points="223.8,225.44 284.64,225.44 284.64,204.07 223.8,204.07" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 영상</title></polygon>
+    <polygon points="297.8,225.44 358.64,225.44 358.64,204.07 297.8,204.07" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 응급실</title></polygon>
+    <polygon points="75.8,153.09 136.64,153.09 136.64,131.71 75.8,131.71" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 공용복도2</title></polygon>
+    <polygon points="149.8,153.09 210.64,153.09 210.64,131.71 149.8,131.71" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 중환자실</title></polygon>
+    <polygon points="149.8,84.02 210.64,84.02 210.64,62.64 149.8,62.64" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 병실</title></polygon>
+    <polygon points="75.8,435.93 136.64,435.93 136.64,414.56 75.8,414.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 로비</title></polygon>
+    <polygon points="149.8,435.93 210.64,435.93 210.64,414.56 149.8,414.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 공용복도1</title></polygon>
+    <polygon points="223.8,435.93 284.64,435.93 284.64,414.56 223.8,414.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 외래대기</title></polygon>
+    <polygon points="297.8,435.93 358.64,435.93 358.64,414.56 297.8,414.56" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 진료실</title></polygon>
+    <polygon points="223.8,468.82 284.64,468.82 284.64,447.44 223.8,447.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 영상</title></polygon>
+    <polygon points="297.8,498.42 358.64,498.42 358.64,477.04 297.8,477.04" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 검체검사</title></polygon>
+    <polygon points="297.8,468.82 358.64,468.82 358.64,447.44 297.8,447.44" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 응급실</title></polygon>
+    <polygon points="75.8,396.47 136.64,396.47 136.64,375.09 75.8,375.09" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 공용복도2</title></polygon>
+    <polygon points="149.8,396.47 210.64,396.47 210.64,375.09 149.8,375.09" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 중환자실</title></polygon>
+    <polygon points="75.8,360.29 136.64,360.29 136.64,338.91 75.8,338.91" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 병동홀</title></polygon>
+    <polygon points="149.8,360.29 210.64,360.29 210.64,338.91 149.8,338.91" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 병동복도</title></polygon>
+    <polygon points="149.8,327.4 210.64,327.4 210.64,306.02 149.8,306.02" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간: 병실</title></polygon>
+    <polygon points="149.8,192.56 210.64,192.56 210.64,171.18 149.8,171.18" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 공용복도1</title></polygon>
+    <polygon points="223.8,192.56 284.64,192.56 284.64,171.18 223.8,171.18" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 외래대기</title></polygon>
+    <polygon points="223.8,84.02 284.64,84.02 284.64,62.64 223.8,62.64" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 검체검사</title></polygon>
+    <polygon points="371.8,192.56 432.64,192.56 432.64,171.18 371.8,171.18" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 서비스복도1</title></polygon>
+    <polygon points="371.8,225.44 432.64,225.44 432.64,204.07 371.8,204.07" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 청결창고</title></polygon>
+    <polygon points="75.8,225.44 136.64,225.44 136.64,204.07 75.8,204.07" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 영안실</title></polygon>
+    <polygon points="75.8,116.91 136.64,116.91 136.64,95.53 75.8,95.53" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 병동홀</title></polygon>
+    <polygon points="149.8,116.91 210.64,116.91 210.64,95.53 149.8,95.53" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 병동복도</title></polygon>
+    <polyline points="210.64,181.87 223.8,181.87" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="55.24,181.87 149.8,181.87" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="55.24,106.22 75.8,106.22" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="136.64,106.22 149.8,106.22" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="402.22,192.56 402.22,204.07" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="204.23,95.53 230.21,84.02" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="156.21,192.56 130.23,204.07" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="136.64,181.87 149.8,181.87" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="284.64,181.87 297.8,181.87" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="204.23,192.56 230.21,204.07" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,188.61 297.8,208.01" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="297.8,214.76 284.64,214.76" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="180.22,192.56 180.22,204.07" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="55.24,142.4 75.8,142.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="136.64,142.4 149.8,142.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,142.4 223.8,142.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="180.22,95.53 180.22,84.02" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,106.22 223.8,106.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,106.22 297.8,106.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="358.64,106.22 371.8,106.22" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="518.98,181.87 432.64,181.87" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="518.98,142.4 432.64,142.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="518.98,73.33 432.64,73.33" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,142.4 284.64,142.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,80.08 284.64,99.48" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="402.22,84.02 402.22,95.53" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,77.77 210.64,101.78" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="445.8,181.87 432.64,181.87" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="426.23,192.56 452.21,204.07" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="424.09,171.18 454.35,156.38" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="476.22,156.38 476.22,171.18" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="445.8,181.87 210.64,181.87" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="136.64,425.24 149.8,425.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,425.24 223.8,425.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="284.64,425.24 297.8,425.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="204.23,435.93 230.21,447.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,431.99 297.8,451.39" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="297.8,458.13 284.64,458.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="180.22,435.93 180.22,447.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="55.24,425.24 149.8,425.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="55.24,385.78 75.8,385.78" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="136.64,385.78 149.8,385.78" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,385.78 223.8,385.78" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="55.24,349.6 75.8,349.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="136.64,349.6 149.8,349.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="180.22,338.91 180.22,327.4" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,349.6 223.8,349.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="210.64,349.6 297.8,349.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="358.64,349.6 371.8,349.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="518.98,425.24 432.64,425.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="518.98,385.78 432.64,385.78" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="518.98,316.71 432.64,316.71" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,385.78 284.64,385.78" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,323.45 284.64,342.86" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="402.22,327.4 402.22,338.91" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,321.15 210.64,345.16" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="445.8,425.24 432.64,425.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="402.22,435.93 402.22,447.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="426.23,435.93 452.21,447.44" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="424.09,414.56 454.35,399.76" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="476.22,399.76 476.22,414.56" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="371.8,428.7 136.64,454.68" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="205.55,435.93 302.9,477.04" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <text x="106.22" y="181.87" text-anchor="middle" dominant-baseline="central" class="fig-label">로비</text>
+    <text x="180.22" y="181.87" text-anchor="middle" dominant-baseline="central" class="fig-label">공용복도1</text>
+    <text x="254.22" y="181.87" text-anchor="middle" dominant-baseline="central" class="fig-label">외래대기</text>
+    <text x="328.22" y="181.87" text-anchor="middle" dominant-baseline="central" class="fig-label">진료실</text>
+    <text x="254.22" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">영상</text>
+    <text x="254.22" y="73.33" text-anchor="middle" dominant-baseline="central" class="fig-label">검체검사</text>
+    <text x="328.22" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">응급실</text>
+    <text x="180.22" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">관리실</text>
+    <text x="402.22" y="181.87" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스복도1</text>
+    <text x="476.22" y="181.87" text-anchor="middle" dominant-baseline="central" class="fig-label">하역장</text>
+    <text x="476.22" y="145.69" text-anchor="middle" dominant-baseline="central" class="fig-label">폐기물실</text>
+    <text x="402.22" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">청결창고</text>
+    <text x="476.22" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">주방</text>
+    <text x="106.22" y="214.76" text-anchor="middle" dominant-baseline="central" class="fig-label">영안실</text>
+    <text x="106.22" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-label">공용복도2</text>
+    <text x="254.22" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-label">수술실</text>
+    <text x="180.22" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-label">중환자실</text>
+    <text x="402.22" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스복도2</text>
+    <text x="106.22" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-label">병동홀</text>
+    <text x="180.22" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-label">병동복도</text>
+    <text x="180.22" y="73.33" text-anchor="middle" dominant-baseline="central" class="fig-label">병실</text>
+    <text x="254.22" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-label">청결실</text>
+    <text x="328.22" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-label">오물실</text>
+    <text x="402.22" y="106.22" text-anchor="middle" dominant-baseline="central" class="fig-label">처분대기</text>
+    <text x="402.22" y="73.33" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스복도3</text>
+    <text x="106.22" y="425.24" text-anchor="middle" dominant-baseline="central" class="fig-label">로비</text>
+    <text x="180.22" y="425.24" text-anchor="middle" dominant-baseline="central" class="fig-label">공용복도1</text>
+    <text x="254.22" y="425.24" text-anchor="middle" dominant-baseline="central" class="fig-label">외래대기</text>
+    <text x="328.22" y="425.24" text-anchor="middle" dominant-baseline="central" class="fig-label">진료실</text>
+    <text x="254.22" y="458.13" text-anchor="middle" dominant-baseline="central" class="fig-label">영상</text>
+    <text x="328.22" y="487.73" text-anchor="middle" dominant-baseline="central" class="fig-label">검체검사</text>
+    <text x="328.22" y="458.13" text-anchor="middle" dominant-baseline="central" class="fig-label">응급실</text>
+    <text x="180.22" y="458.13" text-anchor="middle" dominant-baseline="central" class="fig-label">관리실</text>
+    <text x="402.22" y="425.24" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스복도1</text>
+    <text x="476.22" y="425.24" text-anchor="middle" dominant-baseline="central" class="fig-label">하역장</text>
+    <text x="476.22" y="389.07" text-anchor="middle" dominant-baseline="central" class="fig-label">폐기물실</text>
+    <text x="402.22" y="458.13" text-anchor="middle" dominant-baseline="central" class="fig-label">청결창고</text>
+    <text x="476.22" y="458.13" text-anchor="middle" dominant-baseline="central" class="fig-label">주방</text>
+    <text x="106.22" y="458.13" text-anchor="middle" dominant-baseline="central" class="fig-label">영안실</text>
+    <text x="106.22" y="385.78" text-anchor="middle" dominant-baseline="central" class="fig-label">공용복도2</text>
+    <text x="254.22" y="385.78" text-anchor="middle" dominant-baseline="central" class="fig-label">수술실</text>
+    <text x="180.22" y="385.78" text-anchor="middle" dominant-baseline="central" class="fig-label">중환자실</text>
+    <text x="402.22" y="385.78" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스복도2</text>
+    <text x="106.22" y="349.6" text-anchor="middle" dominant-baseline="central" class="fig-label">병동홀</text>
+    <text x="180.22" y="349.6" text-anchor="middle" dominant-baseline="central" class="fig-label">병동복도</text>
+    <text x="180.22" y="316.71" text-anchor="middle" dominant-baseline="central" class="fig-label">병실</text>
+    <text x="254.22" y="349.6" text-anchor="middle" dominant-baseline="central" class="fig-label">청결실</text>
+    <text x="328.22" y="349.6" text-anchor="middle" dominant-baseline="central" class="fig-label">오물실</text>
+    <text x="402.22" y="349.6" text-anchor="middle" dominant-baseline="central" class="fig-label">처분대기</text>
+    <text x="402.22" y="316.71" text-anchor="middle" dominant-baseline="central" class="fig-label">서비스복도3</text>
+    <text x="44.56" y="50.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">일반 승강기</text>
+    <text x="529.67" y="50.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">서비스 승강기</text>
+    <text x="550.22" y="89.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">3층 병동</text>
+    <text x="550.22" y="142.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">2층 수술</text>
+    <text x="550.22" y="198.31" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">1층</text>
+    <text x="33.87" y="30.58" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--fig-accent)">(a) 나쁜 안: 묶음 선 16개 중 실패 3</text>
+    <text x="44.56" y="293.69" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">일반 승강기</text>
+    <text x="529.67" y="293.69" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">서비스 승강기</text>
+    <text x="550.22" y="333.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">3층 병동</text>
+    <text x="550.22" y="385.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">2층 수술</text>
+    <text x="550.22" y="441.69" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">1층</text>
+    <text x="33.87" y="273.96" text-anchor="start" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">(b) 고친 안: 묶음 선 16개 중 실패 0</text>
+    
+  </svg>
+<figcaption><b>F5</b> 병원 하나로 시험한 방 층위. 방 27개를 층별로 놓았고 선은 문이다(벽만 함께 쓰는 짝은 그리지 않았다). 옅은 칸은 손님(환자·면회객)이 쓰는 방, 회색은 안사람·물건만 쓰는 방이다. 병원 묶음 선 16개를 F4 의 규칙으로 내려 판정했다. (a) 나쁜 안: 검체검사를 병동 층에 두어 외래 환자가 병동 복도를 지나야 하고(통과 금지 실패), 하역장이 공용 복도로 열리고(흐름 분리 실패), 영안실에 닿는 길이 공용 복도뿐이다(시선 금지 실패). 파란 칸과 선이 실패한 경로다. (b) 고친 안: 검체검사를 1층 공용 복도에 붙이고 영안실을 서비스 복도로 돌리면 16개가 모두 통과한다. 다만 예외 E1 을 끄면 (b) 도 2개가 실패한다(병동 복도) <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 배치는 이 보고서가 만든 시험용 방 그래프이고 평면이 아니다.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 5. 시험 병원의 판정. 규칙 번호는 위 상자. &quot;E1 끔&quot; 은 고친 안에서 예외를 끈 결과. 이 보고서의 계산이다 <sup class="refs"><a class="ref" href="#C46">C46</a></sup>.</caption><thead><tr><th>묶음 선</th><th>규칙</th><th>나쁜 안</th><th>고친 안</th><th>고친 안, E1 끔</th></tr></thead><tbody><tr><td>외부→입구 통행·필수</td><td>R1</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>입구→외래 통행·필수</td><td>R1</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>외래→진단 통행·필수</td><td>R1</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>외부→응급 통행·필수</td><td>R1</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>응급→진단 가까움·필수</td><td>R2′</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>입구→병동 통행·필수</td><td>R1</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>병동→수술 통행·필수</td><td>R1</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>수술→병동 가까움·필수</td><td>R2′</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>외래→병동 통과금지·금지</td><td>R3</td><td>실패(검체검사)</td><td>통과</td><td>통과</td></tr><tr><td>하역→공급 물건·필수</td><td>R4</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>공급→병동 물건·필수</td><td>R4</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>병동→하역 물건·필수</td><td>R4</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>공급→하역 흐름분리·금지</td><td>R5</td><td>통과</td><td>통과</td><td>통과</td></tr><tr><td>입구→하역 흐름분리·금지</td><td>R5</td><td>실패(하역장–공용복도1 문)</td><td>통과</td><td>실패(서비스복도3–병동복도 문)</td></tr><tr><td>병동→영안 시선·금지</td><td>R6</td><td>실패(일반승강기, 공용복도1)</td><td>통과</td><td>실패(병동복도)</td></tr><tr><td>관리→진단 인접·선호</td><td>R2</td><td>통과</td><td>통과</td><td>통과</td></tr></tbody></table></div>
+<p>예외가 없으면 지어질 수 있는 병원도 실패한다. 고친 안에서 E1 을 끄면 2개가 실패한다. 물품과 시신이 병동 복도를 지나야 하는데 그 복도를 면회객도 쓰기 때문이다 <sup class="refs"><a class="ref" href="#C46">C46</a></sup>. 기준의 문장은 묶음 사이를 말하고 있고(손님을 물류 &quot;구역&quot; 에서 떼어 놓는다) <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C5">C5</a></sup>, 끝 묶음 안에서는 시간을 나누거나 가리는 것으로 푸는 것으로 보인다. 이것은 우리 추정이다. 그래서 규칙에는 E1 같은 예외를 두거나, 금지 선에 &quot;어디까지&quot; 칸을 달아야 한다. 이 선택은 결정 요청으로 남긴다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>첫째, 큰 건물은 묶음 그래프로 적히지만 #96 목록은 의료와 공항에서 빈다. 학교는 거의 그대로 읽히고, 병원은 응급·진단·수술이, 공항은 보안검색·입국심사가 이름 밖이다. 그래서 우리에게는: 병원 쪽은 유형 목록에 진단·치료 묶음을 더하는 일이고, 공항 쪽은 유형이 아니라 확인 문(#96 gate)을 방 크기로 키우는 표기가 필요하다.</p>
+<p>둘째, 묶음 사이에는 금지 선이 중요하고, 지금 칸으로는 셋을 적지 못한다. 통과 금지, 흐름 분리, 가까움이 세 건물에서 열두 번 나왔고, 시선에는 금지 강도가 필요하다. 시험 병원의 실패는 모두 금지 선에서 나왔다. 그래서 우리에게는: 요구 그래프 칸(#90-가)을 정할 때 이 셋과 시선 금지를 함께 봐야 한다(결정 요청 가).</p>
+<p>셋째, 묶음에서 방으로 내려오는 규칙은 &quot;필수는 어느 하나, 금지는 모두&quot; 에 끝 묶음 예외를 더한 것이다. 필수 쪽은 #82 와 같고, 금지 쪽은 예외가 없으면 지어질 수 있는 병원도 막는다. 그래서 우리에게는: 큰 건물에서 묶음을 한 점으로 두고 먼저 배치한 뒤 방으로 펼치는 두 단계 생성이 가능하고, 두 단계 사이의 검사가 이 규칙이다.</p>
+<p>남은 일은 공항과 학교를 방까지 펼치는 것, 그리고 높이·조망처럼 기준에서 찾지 못한 칸을 국내 기준과 지어진 건물로 채우는 것이다. 숫자는 모두 잉글랜드·미국의 값이라 우리 기본값으로 쓰지 않았다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>병원의 기능 구성은 입원(병상), 외래, 진단·치료, 관리, 서비스(식사·공급), 연구·교육이고, 검사실·영상·응급·수술·식사·청소 등이 예로 나온다.</td><td><a href="#src-S5">S5</a></td><td>Hospital 쪽 Description 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>진단·치료 구역을 찾는 외래 환자는 입원 구역을 지나지 않아야 한다.<br><q>Outpatients visiting diagnostic and treatment areas should not travel through inpatient functional areas</q></td><td><a href="#src-S5">S5</a></td><td>Hospital 쪽 Functional/Operational 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>환자와 방문객을 산업·물류 구역이나 층에서 떼어 놓는다.<br><q>Separate patients and visitors from industrial/logistical areas or floors</q></td><td><a href="#src-S5">S5</a></td><td>Hospital 쪽 Functional/Operational 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>쓰레기·재활용·오염 물품이 나가는 길은 음식·청결 물품이 들어오는 길과 갈라야 하고, 배달·음식·유지관리용 서비스 승강기를 따로 둔다.</td><td><a href="#src-S5">S5</a></td><td>Hospital 쪽 Functional/Operational 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>영안실로 시신을 옮기는 일은 환자와 방문객이 보지 않는 곳에서 해야 한다.<br><q>Transfer of cadavers to and from the morgue should be out of the sight of patients and visitors</q></td><td><a href="#src-S5">S5</a></td><td>Hospital 쪽 Functional/Operational 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>외과 중환자실을 수술부에 붙이는 것이 좋은 인접의 예로 나오고, 관리 같은 &quot;무른 공간&quot; 을 검사실 같은 &quot;단단한 공간&quot; 옆에 두라고 한다.</td><td><a href="#src-S5">S5</a></td><td>Hospital 쪽 Flexibility/Adjacency 서술</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>병동은 주변에 병원·일반 교통이 없을 때만 1층에 두고, 피난은 같은 층의 안전한 곳으로 한다.</td><td><a href="#src-S1">S1</a></td><td>4.5, 4.6절 p.5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>병동은 흔히 진단·치료 층 위나 옆에 두고, 중환자 병상은 처치(수술·시술)에 가장 가깝게 둔다.</td><td><a href="#src-S1">S1</a></td><td>4.3절 p.5</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>HBN 04-01 은 1인실 비율 50%, 83%, 100% 의 예시 일정을 싣고 비용 산정은 83% 로 하며, 하나의 권장 비율을 정하지 않는다.</td><td><a href="#src-S1">S1</a></td><td>7.1, 7.3절 p.23</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>24병상 병동 예시 일정: 1인실 19.0㎡(가족·처치 자리 3.0㎡ 포함) + 샤워·화장실 4.5㎡, 4인실 64.0㎡ + 보조 샤워 6.5㎡ + 화장실 2.0㎡, 처치실 16.0㎡(4인실이 있을 때만), 오물실 12.0㎡ × 2, 청결 물품 8.0㎡, 처분 대기 6.0㎡ 등. 침대 둘레 여유는 3600 × 3700 mm 다.</td><td><a href="#src-S1">S1</a></td><td>일정표 pp.24–25, 4.24절 p.7, 4.63절 p.11</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>모든 병상 자리는 자연광을 받아야 하고, 앉은 사람도 밖을 볼 수 있게 창대를 낮게 한다. 숫자 기준은 없다.<br><q>all bed areas should receive natural daylight</q></td><td><a href="#src-S1">S1</a></td><td>4.23절 p.7, 4.71절 p.13</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>HBN 04-01 병동에는 가운데 간호사실이 없고 2.0㎡ 의 직원 거점 여섯을 흩어 두며, 관찰을 위해 병실과 복도 사이에 유리벽이나 큰 창을 권한다.</td><td><a href="#src-S1">S1</a></td><td>4.44, 4.51~4.53절 pp.8~11</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>샤워·화장실 문은 침대 자리로 바로 열리지 않아야 한다.</td><td><a href="#src-S1">S1</a></td><td>5.11절 p.15</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>바깥 소음의 실내 기준(LAeq,1h): 1인실 낮 40·밤 35 dB(밤 LAmax 45), 다인실 낮 45·밤 35 dB, 진료·작은 처치실 40 dB, 복도 55 dB.</td><td><a href="#src-S2">S2</a></td><td>표 1 p.3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>방 사이 차음은 방을 비밀·소음·민감도 등급으로 나누어 정하고, 1인실·진료실처럼 &quot;비밀&quot; 인 방 사이는 DnT,w 47 dB 이다.</td><td><a href="#src-S2">S2</a></td><td>표 3, 표 4 p.8, 보기 1 p.29</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>환기 설계 조건: 일반 병동 6회/h, 1인실 6회/h(0 또는 음압), 1인실 화장실 3회/h 음압, 병동 격리실(PPVL) 10회/h(전실 +10 Pa), 처치실 10회/h 중립, 청결 물품실 6회/h 양압, 오물실 6회/h 음압, 병동 온도 18~28 °C.</td><td><a href="#src-S3">S3</a></td><td>부록 2 p.147</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>다른 지침이 없으면 일반 구역과 병동의 최소 환기량은 1인당 10 L/s 로 본다.</td><td><a href="#src-S3">S3</a></td><td>4.22절 p.16</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>HBN 04-01 과 HBN 00-03 의 읽은 부분에서 병실 천장고 숫자를 찾지 못했다. 침대 둘레 여유 3600 × 3700 mm 는 HBN 00-03 에도 같다.</td><td><a href="#src-S4">S4</a></td><td>2.7절 p.3(여유), 천장고는 전문을 다 읽지 못함</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>여객터미널의 기능 구역은 발권·체크인, 승객 검색, 탑승 대기실, 상업, 수하물 수취, 통로, 항공사 사무·운영, 수하물 처리·검색, 국제선 입국심사(FIS), 지원 구역이고, 도로변에는 수하물 위탁이 있다.</td><td><a href="#src-S9">S9</a></td><td>II.1.2절 p.12, II.1.3절 p.13</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>상업 시설은 큰 승객 흐름 안이나 바로 옆에 두는 것이 좋다.<br><q>should preferably be located in, or adjacent to, major passenger flows</q></td><td><a href="#src-S9">S9</a></td><td>II.2.3.1절 p.18</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>검색대 두 줄은 폭 약 27~31 ft, 길이 57~68 ft 이고 한 줄이 시간당 100~200명 넘게 처리한다. DFW 는 선형 게이트를 따라 끊기지 않는 보안 통로를 만들려고 내부를 크게 고쳤다.</td><td><a href="#src-S9">S9</a></td><td>VI.3.3절 pp.203~207, I.5절 p.8</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>국제선 도착객은 출발객과 섞이지 않는 무균(sterile) 통로나 별도 층을 거쳐 입국심사에 닿고, 환승객도 다른 흐름과 떼어 놓는다. 숫자 규칙은 없다.</td><td><a href="#src-S9">S9</a></td><td>pp.180~189(VI 장 FIS 서술)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>탑승 대기실은 앉은 승객 15 ft², 선 승객 10 ft²(LOS B/C), 더 높은 LOS A 는 17·12 ft² 이고, 깊이는 최소 25 ft, 대부분 30 ft 를 권한다.<br><q>15 square feet seated and 10 square feet standing (LOS B/C)</q></td><td><a href="#src-S9">S9</a></td><td>VI.3.4.1절 pp.208~209</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>체크인 대기열 깊이는 최소 15 ft, 붐비는 곳 20~25 ft, 줄 폭은 4.5~5.0 ft 다.</td><td><a href="#src-S9">S9</a></td><td>VI.3.2.7절 pp.200~201</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>15 ft² ≈ 1.39㎡, 10 ft² ≈ 0.93㎡, 25 ft ≈ 7.6 m, 30 ft ≈ 9.1 m 다(1 ft = 0.3048 m 로 환산).</td><td><a href="#src-S13">S13</a></td><td>환산 계산</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>BB103 의 학교 면적은 순면적(일반 교실, 강당·식당·체육, 학습 자료, 교직원·행정, 보관)과 비순면적(화장실, 주방, 통로·설비·벽)으로 나뉜다. 중등 일반 교실은 30명에 55㎡, 과학실은 30명에 83㎡ 다.</td><td><a href="#src-S6">S6</a></td><td>pp.6~7, p.18, p.31</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>배식대는 따뜻한 음식을 먹는 식당에 붙인다.</td><td><a href="#src-S6">S6</a></td><td>p.23</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>보건실은 행정실과 화장실 가까이, 면담실은 현관이나 안내에서 들어가게 둔다.</td><td><a href="#src-S6">S6</a></td><td>p.28</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>과학 준비실은 실험실들의 가운데에, 탈의실은 실내·실외 운동 시설 가까이 둔다.</td><td><a href="#src-S6">S6</a></td><td>p.30, p.32</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>체육관은 보통 18 m × 28 m(코트 셋) 또는 33 m(코트 넷)에 높이 7.5 m 다.</td><td><a href="#src-S6">S6</a></td><td>p.23</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>새 학교의 실내 소음 상한(LAeq,30min): 일반 교실 35 dB, 과학실 40 dB, 체육관 40 dB, 식당 45 dB.</td><td><a href="#src-S7">S7</a></td><td>표 1 pp.19~21</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>잔향 시간 상한: 초등 교실 0.6초, 중등 교실 0.8초.</td><td><a href="#src-S7">S7</a></td><td>표 6 p.33</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>BB101(2018)은 기계 환기 교실에서 하루 평균 CO2 1000 ppm 미만, 20분 연속 1500 ppm 넘지 않음, 자연 환기 교실에서 하루 평균 1500 ppm 미만을 요구한다.</td><td><a href="#src-S8">S8</a></td><td>CPD 본문 IAQ 절</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>학교 연면적은 대개 순면적의 140~145% 다.</td><td><a href="#src-S6">S6</a></td><td>p.6</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>#90 의 대표 프로그램에는 사무소가 넷(혼자 방, 무리 방, 큰 방, 골라 앉는) 있다.</td><td><a href="#src-S15">S15</a></td><td>programs.mjs name 칸</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C40"><td class="id">C40</td><td>#65 요구 그래프 v0 의 노드는 실 용도 표지와 면적 범위, 변은 통행·인접 × 필수·선호·금지다.</td><td><a href="#src-S10">S10</a></td><td>data.json 요약 1~2줄</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C41"><td class="id">C41</td><td>#96 은 병원을 병동 하나(M1)로 적었고, 간호대 노드 하나가 병실 셋을 시선 &quot;지킴&quot; 으로 본다. 공항(R3)은 출발홀·보안검색·탑승라운지·수하물장·도착홀 다섯 노드다.</td><td><a href="#src-S11">S11</a></td><td>programs2.mjs M1, R3</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C42"><td class="id">C42</td><td>#82 는 요구 노드 하나가 실 여럿에 대응할 때 변 판정을 &quot;어느 하나&quot;(묶음을 한 점으로 줄인 #65 판정)로 하자고 했다.</td><td><a href="#src-S12">S12</a></td><td>data.json 요약 4줄</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C43"><td class="id">C43</td><td>병동 예시(1인실 20 + 4인실 1 = 24병상)는 1인실 83.3% 이고, 복도를 뺀 방 면적 합은 741.1㎡, 병상당 30.9㎡ 다.</td><td><a href="#src-S13">S13</a></td><td>graph.mjs wardTotals()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C44"><td class="id">C44</td><td>묶음 가운데 #96 유형 이름이 붙지 않는 것: 병원 5/10, 공항 5/10, 학교 2/8.</td><td><a href="#src-S13">S13</a></td><td>graph.mjs untyped(), results.json</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C45"><td class="id">C45</td><td>요구사항 칸 20개 가운데 지금 됨 5, 기술자가 더 필요 8, 못 함 7. 숫자로 적힌 칸 11개 가운데 6개가 못 함이다.</td><td><a href="#src-S13">S13</a></td><td>graph.mjs fieldTally()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C46"><td class="id">C46</td><td>시험 병원: 나쁜 안은 묶음 선 16개 중 3개 실패(통과 금지·흐름 분리·시선 금지), 고친 안은 0개 실패. 예외 E1 을 끄면 고친 안도 2개 실패(병동 복도).</td><td><a href="#src-S13">S13</a></td><td>graph.mjs runTest(), results.json</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C47"><td class="id">C47</td><td>응급부는 영상의학과 가까이 둔다는 것은 흔한 계획 원칙이다.</td><td><a href="#src-S14">S14</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C48"><td class="id">C48</td><td>공항의 도로변 → 출발 로비, 도착 홀 → 도로변, 수하물 처리 → 탑승 구역·수하물 수취 선은 여객 처리 순서에서 우리가 이은 것이다.</td><td><a href="#src-S14">S14</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C49"><td class="id">C49</td><td>학교의 묶음 사이 통행 선(교실에서 과학실·강당·식당·체육관·도서실로)은 BB103 의 면적 범주에서 우리가 이은 것이다.</td><td><a href="#src-S14">S14</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C50"><td class="id">C50</td><td>하역·폐기 묶음이 택배 분류장(G2)과 같은 꼴이라는 것, 탑승 구역이 버스터미널(R1)과 같은 꼴이라는 것은 우리 읽기다.</td><td><a href="#src-S14">S14</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>이슈 #104 를 따라 저장소 #65·#82·#96 보고서를 읽고, 바깥 자료는 잉글랜드 HBN 04-01(2013), HTM 08-01(2013), HTM 03-01 Part A(2021), HBN 00-03(2013/2014), BB103(2014), BB93(2015), 미국 WBDG Hospital 쪽, ACRP Report 25 Vol.1(2010)을 웹에서 열어 요약 도구로 읽었다(쪽·절 번호를 주장표에 적음). BB101 은 CIBSE Journal 해설로만 읽었다(2차자료). 묶음·선·요구 칸·병동 펼침·시험 병원은 graph.mjs 에 시험 표기로 적고 계산했으며(검사 graph.test.mjs), 도판은 figs.mjs 가 생성했다. 스키마·정의서·템플릿은 바꾸지 않았다.</p>
+<h3>한계</h3><ul><li>바깥 기준은 모두 요약 도구를 거쳐 읽었다. HTM 08-01 표 4 의 다인실 칸과 BB93 표 1 의 복도 칸은 추출이 흐트러져 쓰지 않았다. ACRP 25 는 120만 자 가운데 앞부분과 VI 장 일부만 읽었고 IATA 서비스 수준의 ㎡/인 값은 찾지 못했다.</li><li>숫자는 잉글랜드(병원·학교)와 미국(공항)의 값이다. 국내 기준(의료법 시행규칙의 병실 면적, 학교시설 기준 등)은 범위 밖이라 보지 않았다. 우리 기본값으로 쓰지 않는다.</li><li>병실 천장고는 읽은 병원 기준에서 찾지 못했다. 시험값으로 채우지 않고 빈칸으로 두었다.</li><li>공항과 학교는 묶음 층위까지만 적었고 방까지 펼치지 않았다. 학교의 묶음 사이 통행 선과 공항의 일부 선은 기준에서 찾지 못해 추정이다.</li><li>시험 병원은 방 27개짜리 방 그래프이고 평면이 아니다(평면 그리기는 범위 밖). 가까움(경로 방 다섯 이하)의 문턱은 시험값이다. 시선 금지는 가시성이 아니라 경로로 근사했다.</li></ul>
+<h3>다음 질문</h3><ul><li>공항 여객터미널을 방까지 펼치기: 확인 문이 방이 된 묶음(보안검색·입국심사)을 ACRP 25 의 치수로 적고, 출발·도착·환승 세 흐름의 분리를 방 층위에서 판정</li><li>금지 선 세 종류(통과 금지·흐름 분리·시선 금지)와 끝 묶음 예외를 지어진 병원 평면 하나로 반례 찾기(#103 의 방식)</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://www.england.nhs.uk/wp-content/uploads/2009/12/HBN_04-01_Final.pdf" rel="noopener">Department of Health (England), Health Building Note 04-01: Adult in-patient facilities, 2013 판</a> · 표준</li><li id="src-S2">S2. <a href="https://www.england.nhs.uk/wp-content/uploads/2021/05/HTM_08-01.pdf" rel="noopener">Department of Health (England), Health Technical Memorandum 08-01: Acoustics, 2013</a> · 표준</li><li id="src-S3">S3. <a href="https://www.england.nhs.uk/wp-content/uploads/2021/05/HTM0301-PartA-accessible-F6.pdf" rel="noopener">NHS England, Health Technical Memorandum 03-01: Specialised ventilation for healthcare buildings, Part A, 2021</a> · 표준</li><li id="src-S4">S4. <a href="https://www.nss.nhs.scot/media/1978/hbn-00-03-oct-2014.pdf" rel="noopener">Health Building Note 00-03: Clinical and clinical support spaces, 2013(2014-10 고침, NHS Scotland 배포본)</a> · 표준</li><li id="src-S5">S5. <a href="https://legacy.wbdg.org/node/23846" rel="noopener">National Institute of Building Sciences, WBDG Whole Building Design Guide: Hospital (미국, 2026 열람)</a> · 해설</li><li id="src-S6">S6. <a href="https://assets.publishing.service.gov.uk/media/5f23ec238fa8f57acac33720/BB103_Area_Guidelines_for_Mainstream_Schools.pdf" rel="noopener">Department for Education (England), Building Bulletin 103: Area guidelines for mainstream schools, 2014-06</a> · 표준</li><li id="src-S7">S7. <a href="https://assets.publishing.service.gov.uk/media/5a8170d3e5274a2e8ab54012/BB93_February_2015.pdf" rel="noopener">Department for Education (England), Building Bulletin 93: Acoustic design of schools, 2015-02</a> · 표준</li><li id="src-S8">S8. <a href="https://www.cibsejournal.com/cpd/modules/2018-12-ven/" rel="noopener">CIBSE Journal CPD Module 138: Ventilation, thermal comfort and indoor air quality in schools(BB101 2018 해설), 2018-12</a> · 해설</li><li id="src-S9">S9. <a href="https://crp.trb.org/acrpwebresource2/wp-content/themes/acrp-child/documents/005/original/acrp_rpt_025v1.pdf" rel="noopener">Transportation Research Board, ACRP Report 25: Airport Passenger Terminal Planning and Design, Vol. 1 Guidebook (미국, 2010)</a> · 표준</li><li id="src-S10">S10. 저장소 #65 요구 그래프 입력 v0 (research/reports/2026-12-15-requirement-graph/) · 원전</li><li id="src-S11">S11. 저장소 #96 건축물 유형 목록 v1 (research/reports/2026-12-20-building-types/types.mjs, programs2.mjs) · 원전</li><li id="src-S12">S12. 저장소 #82 요구 노드 ↔ 실 대응 키 (research/reports/2026-12-18-req-room-key/) · 원전</li><li id="src-S15">S15. 저장소 #90 기능 유형 축 v0 (research/reports/2026-12-19-function-type-axes/programs.mjs) · 원전</li><li id="src-S13">S13. 이 보고서의 계산 (graph.mjs, figs.mjs, results.json) · 원전</li><li id="src-S14">S14. 기억과 추론 (이 보고서, 원문 미확인) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
