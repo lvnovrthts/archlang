@@ -1,0 +1,891 @@
+{
+ "id": "R-2026-12-22-stair-part-form",
+ "title": "부분 형식 시험 II: 두 레벨에 걸친 계단을 다섯 칸으로 적고 IFC 묶음 꼴과 대조하기 (v0.2: 판 두께와 만나는 자리 고침)",
+ "date": "2026-12-22",
+ "dept": "research",
+ "issue": 86,
+ "summary": [
+  "v0.2(12-22 평가: 다시): 계단 단면 기하를 고쳤다. 밑면은 안쪽 모서리 선에서 t / cosθ 아래로 나란한 선(IFC WaistThickness), 끝은 아래 판에 얹히고 위 판·참 끝면에 붙는다. v0.1 은 직각 두께가 {{oldFirst}} cm → {{oldLast}} cm 로 줄었다.",
+  "정의 두 개에 판 두께 t, 구조 방식 struct(일곱 가지 중 RC-종방향만 기하), 계단보 bm, 참 두께 tl, 참 엇갈림 st 칸과 불변식 셋(직각 두께 = t, 면으로 닿음, 참·다른 단 밑면까지 머리 높이)을 더했다.",
+  "곧은계단·U계단에 폭·단 높이·위 레벨 높이 시험 {{nTests}}개를 다시 돌려 구성원 ID {{nKept}}/{{nTests}} 유지, 불변식 {{nInv}}/{{nTests}} 통과. 대조로 v0.1 밑면과 참 두께 0.10 은 두께 불변식에 걸린다.",
+  "참의 같은 선에서 두 단이 시작하면 두 밑면 꺾임선이 {{kinkGap}} m 어긋난다. 디딤 하나 엇갈림 + 참 두께 t / cosθ 면 한 선이 되지만 실무 관행인지는 확인 못 했다(결정 요청 (바)). 국내 실무 두께 값도 원문을 찾지 못했다.",
+  "레벨은 ID 가 아닌 칸(level·top), IFC 대응은 IfcStair + IfcRelAggregates 추천은 그대로다. 결정 요청 여섯((가) 가장 중요, (마)·(바) 새로)."
+ ],
+ "abstract": "#68 은 한 층 안의 포치·현관·홀로 부분 형식(다섯 칸 정의 + 구성 기록, 구성원 ID = 부분 ID + 역할)을 시험했다. 이 보고서는 같은 형식으로 두 레벨에 걸친 계단 두 개, 곧은 계단과 참이 있는 U자 계단을 적고 시험 스크립트로 실제로 펼쳤다. 계단의 단은 하나하나를 구성원으로 두지 않고 단 묶음(IFC 의 IfcStairFlight 와 같은 단위) 하나의 파생 칸으로 두었다. 그러자 폭, 단 높이 최대, 위 레벨 높이를 바꾸는 시험 {{nTests}}개 모두에서 구성원 ID 가 유지되었고, 단 수가 19 에서 20 이나 18 로 바뀌어도 ID 는 생기거나 사라지지 않았다. 레벨이 둘인 구성원은 ID 에 레벨을 넣지 않고 level·top 칸으로 걸침을 적자고 제안한다. IFC 4.3 원문 대조에서는 IfcStair 가 단·참·난간을 IfcRelAggregates 로 묶는 전용 꼴을 이미 갖고 있어, 계단 부분의 추천 대응은 IfcElementAssembly 나 IfcGroup 이 아니라 IfcStair 다. 다만 계단의 구멍과 계단실(IfcSpace)은 이 분해에 들어가지 못하므로, 부분 전체를 IFC 에서 하나로 부르려면 IfcGroup 을 덧붙여야 한다. v0.2 는 12-22 회의의 '다시' 평가를 처리한 판이다. v0.1 은 계단 판의 밑면을 물매보다 가파르게 그어 두께가 위로 갈수록 0 에 가까워졌다. 이번에는 계단을 실제로 만드는 방식(철근콘크리트 판·톱니꼴·옆벽 걸침·내밈, 철골 옆판, 목조 통 옆판·따낸 옆판)을 조사하고, IFC WaistThickness 정의대로 안쪽 모서리에서 물매에 직각으로 잰 두께 t 를 정의의 칸으로 더해 단면을 다시 계산했다. 단 끝이 아래 판·위 판·참과 면으로 만나는 꼴과 머리 높이 검사도 불변식에 넣고 시험 열 개를 다시 돌렸다. 결정 요청은 여섯이고, 가장 중요한 것은 여전히 레벨에 걸친 구성원 ID 꼴이며, 새로 판 두께 칸 (마)와 참 엇갈림 (바)를 더했다.",
+ "questions": [
+  "계단(곧은 계단·꺾인 계단 하나씩)을 다섯 칸 정의 + 구성 기록으로 적을 수 있는가. 레벨이 둘인 구성원 ID 는 어떻게 되나.",
+  "부분 + 구성 기록은 IFC 의 어느 묶음 꼴에 대응하나(원문 대조)."
+ ],
+ "sections": [
+  {
+   "title": "왜 계단이 부분 형식의 둘째 시험인가",
+   "body": [
+    "계단은 우리 원자 목록에서 처음부터 복합이었다. ADR-0013 은 계단을 원자 하나로 두지 않고 계단 단, 참(슬래브), 난간, 위층 슬래브의 개구부, 두 레벨 참조로 이루어진 묶음으로 적었다 [C1]. 그 뒤 #68 이 부분을 적는 꼴을 정했다. **부분 정의**는 이름, 인자, 적용 조건, 액션 순서, 결과 불변식의 다섯 칸이고, **구성 기록**은 놓인 부분마다 하나씩 생기는 기록으로 부분 ID, 정의@판, 인자, 역할 → 구성원 ID 표, 기댄 것을 적는다. 구성원 ID 는 부분 ID 에 역할을 붙인 것이다(예: V1.w.s) [C2].",
+    "#68 의 시험은 한 층 안에서 끝났다. 계단은 아래 레벨에서 시작해 위 레벨에 닿고, 위 레벨의 판에 구멍을 낸다. IFC 원문도 계단을 한 바닥 높이에서 다른 바닥 높이로 걸어 오르는 수직 통로로 정의한다 [C7]. 그래서 계단은 부분 형식이 레벨 둘을 견디는지 보는 가장 짧은 시험이다. 이 보고서가 묻는 것은 둘이다. 다섯 칸으로 적을 수 있는가, 그리고 IFC 의 여러 묶음 꼴 가운데 어느 것에 대응하는가.",
+    "범위는 곧은 계단과 U자 계단(참 하나)이다. 곡선 계단과 계단 법규 검사(#74)는 다루지 않는다. 머리 높이 2.10 m, 단 높이 최대 0.18 m, 단 너비 0.28 m 는 시험값이지 법정 값의 확인이 아니다 [C33]."
+   ]
+  },
+  {
+   "title": "계단은 어떻게 지어지나: 판 두께와 만나는 자리 (v0.2 에서 고침)",
+   "body": [
+    {
+     "note": "고친 점(v0.2, 12-22 저녁 회의 평가: 다시). ① 단면 밑면: (출발, −0.18) → (도착, 위 레벨 − 0.18) 직선 → 안쪽 모서리 선에서 t / cosθ 아래 나란한 선(그림 1). ② 단 끝: 아래 판 속에 파고들고 위 판과 모서리로만 닿던 것 → 아래 판에 얹힘, 위 판·참 끝면 전체에 붙고 밑면이 판 밑면까지 이어짐(그림 3). 참 두께 0.18 → 0.15(칸 tl). ③ 정의 칸: t, struct, bm, tl, st 더함(표 1). ④ 불변식: 직각 두께 = t, 면으로 닿음, 머리 높이(참·다른 단 밑면 포함) 더함. ⑤ 단면 도판 전부 다시 그림(그림 4·5·7·9), 시험 열 개 다시 돌림(표 4). ⑥ 결정 요청 (나)·(다)에 한 줄씩 덧붙이고 (마)·(바) 새로."
+    },
+    "v0.1 의 단면은 계단 판이 아니었다. 밑면을 출발점 아래 0.18 에서 도착점 아래 0.18 까지 곧게 그었는데, 출발에서 도착까지 디딤은 n − 1 개, 단 높이는 n 개라 이 선이 계단 물매보다 가팔랐다. 그래서 안쪽 모서리까지 물매에 직각인 두께가 첫 모서리 {{oldFirst}} cm 에서 맨 위 {{oldLast}} cm 로 줄었다(그림 1 (a), 우리 계산) [C54]. 단은 아래 판 속으로 파고들었고 위 판과는 모서리 한 점에서만 닿았다.",
+    {
+     "figure": "F1"
+    },
+    "두께의 정의는 IFC 에 있다. 단 묶음의 공통 속성 WaistThickness 는 계단 판의 최소 두께를 물매에 직각으로, 챌판과 디딤이 만나는 안쪽 모서리까지 잰 값이고, 미리 계산해 둔 값이라 형상과 다르면 형상이 앞선다 [C36, C37]. 인도 표준 IS 456 도 계단 단면의 깊이를 밑면에 직각으로 잰 최소 두께로 정한다 [C39]. 우리 말로 바꾸면, 두께 t 가 원본 칸이고 밑면은 파생이다. 안쪽 모서리들은 모두 물매 r / g 의 한 직선 위에 있으므로, 밑면은 그 선에서 수직으로 t / cosθ(시험값 t 0.15 에서 {{k}})만큼 아래로 나란히 내린 선이다. 그림 3 (a) 가 이 관계를 확대해 보여 준다.",
+    "계단을 만드는 방식은 크게 일곱 가지로 갈린다(그림 2). 철근콘크리트 계단은 힘이 가는 방향으로 둘로 나뉜다. 길이 방향으로 걸치는 계단은 단 묶음의 위아래 끝에서 받치고 옆은 받치지 않으며, 폭 방향으로 걸치는 계단은 단 하나하나가 양쪽 벽이나 보에 걸치거나 한쪽 벽·보에서 내민다 [C42]. 계단 판의 최소 두께를 waist 라 부른다 [C42]. 길이 방향 계단의 받침은 단의 위아래 챌판 자리에서 챌판과 나란히 놓인 보이거나, 챌판과 나란히 걸치는 참 판의 끝이거나, 계단과 같은 방향으로 걸치는 참이면 참과 계단이 한 판으로 함께 걸친다 [C38]. 참은 바깥 끝의 보·벽, 단 끝의 안쪽 보, 또는 길이 방향의 보·벽이 받친다 [C43]. 가운데가 트인 계단에서 두 방향의 걸침이 겹치는 자리의 하중은 반씩 나눠 받는다고 본다 [C40]. 밑면까지 단 모양으로 접힌 톱니꼴 판은 이번에 원문을 찾지 못해 그림에만 두었다(추정) [C55].",
+    "철골과 목조 계단은 옆판이 힘을 받는다. 철골 계단의 옆판은 각관, ㄷ형강, 판이고, 디딤은 그레이팅이나 콘크리트를 채우는 철판이며, 옆판의 위아래 끝은 받침보나 꺾인 옆판에, 아래 끝은 바닥에도 붙는다 [C44, C46]. 목조 계단은 디딤을 옆판 홈에 끼우는 통 옆판이 가장 흔하고, 옆판은 엄지기둥·받침목·장선에 맞춰 붙인다 [C45]. 옆판 윗변을 톱니로 따내 디딤을 얹는 따낸 옆판도 쓰인다 [C46]. 꺾인 목조 계단에서는 위아래 단의 바깥 옆판이 같은 수직면에 놓이고 단의 처음·끝 챌판이 엄지기둥에 끼워진다 [C50].",
+    "시공 순서는 원문으로 확인하지 못했다. 현장타설 계단은 참과 참 사이에서 구조 도면대로 배근해 붓는다는 서술만 확인했고 [C46], 층 판과 같이 붓는지 이음 철근을 남겨 뒤에 붓는지는 기억에 기댄 것이다(추정) [C51]. 국내에서는 공동주택 PC 계단실의 부재별 조립 순서를 따로 연구할 만큼 조립식 계단이 쓰인다 [C52]. 국내 실무의 계단 판 두께 값과 디딤 마감 두께는 원문을 찾지 못했다. 국토교통부의 '주택의 설계도서 작성기준'도 계단 너비의 치수 모듈만 정한다 [C49]. 시험값 t 0.15 는 추정이다 [C48].",
+    {
+     "figure": "F2"
+    },
+    "단 끝이 판과 만나는 꼴은 셋으로 적힌다(그림 3). 아래 끝은 아래 판 윗면에 얹힌다. 밑면이 판 윗면과 만나는 데까지 접촉 길이는 t / sinθ = {{bear}} m 다. 위 끝은 위 판의 끝면 전체(두께 0.20)에 붙고, 밑면이 위 판 밑면과 만나는 선까지 {{topRun}} m 판 아래로 이어진다. U자 계단의 아래 단 f1 도 참 끝면 전체에 붙고 참 밑면까지 {{landRun}} m 이어지며, 위 단 f2 는 참 끝면에 붙어 출발한다. 모두 우리 계산이다 [C41].",
+    {
+     "figure": "F3"
+    },
+    "참에서 두 밑면은 한 선에서 만나지 않는다. 두 단의 챌판이 참의 같은 선에서 시작하면 아래 단 밑면이 참 밑면과 만나는 선과 위 단 밑면이 만나는 선이 {{kinkGap}} m 어긋난다(그림 3 (b)). 차이는 g + 2(t / cosθ − 참 두께) / tanθ 로, 참 두께가 t / cosθ 이면 꼭 디딤 하나(g)가 된다. 그래서 위 단 첫 챌판을 디딤 하나 참 쪽으로 밀고 참 두께를 t / cosθ({{tlSt}})로 두면 꺾임선이 하나가 된다(그림 3 (c)) [C41]. 그러나 이것을 실무에서 그렇게 하는지는 열어 본 원문 어디에서도 확인하지 못했다(추정) [C47]. 그래서 칸 st(기본 0)만 두고 결정 요청 (바)로 남긴다.",
+    "정의 두 개에 칸 다섯과 불변식 셋을 더했다(표 1). t 는 판 두께, struct 는 구조 방식(그림 2 의 일곱 가지, 기하는 RC-종방향만 펼친다), bm 은 계단보 자리(기본 없음: 판 끝이 받음), U자 계단의 tl 은 참 두께, st 는 참 엇갈림이다. 불변식은 '가운데 모든 안쪽 모서리에서 물매에 직각 두께 = t, 끝 모서리는 t 이상', '단 끝이 아래 판·참·위 판과 면으로 닿고 위 판·참은 끝면 전체', '걷는 자리 위 모든 밑면(위 판, 참, 다른 단) 아래 머리 높이 ≥ hc' 다. 머리 높이는 IFC 에도 계단 공통 속성 RequiredHeadroom 으로 있다 [C53]. 우리 분류에서는 t 와 struct 가 원본, 밑면·접촉 길이·꺾임선은 파생이다."
+   ]
+  },
+  {
+   "title": "계단 정의 두 개: 단은 구성원이 아니라 칸이다",
+   "body": [
+    "표 1 이 두 정의다. 곧은 계단은 단 묶음 하나(f1), 위 판의 구멍(hole), 난간 셋, 계단실 실 하나로 펼쳐진다. U자 계단은 단 묶음 둘(f1, f2) 사이에 참(land)을 놓고, 난간을 다섯으로 늘린다. 두 정의 모두 단 수 n 을 인자로 받지 않고 레벨 차 H 와 단 높이 최대에서 계산한다. n = ⌈H / rmax⌉, 실제 단 높이 r = H / n 이다. 결과 불변식의 첫 줄(n·r = H)은 이 계산이 늘 위 레벨에 정확히 닿는다는 약속이다.",
+    {
+     "gen": "defs"
+    },
+    "가장 중요한 선택은 **단 묶음**, 곧 참으로 끊기지 않은 한 줄의 단을 구성원의 단위로 둔 것이다. IFC 의 IfcStairFlight 가 바로 이 단위다. 원문은 단 묶음을 참으로 끊기지 않은 한 줄의 단을 이루는 구성품의 조립체로 정의하고, 단과 옆판을 그 안에 넣는다 [C11]. 단 수와 단 높이, 디딤 길이는 IfcStairFlight 의 속성(NumberOfRisers, RiserHeight, TreadLength)이고, 한 단 묶음 안에서 단 높이는 모두 같다고 적는다 [C12]. 우리 말로 바꾸면, 단 하나하나는 구성원이 아니라 단 묶음의 파생 칸이다.",
+    {
+     "figure": "F4"
+    },
+    "그림 4 이 곧은 계단 S1 을 펼친 결과다. H = 3.30 m 를 19단(r ≈ 0.174)으로 오르고, 디딤 18개가 5.04 m 를 차지한다. 위 판의 구멍은 도착 변에서 시작해, 판 밑면과 디딤 사이가 머리 높이 2.10 m 보다 낮아지는 첫 디딤까지 내려온다. 구멍 밖에 남은 위 판 아래의 최소 여유는 {{walkS1}} m 다. v0.2 단면에서 단 f1 은 L1 판에 얹히고 SL2 판 끝면에 붙는다(그림 3).",
+    {
+     "figure": "F5"
+    },
+    "그림 5 가 U자 계단 S2 다. 같은 19단을 아래 단 f1 {{s2n1}}단, 위 단 f2 {{s2n2}}단으로 나누고(n1 = ⌈n / 2⌉, 우리 시험 규칙 [C35]) 그 사이에 참을 놓았다. 참의 높이 +{{landZ0}} 은 어느 레벨도 아니다. 참은 n1·r 에서 나오는 높이를 가진 판이다. IFC 도 참을 별도 레벨이 아니라 계단의 부분인 IfcSlab(PredefinedType LANDING)으로 적는다 [C8, C23]. 우리 분류에서는 참이 슬래브 정의서의 '레벨에 맞춘 윗면' 규칙을 따르지 않는 첫 판이 된다. 이 점은 결정 요청 (다)로 남긴다.",
+    "표 2 가 펼친 직후의 구성 기록이다. 구성원은 S1 이 {{s1m}}개, S2 가 {{s2m}}개다. 기댄 것은 두 레벨과 위 판 SL2 다. 구멍은 계단이 소유하지만 구멍이 뚫리는 판은 계단의 구성원이 아니다. 이것은 D-077 이 정한 방향, 곧 뒤에 놓은 부분이 앞의 원자를 기댄 것으로 참조하고 그 위의 개구부만 소유한다는 규칙을 그대로 쓴 것이다 [C3].",
+    {
+     "gen": "record"
+    }
+   ]
+  },
+  {
+   "title": "레벨이 둘인 구성원 ID: 레벨은 이름이 아니라 칸이다",
+   "body": [
+    "제안은 간단하다. 구성원 ID 에 레벨을 넣지 않는다. 두 레벨에 걸친 단 묶음은 ID 하나(S1.f1)를 갖고, 칸 level = L1, top = L2 로 걸침을 적는다. 이것은 해석이고 결정이 아니다. 그림 6 이 이 꼴을 보여 준다.",
+    {
+     "figure": "F6"
+    },
+    "이렇게 두는 근거는 셋이다. 첫째, 실도 이미 같은 꼴이다. D-104 는 실이 level(그린 평면의 레벨)을 원본 칸으로 갖고 소속 층은 파생한다고 정했다 [C6]. 계단실 실도 level = L1 하나만 원본으로 갖고, 위끝 L2 는 계단에서 온다. 둘째, IFC 도 여러 층에 걸친 요소를 둘로 쪼개지 않는다. 한 요소는 공간 구조 하나에만 포함되고 나머지 층에는 참조된다 [C10, C21, C22]. 원문은 단 묶음이 대개 0~2개 층의 바닥 판을 잇는다고 적어, 걸침 자체를 단 묶음의 성질로 본다 [C13]. 셋째, 레벨을 ID 에 넣으면 위 레벨 높이를 바꾸거나 레벨 이름을 바꿀 때 구성원 이름이 흔들린다. 4절의 T5 시험이 이 경우다.",
+    {
+     "gen": "members"
+    },
+    "표 3 은 어느 구성원이 어느 레벨에 적히는지 보여 준다. 구멍 hole 과 위 난간 r.top 은 L2, 옆 난간과 계단실은 L1 이다. U자 계단의 참, 위 단 f2, 참 난간은 level 이 비어 있다. 이 셋은 어느 레벨에도 맞춰지지 않고 계단 안의 높이로 정해진다. 평면 뷰가 이것들을 어느 층 평면에 그릴지는 기둥과 같은 방식, 곧 높이 구간으로 판정하면 된다(D-092 와 같은 방향, 해석).",
+    "다른 꼴도 생각했다. (나) 레벨을 앞에 붙이는 꼴(L1.S1.f1, L2.S1.hole)은 사람이 읽기 쉽지만 한 단 묶음이 두 레벨에 걸칠 때 어느 레벨을 붙일지 정해야 하고, 레벨이 바뀌면 이름이 바뀐다. (다) 층마다 부분을 쪼개는 꼴(S1@L1, S1@L2)은 IFC 의 층별 포함과 비슷해 보이지만 하나의 인자(폭)를 두 기록에서 맞춰야 한다. 결정 요청 (가)가 이 셋을 비교한다."
+   ]
+  },
+  {
+   "title": "폭과 단 높이를 바꿔도 이름은 남는가",
+   "body": [
+    "시험은 다섯 가지를 두 계단에 걸었다. T1 은 폭 1.20 → 1.50, T2·T3·T4 는 단 높이 최대를 바꿔 단 수를 그대로·하나 더·하나 덜로 만들고, T5 는 계단이 아니라 위 레벨 L2 의 높이를 3.30 → 3.60 으로 바꾼다. 고치기는 #68 과 같다. 인자를 바꿔 다시 펼치고, 같은 역할의 구성원을 같은 ID 로 맞추며, 유지·바뀜·더함·지움을 센다 [C2]. 대조군으로 단 하나하나를 구성원으로 둔 꼴(S1.f1.s07)도 같은 시험에서 세었다.",
+    {
+     "gen": "tests"
+    },
+    "결과는 분명하다. 구성원 ID 는 {{nKept}}/{{nTests}} 유지되었고 결과 불변식은 {{nInv}}/{{nTests}} 통과했다 [C27]. 단 수가 19 → 20 이나 19 → 18 로 바뀌어도 더함·지움이 0 인 것은 단 수가 f1 의 칸이기 때문이다. 대조군에서는 {{ctlTotal}}개 시험에서 단 ID 가 생기거나 사라졌다 [C29].",
+    "v0.2 에서 불변식 셋을 더해 시험을 다시 돌렸다. 곧은 계단 {{nItems}}개, U자 계단 {{nItemsU}}개 항목이 열 시험 모두에서 통과했고, 판 두께는 단 수가 18·19·20 으로 바뀌어도 모든 시험에서 최소 0.15, 가운데 모서리 0.15 였다(표 4) [C54]. 불변식이 헛돌지 않는지 보려고 대조 둘을 걸었다. v0.1 밑면은 맨 위 모서리 두께 {{oldLast}} cm 로 두께 불변식에 걸리고, 참 두께를 0.10 으로 줄이면 위 단이 참에 붙는 모서리의 두께가 {{negThin}} 으로 걸린다 [C54]. 걷는 자리의 머리 높이 최소는 곧은 계단 {{walkS1}} m, U자 계단 {{walkS2}} m 다. 참과 위 단 밑면 아래는 걷는 자리가 아니라 L1 바닥의 계단 밑 공간인데, 머리 높이 2.10 이 안 되는 길이가 곧은 계단 {{lowS1}} m, U자 계단은 아래 단 길 {{lowS2a}} m·위 단 길 {{lowS2b}} m 다(폭 방향으로 각 길의 폭만큼) [C55]. 이 구역은 실 space 안에 있으므로, 실을 쓰는 쪽(창고, 막음)이 따로 알아야 하는 파생값이다(해석). 참 꺾임선 차이는 시험마다 {{kinkMin}}~{{kinkMax}} m 였다.",
+    {
+     "figure": "F7"
+    },
+    "그림 7 가 확인 방법 1 의 도판이다. 곧은 계단의 단 높이를 낮춰(T3) 20단이 되자 단 묶음이 디딤 하나만큼 길어지고 위 판의 구멍이 따라 움직였다. 바뀐 구성원은 f1, hole, space 셋이고 ID 는 그대로다.",
+    {
+     "figure": "F8"
+    },
+    "그림 8 는 같은 시험의 평면과 폭 시험(T1)이다. 난간 셋은 어느 시험에서도 바뀌지 않았다. 난간의 기록에는 숙주 참조(S1.f1 의 왼쪽, S1.hole)만 있고 경로는 숙주에서 파생하기 때문이다 [C26, C30]. T2 는 다른 뜻에서 흥미롭다. 단 높이 최대 0.18 → 0.175 는 인자가 바뀌었지만 단 수가 19 그대로여서 바뀐 구성원이 {{t2chg}}개다 [C28]. 인자를 바꿨다고 결과가 바뀌지는 않는다.",
+    {
+     "figure": "F9"
+    },
+    "그림 9 와 10 은 U자 계단이 단 하나를 잃는 경우(T4)다. 18단이 9 + 9 로 다시 나뉘면서 참이 +{{landZ0}} → +{{landZ4}} 로 내려오고, f1·참·f2·구멍·계단실이 모두 움직였지만 이름은 모두 남았다. 대조군에서는 사라지는 단이 하나뿐인데도, 아래에서 센 순번이 같은 단 9개의 ID 가 f1 쪽 이름에서 f2 쪽 이름으로 바뀌었다. 단을 구성원으로 두면 '열 번째 단' 이 어느 단 묶음에 속하는지가 이름에 박혀 버린다.",
+    {
+     "figure": "F10"
+    },
+    "T5 는 계단을 건드리지 않고 위 레벨만 옮겼다. 계단의 구성 기록이 L2 를 기댄 것으로 적고 있으므로 L2 를 고치면 계단을 다시 펼치고, 곧은 계단은 {{t5n}}단이 된다 [C31]. 원본이 액션 기록이면 이것은 따로 만든 규칙이 아니라 기록을 다시 펼친 결과다 [C4]."
+   ]
+  },
+  {
+   "title": "IFC 의 묶음 꼴: 계단에는 전용 꼴이 있다",
+   "body": [
+    "IFC 4.3 에는 여러 요소를 하나로 부르는 꼴이 적어도 셋 있다. 표 5 가 원문 대조다. 원문확인은 이번에 직접 연 쪽이고, 2차자료는 이번에 열지 못해 저장소 선행 보고서(그때 원문 확인)의 기록을 재인용한 것이다.",
+    {
+     "table": {
+      "caption": "표 5. IFC 묶음 꼴 대조표 (IFC 4.3.2, 근거 등급은 부록 A)",
+      "head": [
+       "꼴",
+       "원문이 말하는 것",
+       "계단 부분과 맞는 점",
+       "어긋나는 점",
+       "근거"
+      ],
+      "rows": [
+       [
+        "IfcStair + IfcRelAggregates",
+        "계단은 부분을 묶는 조립체이거나 분해 없는 단일 요소다. 부분은 단 묶음, 참(IfcSlab LANDING), 난간 0~2",
+        "단·참·난간 = 우리 f·land·r.* 와 일대일. 부분이 몸체를 가지면 계단 자신은 몸체가 없다 = 파생",
+        "구멍, 계단실 실은 부분 목록에 없다",
+        "C8, C9, C23 (원문확인·2차)"
+       ],
+       [
+        "IfcStairFlight",
+        "참으로 끊기지 않은 한 줄의 단. 단 수·단 높이·디딤 길이는 속성. 대개 IfcStair 에 IfcRelAggregates 로 묶인다",
+        "우리 단 묶음 f1·f2 와 같은 단위. 단은 속성이지 하위 요소가 아니다",
+        "없음",
+        "C11, C12, C13 (원문확인)"
+       ],
+       [
+        "IfcElementAssembly",
+        "여러 요소로 집합된 복합 조립체. 부분은 IfcElement 하위형이고 IfcRelAggregates 를 써야 한다",
+        "물리 요소만으로 된 부분(예: 기둥 + 보 틀)에 맞는다",
+        "계단에는 전용 IfcStair 가 있다. 실(IfcSpace)은 IfcElement 가 아니라 부분이 될 수 없다",
+        "C14, C15 (원문확인), C32 (추정)"
+       ],
+       [
+        "IfcGroup + IfcRelAssignsToGroup",
+        "임의의 묶음. 묶는 것 외 다른 뜻이 없고 위계가 아니다. 한 객체가 여러 묶음에 들 수 있다",
+        "실·구멍·요소를 섞어 묶을 수 있다. 계단 부분 전체(구성 기록)를 IFC 에서 하나로 부를 유일한 꼴",
+        "역할(f1, hole)을 적을 칸이 없다. 묶음이 생성 규칙을 말하지 않는다",
+        "C16, C17 (원문확인)"
+       ],
+       [
+        "IfcRelContainedInSpatialStructure / IfcRelReferencedInSpatialStructure",
+        "요소는 공간 구조 하나에만 포함되고, 다른 층에는 참조된다. 여러 층 요소는 시작 층에 포함",
+        "계단은 L1 층에 포함, L2 층에 참조 = 우리 level·top 칸",
+        "포함 층은 IFC 쪽 규칙이라 우리 level 칸에서 파생해야 한다",
+        "C10 (원문확인), C21, C22 (2차)"
+       ],
+       [
+        "IfcSpace (계단실)",
+        "공간 구조 요소이며 IfcElement 가 아니다",
+        "계단실은 우리 구성원 space",
+        "IfcStair 분해에 넣을 수 없다",
+        "C34 (2차)"
+       ]
+      ]
+     }
+    },
+    "추천은 계단 부분 → IfcStair 다. 원문은 계단을 '모든 부분을 묶는 조립체' 이거나 분해 없는 단일 요소로 두게 하고, 부분 목록에 단 묶음, 참, 난간을 든다 [C8]. 부분이 몸체를 가지면 계단 자신은 몸체를 두지 않는다 [C9]. 이것은 우리 구성 기록과 뜻이 같다. 부분의 기하는 구성원의 기하이고, 부분 자신은 인자와 역할표를 가진 색인이다. IFC 의 전체–부분 관계도 부분 사이에 순서를 두지 않고, 부분이 전체의 존재에 기댄다 [C19]. PredefinedType 은 곧은 계단이면 STRAIGHT_RUN_STAIR, U자 계단이면 HALF_TURN_STAIR 로 정의 이름에서 바로 나온다 [C24].",
+    {
+     "figure": "F11"
+    },
+    "IfcElementAssembly 는 계단의 대응 꼴이 아니다. 원문은 조립체의 부분이 IfcElement 의 하위형이어야 한다고 적는다 [C15]. 계단에는 더 구체적인 IfcStair 가 있고(관행, [C32]), 계단의 구멍은 IfcRelVoidsElement 로 위 판에 붙는 IfcOpeningElement 라 위 판 쪽에 매인다 [C25]. 계단실 실은 IfcElement 가 아니어서 어느 쪽 분해에도 들어가지 못한다 [C34]. 우리 해석으로는 IfcElementAssembly 가 '물리 요소만으로 된 부분'(필로티의 기둥 격자 같은 것)의 대응 꼴이고, 실이 섞인 부분(#68 의 홀, 현관, 포치)과 계단 전체에는 IfcGroup 이 덧붙는다.",
+    "IfcGroup 은 덧붙이는 꼴이지 대체 꼴이 아니다. 원문은 묶음 관계가 어떤 관점 아래 객체를 묶는 것 외에 다른 뜻이 없다고 적는다 [C17]. 한 객체가 여러 묶음에 들 수 있으므로 [C16], 같은 단이 계단 S1 의 묶음과 '피난 경로' 묶음에 동시에 들 수 있다. 그러나 IfcGroup 은 역할(f1, hole)과 인자를 적을 칸이 없고 IfcRelAggregates 도 부분이 어떻게 생겼는지 적는 속성이 없다 [C20]. 그래서 IFC 로 내보내면 구성 기록의 역할표와 인자는 속성 집합이나 이름 규칙으로만 남는다(추정). 왕복을 원하면 우리 쪽 액션 기록을 같이 실어야 한다는 뜻이다. 결정 요청 (나)가 이것을 묻는다.",
+    "정의@판은 IfcStairType 과 닮았다. 원문은 계단 형식이 같은 형식의 모든 발생이 공유하는 정보(속성, 표현, 재료, 요소 구성)를 정의한다고 적는다 [C18]. 그러나 우리 정의는 '어떻게 만드는가'(액션 순서)를 갖고 IfcStairType 은 '무엇을 공유하는가' 를 갖는다. 둘은 내보낼 때만 만나는 관계로 보는 것이 맞다(해석)."
+   ]
+  },
+  {
+   "title": "액션 기록에는 어떤 줄로 남는가",
+   "body": [
+    "ADR-0040 이후 원본은 액션 기록이고 요소 목록은 그것을 펼친 파생값이다 [C4]. 기록 한 줄은 인자와 결과 칸으로 적고, 결과 칸에는 엔진이 정한 새 ID 와 부분 역할 같은 위상 단서를 적는다 [C5]. 이 규칙을 계단에 대면 다음과 같은 줄이 된다(시험용 표기, 해석).",
+    {
+     "list": [
+      "#1 레벨 놓기 L1 {z 0.00} · #2 레벨 놓기 L2 {z 3.30} · #3 판 놓기 SL2 {level L2, …}",
+      "#4 부분 놓기 S1 = 곧은계단@v1 {from L1, to L2, host SL2, at (0.4, 1.3), w 1.20, rmax 0.18, g 0.28, hc 2.10} → 결과 {f1 S1.f1, hole S1.hole, r.l S1.r.l, r.r S1.r.r, r.top S1.r.top, space S1.space}",
+      "#9 부분 고치기 S1 {rmax 0.17} → 결과 {유지 3, 바뀜 3, 더함 0, 지움 0}",
+      "#12 레벨 고치기 L2 {z 3.60} → 다시 펼침: S1 (기댄 것 L2)"
+     ]
+    },
+    "결과 칸에 단 수(19)는 적지 않는다. 단 수는 인자와 레벨에서 다시 계산되는 파생값이고, 이름 맞춤에 쓰이지 않는다. 결과 칸에 적는 것은 역할 → ID 표뿐이고, 이것이 구성 기록의 원본 쪽 절반이다. 기록 줄 하나에 부분 하나가 대응하므로 '계단을 지운다' 도 부분 풀기 또는 부분 지우기 한 줄이 된다. 계단 구멍을 사람이 직접 넓히면 D-075 에 따라 계단 S1 이 풀린다 [C2, C3]. 이것이 계단에서 바람직한지는 결정 요청 (라)로 남긴다.",
+    {
+     "note": "결정 요청 여섯(decisions.md): (가) 레벨에 걸친 구성원 ID 꼴 — 가장 중요 · (나) 계단 부분의 IFC 대응 꼴 · (다) 참은 레벨 없는 판인가 · (라) 계단 구멍을 직접 고치면 계단을 풀 것인가 · (마) v0.2 새로: 판 두께 t 를 원본 칸으로, 밑면은 파생 · (바) v0.2 새로: 참에서 위 단 첫 챌판 엇갈림 기본값"
+    }
+   ]
+  }
+ ],
+ "conclusion": [
+  "계단은 다섯 칸 정의 + 구성 기록으로 적힌다. 단을 구성원으로 두지 않고 단 묶음의 칸으로 두면 폭, 단 높이, 위 레벨 높이를 바꿔도 구성원 ID 가 {{nKept}}/{{nTests}} 유지된다. 그래서 우리에게 부분 형식(D-074)은 여러 레벨로 넓혀도 새 칸 없이 버틴다. 단 수는 IFC 와 같이 속성이다.",
+  "레벨이 둘인 구성원은 ID 하나에 level·top 칸을 단다. 실의 level(D-104), IFC 의 한 층 포함 + 다른 층 참조와 같은 꼴이다. 그래서 우리에게 '구성원 ID 에 레벨을 넣지 않는다' 는 한 줄 규칙이 남고, 참처럼 레벨이 없는 판을 어떻게 부를지가 남는다.",
+  "IFC 대응은 계단이면 IfcStair + IfcRelAggregates 이고, 구멍과 계단실은 그 밖에 남아 IfcGroup 으로 덧붙인다. IfcElementAssembly 는 물리 요소만으로 된 부분의 꼴이다. 그래서 우리에게 구성 기록의 역할표와 인자는 IFC 어디에도 그대로 실리지 않는다는 한계가 분명해졌다. 남은 일은 결정 요청 넷과, IFC 원문을 못 연 쪽(IfcGroup, IfcRelAggregates, 공간 포함 관계)의 다시 확인이다.",
+  "v0.2 에서 계단 판은 두께 t 하나로 정해지고 밑면은 파생이다. 안쪽 모서리 선에서 t / cosθ 아래 나란한 선이고, 끝은 아래 판에 얹히고 위 판·참 끝면에 붙는다. 열 시험 모두에서 두께가 0.15 로 유지되었다. 그래서 우리에게 '기하는 실제로 만드는 법에 맞아야 한다'는 회의 지시는 정의의 칸(t, struct, tl)과 불변식(직각 두께, 면 접촉, 머리 높이)으로 옮겨졌다. 남은 것은 국내 실무 두께 값, 참 엇갈림 관행, RC-종방향 밖 여섯 방식의 기하다."
+ ],
+ "method": "카드 #86 본문, ADR-0013·0035·0037·0038·0040·0047, #68 보고서(gen.mjs, decisions.md), 레벨·슬래브·실·난간 정의서, 12-21 저녁 회의록을 읽었다. gen.mjs 는 #68 의 틀(다섯 칸 정의 → 펼치기 → 구성 기록 → 고치기 = 다시 펼치고 역할로 맞춤)을 같은 꼴로 다시 적어 레벨 둘과 위 판을 더한 최소 계산이다(#68 gen.mjs 는 실행하면 파일을 쓰므로 import 하지 않았다). 곧은 계단과 U자 계단을 펼치고, 시험 다섯 개를 두 계단에 걸어 유지·바뀜·더함·지움과 결과 불변식을 results.json 에 적었고, 단 하나하나를 구성원으로 둔 대조군을 같이 셌다. 그림은 모두 계산 결과로 그린 우리 폴리곤이다. IFC 4.3 원문은 웹 검색으로 찾은 buildingSMART 문서(ifc43-docs.standards.buildingsmart.org)를 웹 읽기 도구로 열었다: IfcStair, IfcStairFlight, IfcElementAssembly, IfcRelAssignsToGroup, Group Assignment 개념, IfcStairType. 읽기 도구가 쪽을 요약해 돌려주므로 인용은 도구가 따옴표로 준 문장만 썼다. v0.2(12-23 밤): 12-22 회의록과 #86 평가 코멘트를 지시로 삼아, 웹 검색과 웹 읽기 도구로 IFC 4.4 Pset_StairFlightCommon·Pset_StairCommon, IS 456:2000 33절, 대학 강의 자료 둘, AISC Modern Steel Construction 기사, WoodSolutions, Pirros 상세 자료, Fidler 의 교재, 국토교통부 고시, 한국건축시공학회 논문 초록을 열었다. gen.mjs 에 flightSection(판 두께 t 와 받침 판으로 단면 다각형, 안쪽 모서리 두께, 접촉 길이, 꺾임선 계산)과 headroom(걷는 자리 위 모든 밑면)을 더하고 시험 열 개를 다시 돌렸다.",
+ "limitations": [
+  "IFC 4.3 원문 중 IfcGroup(다른 주소로 넘겨짐), IfcRelAggregates, IfcRelContainedInSpatialStructure, IfcRelReferencedInSpatialStructure, IfcStairTypeEnum, IfcSlabTypeEnum 은 접속 승인 시간 초과로 열지 못했다. 셸에서 같은 주소로 직접 받기도 이 세션의 네트워크 설정에서 막혔다. 우회하지 않고 저장소 선행 보고서(R-2026-12-07, R-2026-12-14-zone 등)의 원문확인 기록을 재인용해 2차자료로 낮췄다.",
+  "웹 읽기 도구가 쪽을 요약해 돌려주므로, 원문확인 행의 인용은 도구가 원문에서 따온다고 표시한 문장이다. IfcStairFlight 쪽은 절 번호가 보이지 않았고, IfcStair 쪽의 IfcStairTypeEnum 값은 그 쪽에 나오지 않았다.",
+  "gen.mjs 는 엔진이 아니다. v0.2 단면은 struct = RC-종방향(판이 위아래 판·참에 걸침)만 기하로 펼친다. 톱니꼴·옆벽·내밈·철골·목조는 칸과 그림 2 의 개념 단면뿐이다. 계단보 bm 은 칸만 있고 기하·구조 계산을 하지 않는다. 마감 두께(디딤 마감, 밑면 미장)는 넣지 않았다. 판 사이 이음(일체 타설인지 나중 타설인지)도 구분하지 않는다. 머리 높이는 디딤 앞끝·뒤끝과 참을 5 cm 간격으로 잰다. U자 계단의 단 나눔(n1 = ⌈n / 2⌉)과 참 깊이(= 폭)는 시험 규칙이다. st = 1(참 엇갈림)은 그림 3 의 상세 계산에만 썼고 시험 장면은 st = 0 이다.",
+  "법정 값(단 높이·단 너비·머리 높이·참 설치 높이)은 확인하지 않았다(#74 범위, 이 카드 범위 밖). 시험값이 법정 값과 다를 수 있다.",
+  "부분이 다른 부분 위에 놓이는 경우(계단이 홀 부분 안에 놓임), 계단이 셋 이상 레벨을 지나는 경우(층마다 반복), 곡선 계단은 시험하지 않았다.",
+  "v0.2 조사에서 IFC 4.3 의 WaistThickness·Pset_StairFlightCommon 쪽(standards.buildingsmart.org)은 접속 승인 시간 초과로 열지 못했다. 같은 정의를 IFC 4.4.0.0 개발 문서(bsi-infraroom Tunnel 문서)에서 열어 원문확인으로 적고, 4.3 쪽은 12-22 회의록의 열람 기록을 2차자료로 재인용했다. 위키백과(Dog-leg), JLC 기사(Unstacking Risers), 한 대학 강의 자료(priodeep)는 승인 시간 초과나 사이트 오류로 못 열었다. 국내 실무 계단 판 두께·마감 두께, 참 엇갈림 관행, 톱니꼴 판, 시공 순서의 원문은 찾지 못했다. 열어 본 자료는 인도 표준(IS 456), 인도 대학 강의 자료, 미국 잡지·상세 자료, 호주 목재 자료, 영국 옛 교재라 국내 관행과 다를 수 있다."
+ ],
+ "next": [
+  "부분 형식 시험 III: 여러 층을 지나는 계단(층마다 반복)과 부분 안의 부분(홀 안의 계단). 반복을 '부분 놓기 × k' 로 적을지 '반복 부분' 하나로 적을지, 구성원 ID 꼴(S1.f1 대 S1.k2.f1)을 시험한다.",
+  "IFC 묶음 꼴 원문 보강과 내보내기 시험: IfcGroup·IfcRelAggregates·공간 포함 관계 쪽을 원문으로 다시 확인하고, S1·S2 를 IFC 행(IfcStair, IfcStairFlight, IfcSlab LANDING, IfcRailing, IfcOpeningElement, IfcSpace, IfcGroup)으로 적어 역할표가 어디에 남는지 본다.",
+  "계단 기하 v0.3: struct 의 나머지 여섯 방식(톱니꼴, 옆벽 걸침, 내밈, 철골 옆판, 목조 통·따낸 옆판)을 단면 기하로 펼치고, 마감 두께·계단보(bm)를 더해 같은 불변식이 서는지 본다. 국내 구조 표준상세나 시방서 원문에서 계단 판·참 두께와 참 엇갈림 관행을 찾는다. 다른 보고서 단면 도판의 계단도 같은 잘못이 있는지 살핀다(12-22 회의)."
+ ],
+ "sources": [
+  {
+   "id": "S1",
+   "title": "buildingSMART IFC 4.3.2: IfcStair",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcStair.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S2",
+   "title": "buildingSMART IFC 4.3.2: IfcStairFlight",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcStairFlight.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S3",
+   "title": "buildingSMART IFC 4.3.2: IfcElementAssembly",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcElementAssembly.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S4",
+   "title": "buildingSMART IFC 4.3.2: IfcRelAssignsToGroup",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcRelAssignsToGroup.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S5",
+   "title": "buildingSMART IFC 4.3.2: 개념 4.1.1.4 Group Assignment",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/concepts/Object_Assignment/Group_Assignment/content.html",
+   "kind": "표준"
+  },
+  {
+   "id": "S6",
+   "title": "buildingSMART IFC 4.3.2: IfcStairType",
+   "url": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcStairType.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S7",
+   "title": "ADR-0013 원자 요소 목록 v1",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0013-atomic-element-list-v1.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S8",
+   "title": "ADR-0037 부분 형식 v0",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0037-part-form-outer-split.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S9",
+   "title": "ADR-0040 원본은 액션 기록",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0040-source-is-action-log.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S10",
+   "title": "ADR-0047 변환 계약 v0.1",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0047-action-log-contract-v01.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S11",
+   "title": "ADR-0038 변환 계약 v0, 실의 level·container 외",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0038-contract-slab-edge-column-stair-pairs.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S12",
+   "title": "ADR-0035 새 원자(난간 숙주 등)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0035-new-atoms-site-zone-point-view.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S13",
+   "title": "R-2026-12-07-ifc-elements-relations (IFC 4.3 원문 확인 기록, 이번에 재인용)",
+   "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-07-ifc-elements-relations",
+   "kind": "해설"
+  },
+  {
+   "id": "S14",
+   "title": "R-2026-12-14-zone, R-2026-12-08-axis-grid-level-column (공간 포함·참조 원문 확인 기록, 이번에 재인용)",
+   "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-14-zone",
+   "kind": "해설"
+  },
+  {
+   "id": "S15",
+   "title": "R-2026-12-09-claims-source-check (IfcRelAggregates 속성 원문 확인 기록, 이번에 재인용)",
+   "url": "https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-09-claims-source-check",
+   "kind": "해설"
+  },
+  {
+   "id": "S16",
+   "title": "이 보고서의 시험 스크립트와 결과 (gen.mjs, results.json)",
+   "url": "https://github.com/lvnovrthts/archlang/tree/claude/research-86-stair-part-form/research/reports/2026-12-22-stair-part-form",
+   "kind": "해설"
+  },
+  {
+   "id": "S17",
+   "title": "작성자의 추론과 기억 (검증 필요)",
+   "kind": "추정"
+  },
+  {
+   "id": "S18",
+   "title": "buildingSMART IFC 4.4.0.0 (Tunnel 개발 문서): 6.1.4.26 Pset_StairFlightCommon",
+   "url": "https://bsi-infraroom.github.io/IFC-Documentation-Tunnel/4_4_0_0/general/HTML/schema/ifcsharedbldgelements/pset/pset_stairflightcommon.htm",
+   "kind": "표준"
+  },
+  {
+   "id": "S19",
+   "title": "12-22 저녁 회의록 5절과 #86 평가 코멘트 (IFC 4.3 WaistThickness 열람 기록)",
+   "url": "https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-22-evening.md",
+   "kind": "해설"
+  },
+  {
+   "id": "S20",
+   "title": "IS 456:2000 Plain and Reinforced Concrete — Code of Practice, 33 Stairs",
+   "url": "https://law.resource.org/pub/in/bis/S03/is.456.2000.pdf",
+   "kind": "표준"
+  },
+  {
+   "id": "S21",
+   "title": "CSJM University 강의 자료: Stairs",
+   "url": "https://gyansanchay.csjmu.ac.in/wp-content/uploads/2021/12/Stairs.pdf",
+   "kind": "해설"
+  },
+  {
+   "id": "S22",
+   "title": "Bellerby, A. J. (1999), Detailing Stairs: Basic Principles & Common Practices, Modern Steel Construction 10월호",
+   "url": "https://www.aisc.org/globalassets/modern-steel/archives/1999/10/1999v10_detailing_stairs.pdf",
+   "kind": "해설"
+  },
+  {
+   "id": "S23",
+   "title": "WoodSolutions: Stairs, Interior",
+   "url": "https://www.woodsolutions.com.au/applications-products/stairs-interior",
+   "kind": "해설"
+  },
+  {
+   "id": "S24",
+   "title": "Pirros: Stair Details: Parts, Variants and Code Checks",
+   "url": "https://www.pirros.com/construction-details/stair",
+   "kind": "해설"
+  },
+  {
+   "id": "S25",
+   "title": "국토교통부 고시 주택의 설계도서 작성기준",
+   "url": "https://www.codil.or.kr/filebank/moct2014/202507/MOCT3406_0.PDF?nserialno=3406",
+   "kind": "법령"
+  },
+  {
+   "id": "S26",
+   "title": "Fidler, H., Notes on Building Construction: Dog-Legged Stairs (chestofbooks 판)",
+   "url": "https://chestofbooks.com/architecture/Building-Construction-3-2/Dog-Legged-Stairs.html",
+   "kind": "해설"
+  },
+  {
+   "id": "S27",
+   "title": "김기호 외 (2023), 공동주택의 PC계단실 조립 프로세스 분석, 한국건축시공학회 학술대회논문집",
+   "url": "https://koreascience.kr/article/CFKO202316447209478.do",
+   "kind": "논문"
+  },
+  {
+   "id": "S28",
+   "title": "buildingSMART IFC 4.4.0.0 (Tunnel 개발 문서): Pset_StairCommon",
+   "url": "https://bsi-infraroom.github.io/IFC-Documentation-Tunnel/4_4_0_0/general/HTML/schema/ifcsharedbldgelements/pset/pset_staircommon.htm",
+   "kind": "표준"
+  }
+ ],
+ "claims": [
+  {
+   "id": "C1",
+   "claim": "ADR-0013 결정 5 는 계단을 복합으로 정하고, 구성을 계단 단 + 참(슬래브 LANDING) + 난간 + 위층 슬래브의 개구부 + 두 레벨 참조로 적는다.",
+   "source": "S7",
+   "locator": "결정 5",
+   "quote": "계단은 복합이다.",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C2",
+   "claim": "ADR-0037 결정 1·2(D-074 A, D-075 C)는 부분을 다섯 칸 정의와 구성 기록으로 적고, 구성원 ID = 부분 ID + 역할, 고치기 = 인자를 바꿔 다시 펼치고 역할로 맞춤, 풀지 않은 부분의 구성원을 직접 고치면 그 부분을 자동으로 푼다고 정한다.",
+   "source": "S8",
+   "locator": "결정 1, 2",
+   "quote": "구성원 ID = 부분 ID + 역할(`P1.col.0`)",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C3",
+   "claim": "ADR-0037 결정 4(D-077 A)는 부분 사이 경계 원자를 먼저 놓은 부분이 소유하고, 뒤에 놓은 부분은 기댄 것으로 참조하며 그 위 개구부만 소유한다고 정한다.",
+   "source": "S8",
+   "locator": "결정 4",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C4",
+   "claim": "ADR-0040 결정 1(D-115 A)은 저장하는 원본을 액션 기록으로, 요소 목록을 그것을 펼쳐 계산하는 파생값으로 정한다.",
+   "source": "S9",
+   "locator": "결정 1",
+   "quote": "저장하는 원본은 액션 기록이다.",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C5",
+   "claim": "ADR-0047 결정 2(D-129 A)는 기록 한 줄을 인자 + 결과 칸으로 적고, 결과 칸에 엔진이 정한 새 ID 와 위상 단서(부분 역할 포함)를 적어 다시 펼칠 때 그 단서로 맞춘다고 정한다.",
+   "source": "S10",
+   "locator": "결정 2",
+   "quote": "기록 한 줄 = 인자 + 결과 칸.",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C6",
+   "claim": "ADR-0038 결정 5(D-104 A)는 실이 level(실을 그린 평면의 레벨)을 원본·필수 칸으로 갖고 소속(container)은 파생한다고 정한다.",
+   "source": "S11",
+   "locator": "결정 5",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C7",
+   "claim": "IfcStair 는 사람이 한 바닥 높이에서 다른 높이의 바닥으로 걸어 오르내리는 수직 통로로 정의된다.",
+   "source": "S1",
+   "locator": "6.1.3.37 IfcStair, 의미 정의 첫 문장",
+   "quote": "A stair is a vertical passageway allowing occupants to walk (step) from one floor level to another floor level",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C8",
+   "claim": "IfcStair 는 모든 부분을 묶는 계단 조립체이거나 분해 없는 단일 요소이고, 분해 부분으로 IfcStairFlight, IfcSlab(PredefinedType LANDING), IfcRailing(0·1·2면)을 든다.",
+   "source": "S1",
+   "locator": "6.1.3.37 의미 정의, Element Decomposition 개념",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C9",
+   "claim": "IfcStair 의 부분이 각자 몸체(Body) 표현을 가지면 IfcStair 자신에는 몸체 표현을 두지 않는다.",
+   "source": "S1",
+   "locator": "6.1.3.37 의미 정의(분해된 경우의 표현)",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C10",
+   "claim": "IfcStair 는 공간 포함과 요소 구성 두 포함 관계 중 하나에만 참여하고, 공간 구조에는 직접 0개 또는 1개에만 배정되며 그 밖의 공간 구조와는 추가로 관계 맺을 수 있다.",
+   "source": "S1",
+   "locator": "6.1.3.37 Spatial Containment 개념",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C11",
+   "claim": "IfcStairFlight 는 참으로 끊기지 않은 한 줄의 단을 이루는 구성품의 조립체이고, 단과 옆판, 돌음단(winder)이 그 안에 든다.",
+   "source": "S2",
+   "locator": "IfcStairFlight 의미 정의 첫째~셋째 문장 (쪽에 절 번호가 보이지 않음)",
+   "quote": "A stair flight is an assembly of building components in a single \"run\" of stair steps (not interrupted by a landing).",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C12",
+   "claim": "IfcStairFlight 의 속성은 NumberOfRisers, NumberOfTreads, RiserHeight, TreadLength, PredefinedType(모두 선택)이고, 단 높이와 디딤 길이는 한 단 묶음 안에서 같다고 적는다.",
+   "source": "S2",
+   "locator": "IfcStairFlight 속성표",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C13",
+   "claim": "IfcStairFlight 는 대개 IfcStair 에 IfcRelAggregates 로 묶이고, 대개 0~2개 층(부분 층, 참 포함)의 바닥 판을 이으며, 그 연결은 IfcRelConnectsElements 로 적을 수 있다.",
+   "source": "S2",
+   "locator": "IfcStairFlight 의미 정의 뒤 문단",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C14",
+   "claim": "IfcElementAssembly 는 여러 요소로 집합된 복합 조립체를 나타내고, 기하는 대개 구성품에서 이루어져 자신의 명시적 표현이 꼭 필요하지 않다.",
+   "source": "S3",
+   "locator": "5.4.3.19.1 의미 정의",
+   "quote": "represents complex element assemblies aggregated from several elements",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C15",
+   "claim": "IfcElementAssembly 는 IfcElement 하위형인 다른 요소를 부분으로 가져야 하고(IsDecomposedBy, IfcRelAggregates), 다른 조립체의 부분이 아니면 공간 구조에 포함되어야 한다.",
+   "source": "S3",
+   "locator": "5.4.3.19 비형식 명제, 5.4.3.19.6 Aggregation·Spatial Containment 개념",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C16",
+   "claim": "IfcRelAssignsToGroup 에서 같은 객체나 객체 형식은 0개, 1개, 여러 묶음에 들 수 있고, 묶음 관계는 재귀적으로 쓸 수 있으나 위계가 아니다.",
+   "source": "S4",
+   "locator": "5.1.3.24.1 의미 정의",
+   "quote": "The same object or object type can be included in zero, one, or many groups.",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C17",
+   "claim": "Group Assignment 개념은 객체의 임의 묶음을 만들며, 어떤 관점 아래 묶는 것 외에 다른 뜻을 주지 않고 위계가 아니다.",
+   "source": "S5",
+   "locator": "4.1.1.4 Group Assignment 설명",
+   "quote": "The grouping relationship does not apply any other meaning then grouping objects under some aspect.",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C18",
+   "claim": "IfcStairType 은 같은 형식의 계단 발생들이 공유하는 정보(속성 집합, 표현, 재료, 요소 구성)를 정의한다.",
+   "source": "S6",
+   "locator": "6.1.3.40.1 의미 정의",
+   "quote": "The building element type IfcStairType defines commonly shared information for occurrences of stairs.",
+   "grade": "원문확인",
+   "verifier": "research #86 (웹 읽기 도구)"
+  },
+  {
+   "id": "C19",
+   "claim": "IfcRelAggregates 는 전체와 부분을 잇는 관계이고, 부분 사이에 순서가 없으며, 물리적 집합에서 전체는 부분의 정의에, 부분은 전체의 존재에 의존한다.",
+   "source": "S13",
+   "locator": "R-2026-12-07 C35·C36 (IFC 4.3.2 5.1.3.20.1). 이번 실행에서 원문 접속 승인 시간 초과",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #4 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C20",
+   "claim": "IfcRelAggregates 의 고유 속성은 RelatingObject 와 RelatedObjects 둘뿐이고, 부분이 어떻게 생겼는지 적는 속성은 없다.",
+   "source": "S15",
+   "locator": "R-2026-12-09 C19 (IFC 4.3.2 5.1.3.20.3). 이번 실행에서 원문 접속 승인 시간 초과",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #39 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C21",
+   "claim": "IfcRelContainedInSpatialStructure 로 요소는 공간 구조 요소 하나에만 포함되고, IfcRelReferencedInSpatialStructure 로는 여럿에 참조될 수 있다.",
+   "source": "S13",
+   "locator": "R-2026-12-07 C31·C33 (IFC 4.3.2 5.4.3.52). 이번 실행에서 원문 접속 승인 시간 초과",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #4 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C22",
+   "claim": "여러 층에 걸친 요소는 한 층에 포함되고 걸친 다른 층에서 참조되며(예: 커튼월), 여러 층 실은 바닥이 있는 층에 포함된다.",
+   "source": "S14",
+   "locator": "R-2026-12-14-zone C4·C5, R-2026-12-08-axis-grid-level-column C27 (IfcRelReferencedInSpatialStructure EXAMPLE, IfcBuildingStorey 5.4.3.10)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #59·#14 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C23",
+   "claim": "IfcSlabTypeEnum 에는 계단·램프 안의 참을 뜻하는 LANDING 이 있다.",
+   "source": "S13",
+   "locator": "R-2026-12-07 C30 (IFC 4.3.2 6.1.2.19 항목표). 이번 실행에서 원문 접속 승인 시간 초과",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #4 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C24",
+   "claim": "IfcStairTypeEnum 에는 STRAIGHT_RUN_STAIR, QUARTER_TURN_STAIR, HALF_TURN_STAIR 등 평면 형식에 따른 값이 있다.",
+   "source": "S13",
+   "locator": "R-2026-12-07 C75 (IfcStairTypeEnum 항목표). 이번 실행에서 원문 접속 승인 시간 초과, IfcStair·IfcStairType 쪽에는 값이 나오지 않음",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #4 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C25",
+   "claim": "슬래브의 개구부는 IfcRelVoidsElement 로 슬래브에 붙은 IfcOpeningElement 로 만든다.",
+   "source": "S13",
+   "locator": "R-2026-12-07 C9·C29 (IFC 4.3.2 5.4.3.62.1, 6.1.3.35)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #4 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C26",
+   "claim": "ADR-0035 결정 3(D-042 A)은 난간 원본을 숙주 {element, edge} + span + open + inset 으로 두고, 숙주 변에 계단 단 옆(flight:side)을 허용하며 경로는 파생값으로 둔다.",
+   "source": "S12",
+   "locator": "결정 3",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86"
+  },
+  {
+   "id": "C27",
+   "claim": "시험 {{nTests}}개(두 계단 × 다섯)에서 구성원 ID 는 {{nKept}}개 시험에서 모두 유지되었고(더함·지움 0), 결과 불변식은 {{nInv}}개 시험에서 모두 통과했다.",
+   "source": "S16",
+   "locator": "results.json tests[*].idsKept, invOk",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C28",
+   "claim": "곧은 계단의 단 높이 최대를 0.18 → 0.175 로 바꾸면(T2) 단 수가 19 그대로여서 바뀐 구성원이 {{t2chg}}개다.",
+   "source": "S16",
+   "locator": "results.json tests (S1, T2)",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C29",
+   "claim": "단 하나하나를 구성원으로 둔 대조군에서는 {{nTests}}개 시험 중 {{ctlTotal}}개에서 단 ID 가 생기거나 사라졌고, U자 계단 T4 에서는 아래에서 센 순번이 같은 단 9개의 ID 가 바뀌었다.",
+   "source": "S16",
+   "locator": "results.json tests[*].control",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C30",
+   "claim": "난간 구성원은 모든 시험에서 기록이 바뀌지 않았다(숙주 참조만 적혀 있음).",
+   "source": "S16",
+   "locator": "results.json tests[*].diff.kept",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C31",
+   "claim": "위 레벨 L2 를 3.30 → 3.60 으로 고치면(T5) L2 를 기댄 것으로 적은 계단이 다시 펼쳐져 곧은 계단은 {{t5n}}단이 되고 구성원 ID 는 유지된다.",
+   "source": "S16",
+   "locator": "results.json tests (S1·S2, T5)",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C32",
+   "claim": "IfcElementAssembly 의 부분 목록은 IfcStair 처럼 정해진 분해가 아니라 열려 있어, 계단처럼 전용 클래스가 있는 경우에는 전용 클래스를 쓰는 것이 관행이다.",
+   "source": "S17",
+   "locator": "기억. 원문에서 이 문장을 확인하지 않음",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  },
+  {
+   "id": "C33",
+   "claim": "머리 높이 2.10 m, 단 높이 최대 0.18 m, 단 너비 0.28 m 는 이 시험의 값이며 법정 값과의 대조는 하지 않았다.",
+   "source": "S17",
+   "locator": "시험 설정",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  },
+  {
+   "id": "C34",
+   "claim": "IfcSpace 는 IfcSpatialStructureElement 의 하위형이고 IfcElement 가 아니다.",
+   "source": "S13",
+   "locator": "R-2026-12-07 C61 (IFC 4.3.2 5.4.3.64 형식 표현)",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #4 원문 확인, #86 재인용"
+  },
+  {
+   "id": "C35",
+   "claim": "U자 계단에서 아래 단 묶음에 ⌈n / 2⌉ 단을 두고 참 깊이를 계단 폭과 같게 두는 것은 이 시험의 규칙이며, 실무에서는 단 나눔이 설계마다 다르다.",
+   "source": "S17",
+   "locator": "기억과 시험 설정",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  },
+  {
+   "id": "C36",
+   "claim": "IFC 단 묶음 공통 속성 집합 Pset_StairFlightCommon 의 WaistThickness 는 계단 판의 최소 두께를 물매에 직각으로, 챌판과 디딤이 만나는 안쪽 모서리까지 잰 값이고, 미리 계산한 값이라 형상 표현과 어긋나면 형상에서 나온 값이 앞선다.",
+   "source": "S18",
+   "locator": "6.1.4.26 Pset_StairFlightCommon, WaistThickness 행 (IFC 4.4.0.0 개발 문서)",
+   "quote": "Minimum thickness of the stair flight, measured perpendicular to the slope of the flight",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C37",
+   "claim": "IFC 4.3 의 WaistThickness 쪽도 두께를 안쪽 모서리까지 물매에 직각으로 잰 최소 두께로 정한다(12-22 회의에서 열람).",
+   "source": "S19",
+   "locator": "12-22 저녁 회의록 5절, #86 평가 코멘트. 이번 실행에서 4.3 쪽은 접속 승인 시간 초과",
+   "quote": "",
+   "grade": "2차자료",
+   "verifier": "research #86 v0.2 (회의록 재인용)"
+  },
+  {
+   "id": "C38",
+   "claim": "IS 456 33.1 은 옆판보가 없는 계단의 유효 경간을, 위아래 챌판 자리에서 챌판과 나란한 보에 걸치면 보 중심 사이, 챌판과 나란히 걸치는 참 판 끝에 걸치면 디딤 길이에 양 끝 참 폭의 반(1 m 이하)을 더한 값, 참이 계단과 같은 방향으로 걸치면 참과 계단을 한 판으로 보아 받침 보·벽 중심 사이로 정한다.",
+   "source": "S20",
+   "locator": "IS 456:2000 33.1 (a)~(c), 63쪽",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구, 요약으로 받음)"
+  },
+  {
+   "id": "C39",
+   "claim": "IS 456 33.3 은 계단 단면의 깊이를 계단 밑면에 직각으로 잰 최소 두께로 정한다.",
+   "source": "S20",
+   "locator": "IS 456:2000 33.3, 64쪽",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C40",
+   "claim": "IS 456 33.2 는 가운데가 트인 계단에서 서로 직각으로 걸치는 두 경간이 겹치는 자리의 하중을 각 방향에 반씩 나눠도 된다고 적는다.",
+   "source": "S20",
+   "locator": "IS 456:2000 33.2, 64쪽 (Fig. 18)",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C41",
+   "claim": "시험 계단(t 0.15, r 0.174, g 0.28)에서 아래 판 얹힘 길이는 {{bear}} m, 위 판 밑면까지 이어지는 길이는 {{topRun}} m, U자 계단 f1 이 참 밑면까지 이어지는 길이는 {{landRun}} m, 참의 같은 선에서 시작한 두 밑면의 꺾임선 차이는 {{kinkGap}} m 이고, 디딤 하나 엇갈림 + 참 두께 {{tlSt}} 이면 차이가 0 이 된다. 계단 밑 L1 바닥에서 머리 높이 2.10 이 안 되는 길이는 곧은 계단 {{lowS1}} m 다.",
+   "source": "S16",
+   "locator": "gen.mjs flightSection, results.json gen.*.inv.joints, landing",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C42",
+   "claim": "강의 자료는 계단을 폭 방향 지지(두 벽·보 사이 단순 지지, 벽·보에서 내밈, 가운데 등뼈 보에서 내밈)와 길이 방향 지지(단 묶음 위아래 끝 받침 사이에 걸치고 옆은 받치지 않음)로 나누고, waist 를 계단 판의 최소 두께로 정의한다.",
+   "source": "S21",
+   "locator": "Stairs.pdf 2~3쪽",
+   "quote": "the least thickness of a stair slab",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C43",
+   "claim": "같은 자료는 참의 받침으로 참 바깥 끝의 보·벽, 단 끝의 안쪽 보, 길이 방향으로 놓인 보·벽을 든다.",
+   "source": "S21",
+   "locator": "Stairs.pdf 3쪽",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C44",
+   "claim": "철골 계단의 옆판은 흔히 각관, ㄷ형강, 판이고, 디딤은 그레이팅(산업용)이나 콘크리트를 붓는 철판 팬(상업용)이며, 옆판 위끝은 받침보나 꺾인 옆판에, 아래끝은 받침보·꺾인 옆판·바닥에 붙는다.",
+   "source": "S22",
+   "locator": "Bellerby 1999, Stringers·Treads·Connections 절 (쪽 번호 없음)",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C45",
+   "claim": "목조 계단은 디딤을 옆판 홈에 끼우는 방식이 가장 흔하고, 옆판은 엄지기둥·받침목·장선에 맞춰 붙인다.",
+   "source": "S23",
+   "locator": "Installation: Housing strings, Assembly",
+   "quote": "House treads into stringers is the most common type of stair construction.",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C46",
+   "claim": "상세 자료는 현장타설 계단을 구조 도면대로 배근해 참과 참 사이에 붓는다고 적고, 철골 팬 계단의 옆판(ㄷ형강·판·각관)은 머리 ㄷ형강에 클립 앵글로, 아래는 바닥에 고정한 앵글·판으로 붙이며, 목조 외부 계단에는 2x12 따낸 옆판을 쓴다고 적는다.",
+   "source": "S24",
+   "locator": "Stair Details: Parts, Variants and Code Checks (절 제목만, 쪽 번호 없음)",
+   "quote": "reinforced per the structural drawings and cast between landings",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C47",
+   "claim": "U자 계단 참에서 위 단 첫 챌판을 아래 단 끝 챌판보다 디딤 하나 밀어 두 밑면 꺾임선을 맞추는 실무 관행이 있는지는 확인하지 못했다. 열어 본 Fine Homebuilding 참 기사와 Fidler 교재는 이것을 다루지 않았고, JLC 'Unstacking Risers' 기사는 열지 못했다.",
+   "source": "S17",
+   "locator": "기억과 이번 실행의 검색 결과",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  },
+  {
+   "id": "C48",
+   "claim": "국내 실무에서 계단 판 두께는 대략 0.15~0.20 m, 디딤 마감(모르타르·석재)은 수 cm 로 쓰인다고 기억하나 원문을 찾지 못했다. 시험값 t 0.15 는 이 기억에 기댄 값이다.",
+   "source": "S17",
+   "locator": "기억. 원문 찾지 못함",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  },
+  {
+   "id": "C49",
+   "claim": "국토교통부 고시 '주택의 설계도서 작성기준' 은 복도·계단·계단참의 너비를 안목치수 M/2 증분으로 정할 뿐 계단 판 두께는 정하지 않는다.",
+   "source": "S25",
+   "locator": "제15조 ②항 2호",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C50",
+   "claim": "Fidler 는 꺾인(dog-legged) 목조 계단에서 바깥 옆판과 단의 처음·끝 챌판을 엄지기둥에 장부로 끼우고, 위아래 단의 바깥 옆판이 같은 수직면에 놓인다고 적는다.",
+   "source": "S26",
+   "locator": "Notes on Building Construction, Dog-Legged Stairs 절",
+   "quote": "The outer strings are tenoned into the newels",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C51",
+   "claim": "현장타설 철근콘크리트 계단은 층 판과 같이 붓거나, 층 판을 먼저 붓고 이음 철근을 남겨 계단을 뒤에 붓는다.",
+   "source": "S17",
+   "locator": "기억. 원문 찾지 못함",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  },
+  {
+   "id": "C52",
+   "claim": "LH토지주택연구원 연구진은 LH PC 공동주택 현장을 조사해 PC 계단실 부재별 조립 프로세스를 정리했다(2023).",
+   "source": "S27",
+   "locator": "한국건축시공학회 학술대회논문집 2023.11a, 103~104쪽 초록",
+   "quote": "to specify an erection process for each member of the PC staircase",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구, 초록)"
+  },
+  {
+   "id": "C53",
+   "claim": "IFC 계단 공통 속성 RequiredHeadroom 은 해당 건축 법규나 추가 요구에 따른 통로의 머리 높이 여유다.",
+   "source": "S28",
+   "locator": "Pset_StairCommon, RequiredHeadroom 행 (IFC 4.4.0.0 개발 문서)",
+   "quote": "Required headroom clearance for the passageway",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (웹 읽기 도구)"
+  },
+  {
+   "id": "C54",
+   "claim": "v0.1 밑면은 곧은 계단 안쪽 모서리 두께가 {{oldFirst}} cm 에서 {{oldLast}} cm 로 줄었고, v0.2 기하는 열 시험 모두에서 두께 불변식을 통과했으며(최소·가운데 모두 0.15), 참 두께 0.10 대조는 {{negThin}} 으로 걸렸다.",
+   "source": "S16",
+   "locator": "results.json old, tests[*].thick, neg",
+   "quote": "",
+   "grade": "원문확인",
+   "verifier": "research #86 v0.2 (이번 실행, 스크립트 결과)"
+  },
+  {
+   "id": "C55",
+   "claim": "톱니꼴(접힌 판) 계단은 밑면도 단 모양으로 접혀 두께가 디딤·챌판마다 일정한 철근콘크리트 계단 방식이다. 이번에 열어 본 원문에서는 확인하지 못했다.",
+   "source": "S17",
+   "locator": "기억",
+   "quote": "",
+   "grade": "추정",
+   "verifier": ""
+  }
+ ]
+}
