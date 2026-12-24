@@ -57,8 +57,8 @@ test('parseYaml: 스케줄 파일과 주석, 따옴표, 불리언', () => {
   const research = s.tasks.find((t) => t.name === 'research');
   assert.equal(research.cron, '7 2,8,14 * * *');
   assert.equal(research.enabled, true);
-  assert.equal(research.parallel, 2);
-  assert.deepEqual(runsPerDay(s), { research: 6 });
+  assert.equal(research.parallel, '3,2,2'); // 12-24 회의: 하루 일곱 장(ADR-0065)
+  assert.deepEqual(runsPerDay(s), { research: 7 });
 });
 
 test('parseYaml: 형식이 틀리면 행 번호와 함께 실패', () => {

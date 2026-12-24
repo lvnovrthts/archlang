@@ -23,6 +23,15 @@ test('runsPerDay: 시 칸 × parallel', () => {
   assert.deepEqual(runsPerDay({ tasks: [{ dept: 'lang', enabled: true, trigger: 'schedule', cron: '7 6 * * 2,4,6' }] }), { lang: 0.43 });
 });
 
+test('parallel 을 시각마다 다르게: "3,2,2" 는 하루 일곱 장', () => {
+  const tasks = [{ dept: 'research', enabled: true, trigger: 'schedule', cron: '7 2,8,14 * * *', parallel: '3,2,2' }];
+  assert.deepEqual(runsPerDay({ tasks }), { research: 7 });
+  const { rows } = plan({ sprintId: '2026-W50', issues: Array.from({ length: 8 }, (_, i) => iss(i + 1, ['P1'])), tasks });
+  const count = (day, time) => rows.filter((r) => r.day === day && r.time === time).length;
+  assert.deepEqual(['02:07', '08:07', '14:07'].map((t) => count('2026-12-07', t)), [3, 2, 2]);
+  assert.equal(count('2026-12-08', '02:07'), 1);
+});
+
 test('plan: 선행이 앞 칸에 있을 때만 놓고, 칸마다 parallel 개', () => {
   const issues = [
     iss(4, ['P1']),
