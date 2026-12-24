@@ -5,7 +5,7 @@
 //   --from 2026-12-08                                    이 날부터만 다시 짠다(평일 저녁 회의: 남은 날)
 // 배치 규칙
 //   - 카드 = `sprint:<주차>` 라벨이 붙은 열린 이슈. 부서별로 따로 배치한다.
-//   - 칸 = 부서 예약 작업의 실행 시각(cron의 시 칸) × 한 번에 처리하는 수(parallel).
+//   - 칸 = 부서 예약 작업의 실행 시각(cron의 시 칸) × 한 번에 처리하는 수(parallel. 숫자 하나 또는 시각마다 "3,2,2").
 //   - 순서 = 우선순위(P0 > P1 > P2 > P3) → 번호. 이슈 본문의 "## 선행" 줄에 적힌 이슈가 더 앞 칸에 있거나 이미 끝났을 때만 놓는다.
 //   - 끝난 카드 = 닫혔거나 `st:review`(결과가 나와 평가 대기, ADR-0007). 다시 배치하지 않고 선행으로는 끝난 것으로 본다.
 //   - --from 이면 그 날 앞의 칸은 기존 표의 줄을 그대로 둔다.
@@ -41,6 +41,12 @@ export function cronSlots(cron) {
   return { times, days };
 }
 
+// parallel: 2 또는 "3,2,2" → 시각마다 카드 수. 모자란 자리는 마지막 값을 쓴다
+export function perSlot(parallel, count) {
+  const n = String(parallel ?? 1).split(',').map((x) => Math.max(1, Number(x) || 1));
+  return Array.from({ length: count }, (_, i) => n[Math.min(i, n.length - 1)]);
+}
+
 // tasks: [{ dept, cron, parallel }], issues: [{ number, title, state, labels, body }]
 export function plan({ sprintId, issues, tasks, from = null, kept = [] }) {
   const range = sprintRange(sprintId);
@@ -51,7 +57,7 @@ export function plan({ sprintId, issues, tasks, from = null, kept = [] }) {
   const leftovers = [];
   for (const t of tasks) {
     const { times, days } = cronSlots(t.cron);
-    const per = Math.max(1, Number(t.parallel) || 1);
+    const per = perSlot(t.parallel, times.length);
     const queue = issues
       .filter((i) => !done(i) && i.labels.includes(label) && i.labels.includes(`dept:${t.dept}`))
       .sort((a, b) => prio(a).localeCompare(prio(b)) || a.number - b.number);
@@ -61,11 +67,11 @@ export function plan({ sprintId, issues, tasks, from = null, kept = [] }) {
       const day = addDays(range.start, k);
       if (from && day < from) continue;
       if (!days.has(new Date(`${day}T00:00:00Z`).getUTCDay())) continue;
-      for (const time of times) {
+      for (const [ti, time] of times.entries()) {
         const ready = (i) => deps(i.body).every((d) => closed.has(d) || (placed.has(d) && placed.get(d) < slot) || !issues.some((x) => x.number === d && x.labels.includes(label)) && !issues.some((x) => x.number === d && x.state === 'open'));
         const pick = [];
         for (const i of queue) {
-          if (pick.length >= per) break;
+          if (pick.length >= per[ti]) break;
           if (ready(i)) pick.push(i);
         }
         for (const i of pick) {

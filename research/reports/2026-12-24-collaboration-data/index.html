@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>협업과 데이터 위치 v0: 동시 편집 방식, 액션 기록과 맞추기, 권한 모델, 개발자에게 물을 것</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>협업과 데이터 위치 v0: 동시 편집 방식, 액션 기록과 맞추기, 권한 모델, 개발자에게 물을 것</h1>
+<p class="meta">2026-12-24 · research · 이슈 #113 · R-2026-12-24-collaboration-data</p>
+<div class="abstract"><b>초록</b>원본이 액션 기록이고 직접 편집도 기록 끝에 붙는다면(ADR-0040, ADR-0047), 피그마 같은 동시 편집은 &quot;같은 기록을 본 두 사람의 줄을 어떤 순서와 꼴로 붙이나&quot; 라는 한 물음이 된다. 이 보고서는 #105 의 편집 장면을 그대로 가져와, 두 사람이 같은 벽을 반대로 끈 경우, 서로 다른 칸을 고친 경우, 한 사람이 벽을 지우고 다른 사람이 그 벽의 문을 옮긴 경우를 다섯 방식(중앙 순서, 값 덮어쓰기, OT, CRDT, 잠금)으로 합쳐 펼쳤다. 다른 칸은 모든 방식이 문제없이 합쳤다. 같은 칸에서는 #105 의 끌기가 Δ 를 적는 상대 편집이라, 순서만 정하면 두 Δ 가 더해져 누구도 그리지 않은 6.5 m 벽이 선다. 줄에 &quot;기준 번호&quot; 를 달아 같은 칸을 알아보고 나중 줄을 목표값으로 다시 적으면 피그마처럼 한 사람의 값이 남으며, 진 값은 오토머지처럼 충돌 목록에 보관해 보여 줄 수 있다. 지우기와 문 옮기기처럼 뜻이 부딪는 경우는 다섯 방식 모두 한 결과로 수렴했지만 아무도 사람에게 묻지 않았다. 데이터 자리는 피그마·스펙클·ISO 19650 의 공통 데이터 환경을 견주어 클라우드 관계형 DB 를 v0 으로 제안하고, 권한은 공통 데이터 환경의 네 상태에 우리 기록의 자리를 맞추어 개인·팀·확정·공개로 나눈다. 정할 것은 결정 요청 넷으로 남기고, 구현 쪽 물음 열 개를 개발자에게 넘긴다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 31</span><span class="badge g-2차자료">2차자료 3</span><span class="badge g-추정">추정 5</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>동시 편집 방식(중앙 서버 + 순서, OT, CRDT, 잠금)은 각각 액션 기록과 어떻게 맞나. 두 사람이 같은 벽을 동시에 끌면 무엇이 남나.</li><li>데이터는 어디에 두나(클라우드 DB, P2P, 블록체인). 선택지와 비용, 피그마·스펙클·BIM 공통 데이터 환경(ISO 19650 CDE) 사례.</li><li>팀 내부 자료와 커뮤니티 공개 자료를 나누는 권한 모델 v0 은 어떤 꼴인가(#107 지식 모듈과 함께).</li><li>무거운 계산(다시 펼치기, 겹침, 평가)은 브라우저·서버·워커 중 어디서 하나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 1. 물음을 줄이기: 동시 편집은 기록에 줄을 붙이는 순서와 꼴의 문제다</a><a href="#s2">2. 2. 다섯 방식을 같은 벽에 돌려 보기</a><a href="#s3">3. 3. 데이터는 어디에 두나</a><a href="#s4">4. 4. 권한 모델 v0: 개인·팀·확정·공개</a><a href="#s5">5. 5. 무거운 계산은 어디서 하나</a><a href="#s6">6. 6. 개발자에게 물을 것</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 1. 물음을 줄이기: 동시 편집은 기록에 줄을 붙이는 순서와 꼴의 문제다</h2>
+<p>원본이 액션 기록이라는 결정은 동시 편집의 물음을 좁힌다. ADR-0040 은 요소 목록을 기록에서 계산하는 파생값으로 두었고, 사람이 벽을 끄는 직접 편집도 액션 하나로 기록에 남긴다고 했다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. ADR-0047 은 그 줄이 늘 기록 끝에 붙고, 한 줄은 인자와 결과 칸으로 이뤄진다고 정하면서 이 꼴이 동시 편집의 바탕과 같다고 적었다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 그래서 두 사람이 함께 일할 때 맞춰야 하는 것은 벽과 방이 아니라 기록 줄의 순서다.</p>
+<figure id="F1">
+<svg viewBox="0 0 640 300" role="img" aria-label="원본이 액션 기록이면(ADR-0040) 동시 편집의 물음은 하나로 줄어든다. 같은 13줄을 본 두 사람이 각자 줄을 하나씩 만들었을 때, 그 둘을 공유 기록의 14·15번에 어떤 순서와 어떤 꼴로 붙이는가다. 합치는 자리는 서버일 수도 있고(중앙 순서, OT, 잠금) 각자가 같은 규칙을 돌리는 것일 수도 있다(CRDT). 이 보고서가 그린 개념도다 [C1, C2]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,122.67 181.87,122.67 181.87,33.87 24,33.87" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="458.13,122.67 616,122.67 616,33.87 458.13,33.87" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="98,265.73 542,265.73 542,176.93 98,176.93" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="236.13,112.8 403.87,112.8 403.87,43.73 236.13,43.73" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    
+    <text x="102.93" y="65.44" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A 의 화면</text>
+    <text x="102.93" y="80.73" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기록 1~13 을 펼쳐 봄</text>
+    <text x="102.93" y="96.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">W5 를 끌어 x 5.0 에 놓음</text>
+    <text x="537.07" y="65.44" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B 의 화면</text>
+    <text x="537.07" y="80.73" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기록 1~13 을 펼쳐 봄</text>
+    <text x="537.07" y="96.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">W5 를 끌어 x 7.5 에 놓음</text>
+    <text x="320" y="73.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">합치는 자리</text>
+    <text x="320" y="88.38" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">서버 · 또는 각자의 규칙</text>
+    <text x="320" y="192.97" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">함께 쓰는 액션 기록</text>
+    <text x="320" y="215.17" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1 … 13  두 사람이 함께 본 줄</text>
+    <text x="320" y="234.9" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">14 ?   15 ?</text>
+    <text x="320" y="254.63" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">어느 줄이 몇 번에, 어떤 꼴로 붙나</text>
+    <g><polyline points="181.87,78.27 236.13,78.27" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="225.13,73.27 236.13,78.27 225.13,83.27" style="fill:var(--fig-accent)" /><text x="209" y="64.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">줄 + 기준 13</text></g>
+    <g><polyline points="458.13,78.27 403.87,78.27" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="414.87,83.27 403.87,78.27 414.87,73.27" style="fill:var(--fig-accent)" /><text x="431" y="64.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">줄 + 기준 13</text></g>
+    <g><polyline points="320,112.8 320,176.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="325,165.93 320,176.93 315,165.93" style="fill:var(--text-secondary)" /><text x="339.73" y="144.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">붙임</text></g>
+    <g><polyline points="209,176.93 102.93,122.67" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="110.45,132.13 102.93,122.67 115,123.23" style="fill:var(--text-muted)" /><text x="132.53" y="159.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">다시 펼침</text></g>
+    <g><polyline points="431,176.93 537.07,122.67" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="525,123.23 537.07,122.67 529.55,132.13" style="fill:var(--text-muted)" /><text x="507.47" y="159.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-muted)">다시 펼침</text></g>
+    
+  </svg>
+<figcaption><b>F1</b> 원본이 액션 기록이면(ADR-0040) 동시 편집의 물음은 하나로 줄어든다. 같은 13줄을 본 두 사람이 각자 줄을 하나씩 만들었을 때, 그 둘을 공유 기록의 14·15번에 어떤 순서와 어떤 꼴로 붙이는가다. 합치는 자리는 서버일 수도 있고(중앙 순서, OT, 잠금) 각자가 같은 규칙을 돌리는 것일 수도 있다(CRDT). 이 보고서가 그린 개념도다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C2">C2</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<p>그림 1 이 이 보고서의 틀이다. 두 사람이 기록 1~13 을 똑같이 펼쳐 보다가 거의 같은 순간에 줄을 하나씩 만든다. 이때 각자 화면은 이미 자기 줄을 건 상태로 보이고, 공유 기록의 14·15번은 아직 비어 있다. <strong>합치는 자리</strong>, 곧 두 줄의 순서와 꼴을 정하는 규칙이 서버에 있으면 중앙 방식이고, 모두가 같은 규칙을 각자 돌리면 CRDT 방식이다. 이 보고서는 줄마다 그 사람이 본 마지막 번호를 <strong>기준 번호</strong>로 함께 보낸다고 가정했다. 기준 번호는 지금 기록 칸에 없는 것으로, 이 보고서의 제안이다.</p>
+<p>책임자는 12-21 메모에서 피그마 같은 협업을 &quot;무조건&quot; 요구했고, 데이터 동시성을 건축 산업의 중대한 문제로 짚었으며, ERP 는 빼고 클라우드 기반 DB 까지만 하자고 했다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 아래 절들은 이 범위 안에서 방식을 견주고, 구현을 정하지 않고 선택지와 대가만 남긴다.</p>
+</section>
+<section id="s2"><h2>2. 2. 다섯 방식을 같은 벽에 돌려 보기</h2>
+<p>시험 장면은 #105 의 편집 장면 그대로다. 10 × 6 m 한 실을 축 2 위의 칸막이 W5(x 6.0)가 거실 36 ㎡ · 침실 24 ㎡ 로 나누고, W5 에 문 D1 이 걸려 있다. #105 의 끌기 줄은 벽 꼭짓점 자리의 d 에 Δ 를 더하는 상대 편집이다 <sup class="refs"><a class="ref" href="#C39">C39</a></sup>. A 는 W5 를 −1.0 m(→ 5.0), B 는 +1.5 m(→ 7.5) 끌었다. collab.mjs 는 두 줄을 다섯 방식으로 합친 뒤 #105 의 replay.mjs 를 고치지 않고 불러 펼친다.</p>
+<h3>다섯 방식</h3>
+<p><strong>중앙 순서</strong>는 서버가 도착순으로 번호를 매겨 끝에 붙이는 방식이다(가). 피그마는 OT 도 참된 CRDT 도 아닌 이 계열이고, 서버가 중앙 권한이다 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>. 피그마는 같은 속성을 두 사람이 바꾸면 서버에 마지막으로 온 값을 남긴다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 이것을 우리 기록에 옮긴 것이 <strong>값 덮어쓰기</strong>다(나). 같은 칸이면 서버가 나중 줄의 Δ 를 &quot;지금 자리 → 그 사람이 놓은 자리&quot; 로 다시 계산해 적는다. 피그마 클라이언트는 아직 확인받지 않은 자기 값과 부딪는 서버 값을 버려 깜박임을 막는다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>.</p>
+<p><strong>OT</strong>(operational transformation)는 받은 연산을 이미 건 연산에 맞춰 변환해 거는 방식이다(다). 1989 년에 시작해 구글 독스에 쓰였고, 중앙 변환 서버를 두는 꼴이 많다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. 수렴 증명이 어렵다는 지적이 있다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 시험에서는 같은 칸 끌기끼리는 우선순위(A 가 앞)로, 지워진 숙주에 걸린 편집은 없애는 것으로 변환했다. <strong>CRDT</strong> 는 서버 없이도 모든 사본이 같은 결과에 이르게 짠 자료 구조다(라). 오토머지는 같은 속성의 동시 변경에서 연산 ID(카운터, 동점이면 행위자)로 늘 같은 승자를 고르고 진 값을 충돌 목록에 남긴다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 시험에서는 줄마다 도장 (램포트 14, 행위자)을 달아 도장 순으로 늘어놓았다. <strong>잠금</strong>은 누르는 순간 대상 요소(와 숙주, 거기 걸린 개구부)를 먼저 쥔 쪽만 줄을 붙이는 방식이다(마). BIM 작업 공유에서 요소를 빌리는 방식과 닮았다 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>.</p>
+<figure id="F2">
+<svg viewBox="0 0 640 367" role="img" aria-label="같은 벽 W5(x 6.0)를 A 는 −1.0 m(→ 5.0), B 는 +1.5 m(→ 7.5) 끌었고, A 의 줄이 먼저 도착했다. 방식마다 기록 14·15번에 실제로 남는 줄과 펼친 W5 자리다. 가는 두 Δ 가 더해져 6.5, 나는 서버가 B 의 Δ 를 +2.5 로 다시 적어 7.5, 다는 우선인 A 가 이겨 B 의 줄을 없애고, 라는 도장 (14, B) 가 이겨 B 의 줄을 다시 적고 A 의 값을 충돌 목록에 둔다. 마는 B 가 잠금을 얻지 못해 줄이 없다. 파란 칸(나)이 이 보고서의 추천 바탕이다. collab.mjs 결과에서 그렸다 [C29, C33]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,104.94 167.38,104.94 167.38,56.38 24,56.38" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,220.56 167.38,220.56 167.38,172 24,172" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,278.38 167.38,278.38 167.38,229.81 24,229.81" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,336.19 167.38,336.19 167.38,287.63 24,287.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,162.75 167.38,162.75 167.38,114.19 24,114.19" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    
+    <text x="95.69" y="37.88" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">방식</text>
+    <text x="310.75" y="37.88" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">14·15번 줄(A 먼저 도착)</text>
+    <text x="546.63" y="37.88" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">결과</text>
+    <text x="95.69" y="73.72" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가</text>
+    <text x="95.69" y="89.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">중앙 순서 (Δ 그대로)</text>
+    <text x="181.25" y="66.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">14  A  끌기 W5 Δx −1.0</text>
+    <text x="181.25" y="82.51" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">15  B  끌기 W5 Δx +1.5</text>
+    <text x="546.63" y="73.72" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">W5 x = 6.5</text>
+    <text x="546.63" y="89.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">누구의 뜻도 아님</text>
+    <text x="95.69" y="131.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">나</text>
+    <text x="95.69" y="147.72" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">중앙 순서 + 값 덮어쓰기</text>
+    <text x="181.25" y="124.59" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">14  A  끌기 W5 Δx −1.0</text>
+    <text x="181.25" y="140.32" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">15  B  끌기 W5 Δx +2.5  (다시 씀)</text>
+    <text x="181.25" y="156.04" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 의 값 5.0: 기록의 앞 줄(덮임)</text>
+    <text x="546.63" y="131.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">W5 x = 7.5</text>
+    <text x="546.63" y="147.72" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B 의 뜻</text>
+    <text x="95.69" y="189.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">다</text>
+    <text x="95.69" y="205.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">OT (우선순위 변환)</text>
+    <text x="181.25" y="182.41" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">14  A  끌기 W5 Δx −1.0</text>
+    <text x="181.25" y="198.13" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 의 줄 없음: 진 쪽, 없앰</text>
+    <text x="546.63" y="189.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">W5 x = 5.0</text>
+    <text x="546.63" y="205.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A 의 뜻</text>
+    <text x="95.69" y="247.16" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">라</text>
+    <text x="95.69" y="263.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">CRDT (램포트 LWW)</text>
+    <text x="181.25" y="240.22" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">14  A  끌기 W5 Δx −1.0  (14, A)</text>
+    <text x="181.25" y="255.94" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">15  B  끌기 W5 Δx +2.5  (14, B)  (다시 씀)</text>
+    <text x="181.25" y="271.67" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 의 값 5.0: 충돌 목록</text>
+    <text x="546.63" y="247.16" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">W5 x = 7.5</text>
+    <text x="546.63" y="263.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B 의 뜻</text>
+    <text x="95.69" y="304.97" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">마</text>
+    <text x="95.69" y="321.16" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">잠금</text>
+    <text x="181.25" y="298.03" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">14  A  끌기 W5 Δx −1.0</text>
+    <text x="181.25" y="313.76" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 의 줄 없음: 잠김(W5, A 쥠)</text>
+    <text x="546.63" y="304.97" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">W5 x = 5.0</text>
+    <text x="546.63" y="321.16" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A 의 뜻</text>
+    
+  </svg>
+<figcaption><b>F2</b> 같은 벽 W5(x 6.0)를 A 는 −1.0 m(→ 5.0), B 는 +1.5 m(→ 7.5) 끌었고, A 의 줄이 먼저 도착했다. 방식마다 기록 14·15번에 실제로 남는 줄과 펼친 W5 자리다. 가는 두 Δ 가 더해져 6.5, 나는 서버가 B 의 Δ 를 +2.5 로 다시 적어 7.5, 다는 우선인 A 가 이겨 B 의 줄을 없애고, 라는 도장 (14, B) 가 이겨 B 의 줄을 다시 적고 A 의 값을 충돌 목록에 둔다. 마는 B 가 잠금을 얻지 못해 줄이 없다. 파란 칸(나)이 이 보고서의 추천 바탕이다. collab.mjs 결과에서 그렸다 <sup class="refs"><a class="ref" href="#C29">C29</a>, <a class="ref" href="#C33">C33</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<figure id="F3" class="wide">
+<svg viewBox="0 0 640 416" role="img" aria-label="그림 2 의 기록을 펼친 평면(10 × 6 m, #105 편집 장면). 옅은 세로선 A·B 는 두 사람이 놓은 자리(5.0, 7.5)이고, 파란 벽이 합친 뒤의 W5 다. (가) 두 Δ 가 더해져 6.5 m 에 서고 거실 39 ㎡ · 침실 21 ㎡ 로, 두 사람 누구도 그리지 않은 평면이 된다. (나)·(라)는 B 의 자리 7.5, (다)·(마)는 A 의 자리 5.0 이다. 도착 순서를 바꾸면 (나)는 A, (마)는 B 로 뒤집히고 (가)·(다)·(라)는 그대로다(표 2). collab.mjs 결과를 #105 replay.mjs 로 펼쳐 그렸다 [C29, C39]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,185.16 122.67,185.16 122.67,86.49 24,86.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="122.67,185.16 188.44,185.16 188.44,86.49 122.67,86.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="237.78,185.16 344.67,185.16 344.67,86.49 237.78,86.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="344.67,185.16 402.22,185.16 402.22,86.49 344.67,86.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="451.56,185.16 574.89,185.16 574.89,86.49 451.56,86.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="574.89,185.16 616,185.16 616,86.49 574.89,86.49" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="24,372.62 106.22,372.62 106.22,273.96 24,273.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="106.22,372.62 188.44,372.62 188.44,273.96 106.22,273.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="237.78,372.62 361.11,372.62 361.11,273.96 237.78,273.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="361.11,372.62 402.22,372.62 402.22,273.96 361.11,273.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="451.56,372.62 533.78,372.62 533.78,273.96 451.56,273.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="533.78,372.62 616,372.62 616,273.96 533.78,273.96" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="343.02,185.16 343.02,152.27 346.31,152.27 346.31,185.16" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="343.02,137.47 343.02,86.49 346.31,86.49 346.31,137.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="573.24,185.16 573.24,152.27 576.53,152.27 576.53,185.16" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="573.24,137.47 573.24,86.49 576.53,86.49 576.53,137.47" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="104.58,372.62 104.58,339.73 107.87,339.73 107.87,372.62" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="104.58,324.93 104.58,273.96 107.87,273.96 107.87,324.93" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="359.47,372.62 359.47,339.73 362.76,339.73 362.76,372.62" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="359.47,324.93 359.47,273.96 362.76,273.96 362.76,324.93" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="532.13,372.62 532.13,339.73 535.42,339.73 535.42,372.62" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="532.13,324.93 532.13,273.96 535.42,273.96 535.42,324.93" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="106.22,190.09 106.22,81.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="147.33,190.09 147.33,81.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="320,190.09 320,81.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="361.11,190.09 361.11,81.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="533.78,190.09 533.78,81.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="574.89,190.09 574.89,81.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="106.22,377.56 106.22,269.02" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="147.33,377.56 147.33,269.02" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="320,377.56 320,269.02" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="361.11,377.56 361.11,269.02" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="533.78,377.56 533.78,269.02" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="574.89,377.56 574.89,269.02" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polyline>
+    <polyline points="40.44,185.16 55.24,185.16" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="122.67,152.27 122.67,137.47" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="254.22,185.16 269.02,185.16" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="344.67,152.27 344.67,137.47" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="468,185.16 482.8,185.16" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="574.89,152.27 574.89,137.47" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="40.44,372.62 55.24,372.62" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="106.22,339.73 106.22,324.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="254.22,372.62 269.02,372.62" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="361.11,339.73 361.11,324.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="468,372.62 482.8,372.62" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="533.78,339.73 533.78,324.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="24,183.51 40.44,183.51 40.44,186.8 24,186.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="55.24,183.51 188.44,183.51 188.44,186.8 55.24,186.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="186.8,185.16 186.8,86.49 190.09,86.49 190.09,185.16" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="188.44,88.13 24,88.13 24,84.84 188.44,84.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.64,86.49 25.64,185.16 22.36,185.16 22.36,86.49" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="121.02,185.16 121.02,152.27 124.31,152.27 124.31,185.16" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="121.02,137.47 121.02,86.49 124.31,86.49 124.31,137.47" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="237.78,183.51 254.22,183.51 254.22,186.8 237.78,186.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="269.02,183.51 402.22,183.51 402.22,186.8 269.02,186.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="400.58,185.16 400.58,86.49 403.87,86.49 403.87,185.16" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="402.22,88.13 237.78,88.13 237.78,84.84 402.22,84.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="239.42,86.49 239.42,185.16 236.13,185.16 236.13,86.49" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="451.56,183.51 468,183.51 468,186.8 451.56,186.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="482.8,183.51 616,183.51 616,186.8 482.8,186.8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="614.36,185.16 614.36,86.49 617.64,86.49 617.64,185.16" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="616,88.13 451.56,88.13 451.56,84.84 616,84.84" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="453.2,86.49 453.2,185.16 449.91,185.16 449.91,86.49" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="24,370.98 40.44,370.98 40.44,374.27 24,374.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="55.24,370.98 188.44,370.98 188.44,374.27 55.24,374.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="186.8,372.62 186.8,273.96 190.09,273.96 190.09,372.62" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="188.44,275.6 24,275.6 24,272.31 188.44,272.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="25.64,273.96 25.64,372.62 22.36,372.62 22.36,273.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="237.78,370.98 254.22,370.98 254.22,374.27 237.78,374.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="269.02,370.98 402.22,370.98 402.22,374.27 269.02,374.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="400.58,372.62 400.58,273.96 403.87,273.96 403.87,372.62" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="402.22,275.6 237.78,275.6 237.78,272.31 402.22,272.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="239.42,273.96 239.42,372.62 236.13,372.62 236.13,273.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="451.56,370.98 468,370.98 468,374.27 451.56,374.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="482.8,370.98 616,370.98 616,374.27 482.8,374.27" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="614.36,372.62 614.36,273.96 617.64,273.96 617.64,372.62" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="616,275.6 451.56,275.6 451.56,272.31 616,272.31" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="453.2,273.96 453.2,372.62 449.91,372.62 449.91,273.96" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="73.33" y="130.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="73.33" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">36㎡</text>
+    <text x="155.56" y="130.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="155.56" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">24㎡</text>
+    <text x="106.22" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기준 (13줄, x 6.0)</text>
+    <text x="106.22" y="65.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="147.33" y="65.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <g><polyline points="122.67,76.62 107.87,76.62" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="118.87,81.62 107.87,76.62 118.87,71.62" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="122.67,76.62 145.69,76.62" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="134.69,71.62 145.69,76.62 134.69,81.62" style="fill:var(--fig-accent)" /></g>
+    <text x="106.22" y="199.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">두 사람이 함께 본 상태</text>
+    <text x="291.22" y="130.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="291.22" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">39㎡</text>
+    <text x="373.44" y="130.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="373.44" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">21㎡</text>
+    <text x="320" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">가 중앙 순서(Δ 그대로)</text>
+    <text x="320" y="65.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="361.11" y="65.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="320" y="199.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">누구의 뜻도 아님</text>
+    <text x="513.22" y="130.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="513.22" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">45㎡</text>
+    <text x="595.44" y="130.07" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="595.44" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">15㎡</text>
+    <text x="533.78" y="48.67" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">나 중앙 순서 + 값 덮어쓰기</text>
+    <text x="533.78" y="65.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="574.89" y="65.93" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="533.78" y="199.96" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 의 뜻이 남음</text>
+    <text x="65.11" y="317.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="65.11" y="329.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">30㎡</text>
+    <text x="147.33" y="317.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="147.33" y="329.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">30㎡</text>
+    <text x="106.22" y="236.13" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">다 OT(우선순위 변환)</text>
+    <text x="106.22" y="253.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="147.33" y="253.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="106.22" y="387.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 의 뜻이 남음</text>
+    <text x="299.44" y="317.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="299.44" y="329.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">45㎡</text>
+    <text x="381.67" y="317.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="381.67" y="329.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">15㎡</text>
+    <text x="320" y="236.13" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">라 CRDT(램포트 LWW)</text>
+    <text x="320" y="253.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="361.11" y="253.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="320" y="387.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 의 뜻이 남음</text>
+    <text x="492.67" y="317.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="492.67" y="329.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">30㎡</text>
+    <text x="574.89" y="317.53" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="574.89" y="329.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">30㎡</text>
+    <text x="533.78" y="236.13" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">마 잠금</text>
+    <text x="533.78" y="253.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="574.89" y="253.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="533.78" y="387.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 의 뜻이 남음</text>
+    <g class="fig-scale"><line x1="24" y1="408" x2="139.11" y2="408" /><text x="145.11" y="408" dominant-baseline="central">7m</text></g>
+  </svg>
+<figcaption><b>F3</b> 그림 2 의 기록을 펼친 평면(10 × 6 m, #105 편집 장면). 옅은 세로선 A·B 는 두 사람이 놓은 자리(5.0, 7.5)이고, 파란 벽이 합친 뒤의 W5 다. (가) 두 Δ 가 더해져 6.5 m 에 서고 거실 39 ㎡ · 침실 21 ㎡ 로, 두 사람 누구도 그리지 않은 평면이 된다. (나)·(라)는 B 의 자리 7.5, (다)·(마)는 A 의 자리 5.0 이다. 도착 순서를 바꾸면 (나)는 A, (마)는 B 로 뒤집히고 (가)·(다)·(라)는 그대로다(표 2). collab.mjs 결과를 #105 replay.mjs 로 펼쳐 그렸다 <sup class="refs"><a class="ref" href="#C29">C29</a>, <a class="ref" href="#C39">C39</a></sup>. (평면, 36×22.4m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>결과는 그림 2·3 과 같다. 가는 두 Δ 가 더해져 W5 가 6.5 m 에 서고, 거실 39 ㎡ · 침실 21 ㎡ 로 아무도 그리지 않은 평면이 된다. 나·라는 B 의 7.5, 다·마는 A 의 5.0 이다. 도착 순서를 바꾸면 나는 A 로, 마는 B 로 뒤집히고, 가·다·라는 그대로다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. 서로 다른 칸을 고친 경우(A 끌기, B 실 이름)는 다섯 방식 모두 두 편집을 다 살렸다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>. OT 에서 A 와 B 의 사이트 기록은 줄 수와 Δ 가 달랐지만 펼친 결과는 모두 같았다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 1. 동시 편집 방식 다섯과 액션 기록. &quot;같은 벽&quot; 칸은 그림 2·3 의 시험(A 먼저 / B 먼저 도착) <sup class="refs"><a class="ref" href="#C5">C5~C16</a>, <a class="ref" href="#C29">C29</a>, <a class="ref" href="#C33">C33</a>, <a class="ref" href="#C38">C38</a></sup></caption><thead><tr><th>방식</th><th>기록에 붙는 꼴</th><th>같은 벽 W5 (A 먼저 / B 먼저)</th><th>진 쪽의 뜻</th><th>서버</th><th>끊겼을 때</th><th>사례</th></tr></thead><tbody><tr><td>가 중앙 순서, Δ 그대로</td><td>도착순으로 번호. 줄은 받은 그대로</td><td>6.5 / 6.5</td><td>둘 다 더해져 누구의 뜻도 아님</td><td>순서만 정함</td><td>다시 접속해 끝에 붙임</td><td>#105 끌기를 그대로 쓰면 이 꼴</td></tr><tr><td>나 중앙 순서 + 값 덮어쓰기</td><td>도착순. 같은 칸이면 나중 줄을 목표값으로 다시 적음</td><td>7.5 / 5</td><td>앞 줄로 남지만 덮임. 화면이 한 번 튐</td><td>순서 + 다시 적기</td><td>새로 받아 내 줄을 다시 걺</td><td>피그마(속성마다 서버에 마지막 온 값)</td></tr><tr><td>다 OT</td><td>받은 줄을 이미 건 줄에 맞춰 변환. 같은 칸은 우선순위</td><td>5 / 5</td><td>변환으로 없어짐. 늘 같은 쪽이 짐</td><td>보통 중앙 변환 서버</td><td>변환할 줄이 쌓임</td><td>구글 독스·웨이브(글자)</td></tr><tr><td>라 CRDT (램포트 LWW)</td><td>도장 (램포트, 행위자) 순으로 늘어놓음. 같은 칸은 큰 도장</td><td>7.5 / 7.5</td><td>충돌 목록에 보관, 보여 줄 수 있음</td><td>없어도 됨(중계만)</td><td>오래 끊겨도 나중에 합침</td><td>오토머지·Yjs</td></tr><tr><td>마 잠금</td><td>먼저 쥔 쪽 줄만 붙음</td><td>5 / 7.5</td><td>그 자리에서 거절, 화면 되돌림</td><td>잠금 관리</td><td>잠금이 풀리지 않을 수 있음(추정)</td><td>BIM 작업 공유의 요소 빌리기(추정)</td></tr></tbody></table></div>
+<div class="table-wrap"><table><caption>표 2. 세 경우 × 다섯 방식 × 도착 순서. 칸마다 펼친 결과, 괄호는 기록에 줄이 없는 사람(거절·없앰). OT 는 A 와 B 의 사이트 기록이 줄은 달라도 펼친 결과가 모두 같았다(수렴 6/6) <sup class="refs"><a class="ref" href="#C29">C29~C31</a>, <a class="ref" href="#C33">C33</a></sup></caption><thead><tr><th>경우</th><th>순서</th><th>가 중앙 순서(Δ 그대로)</th><th>나 중앙 순서 + 값 덮어쓰기</th><th>다 OT(우선순위 변환)</th><th>라 CRDT(램포트 LWW)</th><th>마 잠금</th></tr></thead><tbody><tr><td>K1 같은 벽 동시 끌기</td><td>A 먼저</td><td>x 6.5</td><td>x 7.5</td><td>x 5 (B)</td><td>x 7.5</td><td>x 5 (B)</td></tr><tr><td>K1 같은 벽 동시 끌기</td><td>B 먼저</td><td>x 6.5</td><td>x 5</td><td>x 5</td><td>x 7.5</td><td>x 7.5 (A)</td></tr><tr><td>K2 다른 칸: 벽 끌기 + 실 이름</td><td>A 먼저</td><td>x 5, 서재</td><td>x 5, 서재</td><td>x 5, 서재</td><td>x 5, 서재</td><td>x 5, 서재</td></tr><tr><td>K2 다른 칸: 벽 끌기 + 실 이름</td><td>B 먼저</td><td>x 5, 서재</td><td>x 5, 서재</td><td>x 5, 서재</td><td>x 5, 서재</td><td>x 5, 서재</td></tr><tr><td>K3 벽 지우기 + 그 벽의 문 옮기기</td><td>A 먼저</td><td>S3, 보류 15</td><td>S3, 보류 15</td><td>S3 (B)</td><td>S3, 보류 15</td><td>S3 (B)</td></tr><tr><td>K3 벽 지우기 + 그 벽의 문 옮기기</td><td>B 먼저</td><td>S3</td><td>S3</td><td>S3</td><td>S3, 보류 15</td><td>벽 남음, 문 3.5 (A)</td></tr></tbody></table></div>
+<p>우리 말로 바꾸면, 상대 편집(Δ)을 순서만 정해 붙이는 것은 동시 편집에서 안전하지 않다. 이 문제는 방식이 아니라 줄의 꼴에서 온다. 기준 번호가 있으면 서버는 &quot;B 가 본 13번 뒤에 같은 칸(W5.x)을 바꾼 줄이 이미 있다&quot; 를 알 수 있고, 그때만 B 의 줄을 목표값으로 다시 적으면 된다. 같은 칸을 알아보는 방법이 생기면 나머지 방식의 차이는 &quot;누가 이기나&quot; 와 &quot;진 쪽에 무엇을 보여 주나&quot; 로 줄어든다.</p>
+<h3>뜻이 부딪는 경우: 지우기와 문 옮기기</h3>
+<figure id="F4">
+<svg viewBox="0 0 640 552" role="img" aria-label="뜻이 부딪는 편집: A 는 칸막이 W5 를 지우고, B 는 같은 순간 W5 에 걸린 문 D1(O1)을 1.5 m 옮겼다. 모든 방식이 한 결과로 수렴하지만, 도면 넷 가운데 셋은 같은 합친 실 S3(60 ㎡)이고 기록과 알림만 다르다. (a) A 가 먼저 붙으면 B 의 줄은 보류로 남는다. CRDT(라)는 도장 순서 때문에 늘 이 꼴이다. (b) B 가 먼저면 문을 옮긴 뒤 숙주와 함께 지운다. (c) OT 는 B 의 줄을 없애고, 잠금은 거절한다. (d) 잠금에서 B 가 먼저 쥐면 A 의 지우기가 거절되어 벽이 남는다. 어느 방식도 &quot;B 가 옮긴 문을 지워도 되는가&quot; 를 묻지 않는다. collab.mjs 결과에서 그렸다 [C16, C31]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,204.17 281.39,204.17 281.39,49.74 24,49.74" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="358.61,204.17 616,204.17 616,49.74 358.61,49.74" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="24,477.01 281.39,477.01 281.39,322.57 24,322.57" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="358.61,477.01 513.04,477.01 513.04,322.57 358.61,322.57" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="513.04,477.01 616,477.01 616,322.57 513.04,322.57" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="49.74,204.17 72.9,204.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="384.35,204.17 407.51,204.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="49.74,477.01 72.9,477.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="384.35,477.01 407.51,477.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="513.04,386.92 513.04,363.76" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="24,201.6 49.74,201.6 49.74,206.75 24,206.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="72.9,201.6 281.39,201.6 281.39,206.75 72.9,206.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="278.82,204.17 278.82,49.74 283.97,49.74 283.97,204.17" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="281.39,52.31 24,52.31 24,47.17 281.39,47.17" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,49.74 26.57,204.17 21.43,204.17 21.43,49.74" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="358.61,201.6 384.35,201.6 384.35,206.75 358.61,206.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="407.51,201.6 616,201.6 616,206.75 407.51,206.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="613.43,204.17 613.43,49.74 618.57,49.74 618.57,204.17" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="616,52.31 358.61,52.31 358.61,47.17 616,47.17" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="361.18,49.74 361.18,204.17 356.03,204.17 356.03,49.74" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="24,474.43 49.74,474.43 49.74,479.58 24,479.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="72.9,474.43 281.39,474.43 281.39,479.58 72.9,479.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="278.82,477.01 278.82,322.57 283.97,322.57 283.97,477.01" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="281.39,325.15 24,325.15 24,320 281.39,320" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="26.57,322.57 26.57,477.01 21.43,477.01 21.43,322.57" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="358.61,474.43 384.35,474.43 384.35,479.58 358.61,479.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="407.51,474.43 616,474.43 616,479.58 407.51,479.58" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="613.43,477.01 613.43,322.57 618.57,322.57 618.57,477.01" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="616,325.15 358.61,325.15 358.61,320 616,320" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="361.18,322.57 361.18,477.01 356.03,477.01 356.03,322.57" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="510.47,477.01 510.47,386.92 515.62,386.92 515.62,477.01" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="510.47,363.76 510.47,322.57 515.62,322.57 515.62,363.76" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="152.7" y="117.95" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S3</text>
+    <text x="152.7" y="137.25" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">60㎡</text>
+    <text x="152.7" y="26.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 먼저: 가·나, 라(늘)</text>
+    <text x="152.7" y="224.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">15번 보류: O1 없음</text>
+    <text x="152.7" y="242.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B 의 문 옮기기가 기록에 남고 멈춤</text>
+    <text x="487.3" y="117.95" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S3</text>
+    <text x="487.3" y="137.25" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">60㎡</text>
+    <text x="487.3" y="26.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 먼저: 가·나·다</text>
+    <text x="487.3" y="224.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">14번 문 옮김 → 15번 지우기</text>
+    <text x="487.3" y="242.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">알림: 문이 숙주와 함께 지워짐</text>
+    <text x="152.7" y="390.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">S3</text>
+    <text x="152.7" y="410.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">60㎡</text>
+    <text x="152.7" y="299.41" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 먼저: 다(OT)·마(잠금)</text>
+    <text x="152.7" y="497.6" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 의 줄 없음</text>
+    <text x="152.7" y="515.62" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">다: 변환으로 없앰 / 마: 잠김 거절</text>
+    <text x="522.05" y="375.34" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">D1</text>
+    <text x="435.83" y="390.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">거실</text>
+    <text x="435.83" y="410.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">36㎡</text>
+    <text x="564.52" y="390.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">침실</text>
+    <text x="564.52" y="410.09" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">24㎡</text>
+    <text x="487.3" y="299.41" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">B 먼저: 마(잠금)</text>
+    <text x="487.3" y="497.6" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">A 의 지우기 거절(O1 잠김)</text>
+    <text x="487.3" y="515.62" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">벽이 남고 문은 3.5 m 로</text>
+    <g class="fig-scale"><line x1="24" y1="544" x2="152.70" y2="544" /><text x="158.70" y="544" dominant-baseline="central">5m</text></g>
+  </svg>
+<figcaption><b>F4</b> 뜻이 부딪는 편집: A 는 칸막이 W5 를 지우고, B 는 같은 순간 W5 에 걸린 문 D1(O1)을 1.5 m 옮겼다. 모든 방식이 한 결과로 수렴하지만, 도면 넷 가운데 셋은 같은 합친 실 S3(60 ㎡)이고 기록과 알림만 다르다. (a) A 가 먼저 붙으면 B 의 줄은 보류로 남는다. CRDT(라)는 도장 순서 때문에 늘 이 꼴이다. (b) B 가 먼저면 문을 옮긴 뒤 숙주와 함께 지운다. (c) OT 는 B 의 줄을 없애고, 잠금은 거절한다. (d) 잠금에서 B 가 먼저 쥐면 A 의 지우기가 거절되어 벽이 남는다. 어느 방식도 &quot;B 가 옮긴 문을 지워도 되는가&quot; 를 묻지 않는다. collab.mjs 결과에서 그렸다 <sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C31">C31</a></sup>. (평면, 23×19.6m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span></div>
+</figure>
+<p>같은 칸이 아니어도 뜻이 부딪는다. A 가 W5 를 지우는 순간 B 가 W5 의 문을 옮기면, 모든 방식이 한 결과로 수렴하지만 결과는 대개 &quot;문이 사라진 합친 실 S3&quot; 이고 차이는 기록과 알림뿐이다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 로컬 우선 소프트웨어 글도 CRDT 는 충돌 값을 남겨 앱이나 사람에게 맡긴다고 썼다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>. 우리 해석으로는 이것이 동시성 규칙만으로 풀리지 않는 부분이다. #105 의 보류·알림은 이미 있으므로, 남의 줄 때문에 내 줄이 보류되거나 없어졌을 때 그 사람에게 &quot;되살리기&quot; 를 묻는 화면이 필요하다.</p>
+</section>
+<section id="s3"><h2>3. 3. 데이터는 어디에 두나</h2>
+<p>피그마는 문서마다 서버 프로세스를 띄워 그 문서의 순서를 정하고 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>, 문서 밖의 자료(파일 목록, 댓글)는 Postgres 위의 실시간 조회 층 LiveGraph 로 보낸다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 문서는 객체 ID → 속성 → 값의 맵이다 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 오프라인 편집은 다시 접속할 때 새 사본 위에 다시 거는 방식이다 <sup class="refs"><a class="ref" href="#C10">C10</a></sup>. 우리 말로 바꾸면 피그마의 &quot;값 맵&quot; 자리에 우리는 &quot;기록 줄 목록&quot; 을 두는 셈이고, 문서마다 순서를 정하는 서버라는 뼈대는 그대로 쓸 수 있다.</p>
+<p>스펙클은 다른 극이다. 파일 대신 객체 묶음을 모델에 두고 바뀔 때마다 새 판을 만들며 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>, 객체 id 는 내용 해시라 같은 객체는 중복 없이 참조된다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>. 서버를 직접 띄울 수 있다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 읽은 문서에는 실시간 동시 편집 설명이 없었다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 스펙클의 판은 우리 기록의 &quot;확정 판&quot; 에 가깝고, 내용 해시는 #105 스냅숏의 지문과 같은 장치다.</p>
+<p>ISO 19650 의 <strong>공통 데이터 환경</strong>(CDE), 곧 프로젝트 정보를 모으고 관리하고 퍼뜨리는 한 자리는 정보 묶음을 작업 중 → 공유 → 출판 → 보관의 상태로 옮기고, 옮길 때마다 승인을 거친다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 건설 쪽 관행은 실시간 편집이 아니라 묶음 단위 승인이다. 우리 기록에서는 상태를 &quot;기록 번호 k 까지&quot; 로 적을 수 있다(4절).</p>
+<figure id="F5" class="wide">
+<svg viewBox="0 0 640 259" role="img" aria-label="데이터를 둘 자리 넷의 연결 모양. (a) 피그마처럼 문서마다 서버가 순서를 정하고 DB 가 원본을 둔다. (b) 각자 기록 사본을 들고 끊겨도 편집하며, 서버는 중계와 보관만 한다(로컬 우선). (c) 서버 없이 서로 직접 잇지만, 처음 만나는 데는 신호 서버가 따로 필요하다(추정). (d) 블록체인에는 큰 모델 파일을 올리기 어려워 해시와 서명만 올리고 파일은 밖에 둔다. 이 보고서가 그린 개념도다 [C8, C15, C16, C23, C34]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="49.37,155.09 125.49,155.09 125.49,127.6 49.37,127.6" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <circle cx="40.91" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="87.43" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="133.94" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="197.37,104.34 273.49,104.34 273.49,70.51 197.37,70.51" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <circle cx="188.91" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="235.43" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="281.94" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="341.14" cy="193.14" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="425.71" cy="193.14" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="383.43" cy="117.03" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="472.23,95.89 495.49,95.89 495.49,72.63 472.23,72.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="503.94,95.89 527.2,95.89 527.2,72.63 503.94,72.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="535.66,95.89 558.91,95.89 558.91,72.63 535.66,72.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="567.37,95.89 590.63,95.89 590.63,72.63 567.37,72.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="493.37,163.54 569.49,163.54 569.49,136.06 493.37,136.06" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <circle cx="484.91" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <circle cx="577.94" cy="197.37" r="11.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="49.37,104.34 125.49,104.34 125.49,70.51 49.37,70.51" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="176.23,177.29 201.6,177.29 201.6,164.6 176.23,164.6" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="222.74,177.29 248.11,177.29 248.11,164.6 222.74,164.6" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="269.26,177.29 294.63,177.29 294.63,164.6 269.26,164.6" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="353.83,87.43 413.03,87.43 413.03,64.17 353.83,64.17" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="87.43,104.34 87.43,127.6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="40.91,185.74 87.43,155.09" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="87.43,185.74 87.43,155.09" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="133.94,185.74 87.43,155.09" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="188.91,164.6 235.43,104.34" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="235.43,164.6 235.43,104.34" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="281.94,164.6 235.43,104.34" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="341.14,193.14 425.71,193.14" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="341.14,193.14 383.43,117.03" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="425.71,193.14 383.43,117.03" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="495.49,84.26 503.94,84.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="527.2,84.26 535.66,84.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="558.91,84.26 567.37,84.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="484.91,185.74 531.43,163.54" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="577.94,185.74 531.43,163.54" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="87.43" y="34.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">중앙 클라우드 DB</text>
+    <text x="87.43" y="89.54" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">서버(문서마다)</text>
+    <text x="87.43" y="143.46" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">DB · 저장소</text>
+    <text x="40.91" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="87.43" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="133.94" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">C</text>
+    <text x="235.43" y="34.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">로컬 우선 + 중계</text>
+    <text x="235.43" y="89.54" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">중계 · 보관</text>
+    <text x="188.91" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="235.43" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="281.94" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">C</text>
+    <text x="235.43" y="51.49" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">파란 칸 = 각자 기록 사본</text>
+    <text x="383.43" y="34.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">P2P</text>
+    <text x="341.14" y="215.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="425.71" y="215.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    <text x="383.43" y="139.23" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">C</text>
+    <text x="383.43" y="77.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">신호 서버</text>
+    <text x="531.43" y="34.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">블록체인 + 오프체인</text>
+    <text x="531.43" y="108.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">해시·서명만</text>
+    <text x="531.43" y="151.91" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">파일 저장소</text>
+    <text x="484.91" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">A</text>
+    <text x="577.94" y="219.57" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">B</text>
+    
+  </svg>
+<figcaption><b>F5</b> 데이터를 둘 자리 넷의 연결 모양. (a) 피그마처럼 문서마다 서버가 순서를 정하고 DB 가 원본을 둔다. (b) 각자 기록 사본을 들고 끊겨도 편집하며, 서버는 중계와 보관만 한다(로컬 우선). (c) 서버 없이 서로 직접 잇지만, 처음 만나는 데는 신호 서버가 따로 필요하다(추정). (d) 블록체인에는 큰 모델 파일을 올리기 어려워 해시와 서명만 올리고 파일은 밖에 둔다. 이 보고서가 그린 개념도다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C15">C15</a>, <a class="ref" href="#C16">C16</a>, <a class="ref" href="#C23">C23</a>, <a class="ref" href="#C34">C34</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 3. 데이터를 둘 자리. 비용 칸은 돈만이 아니라 운영·개발·속도·보안의 대가다. 등급은 그 행의 근거 가운데 가장 약한 것 <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C8">C8</a>, <a class="ref" href="#C11">C11</a>, <a class="ref" href="#C15">C15~C21</a>, <a class="ref" href="#C23">C23</a>, <a class="ref" href="#C34">C34~C36</a></sup></caption><thead><tr><th>자리</th><th>어떻게</th><th>사례</th><th>좋은 점</th><th>비용 · 감수할 점</th><th>근거 (등급)</th></tr></thead><tbody><tr><td>중앙 클라우드 DB</td><td>문서마다 서버가 줄 순서를 정하고, 관계형 DB 에 기록 줄을 덧붙여 쌓는다. 파일·스냅숏은 객체 저장소</td><td>피그마(문서마다 프로세스, 그 밖의 자료는 Postgres 위 LiveGraph)</td><td>순서가 하나라 기록과 바로 맞는다. 권한·백업·검색을 한곳에서. 책임자 메모의 &quot;클라우드 기반 DB 까지&quot; 와 같다</td><td>서버·DB 를 늘 켜 두는 운영비, 접속 수에 따라 는다(추정). 끊기면 편집이 제한된다. 회사가 멈추면 자료도 멈춘다</td><td>C4, C8, C11 원문확인 · C36 추정</td></tr><tr><td>자체 서버(설치형)</td><td>같은 꼴을 고객 회사 서버에 설치</td><td>스펙클(직접 서버를 띄울 수 있음)</td><td>도면이 회사 밖으로 나가지 않는다</td><td>설치·판 올리기·지원을 회사마다 따로 해야 한다(추정)</td><td>C20 원문확인 · C36 추정</td></tr><tr><td>로컬 우선 + 중계</td><td>각자 기록 사본을 들고(브라우저 저장소) 편집하고, 서버는 줄을 중계·보관만</td><td>Yjs(IndexedDB 저장, 웹소켓 중계), 잉크 앤 스위치 로컬 우선</td><td>끊겨도 편집, 빠름. 서버가 없어져도 사본이 남는다</td><td>같은 칸 충돌을 앱이 풀어야 한다. 기록이 길어져 느려진다. 합치기 규칙이 모든 동사에 필요하다</td><td>C15, C16 원문확인</td></tr><tr><td>P2P</td><td>서버 없이 서로 직접 줄을 주고받는다</td><td>y-webrtc(시연용으로 권함)</td><td>서버 비용이 가장 적다</td><td>처음 잇는 신호 서버가 여전히 필요하고, 함께 켜져 있지 않은 팀원과는 맞출 수 없다. 권한을 강제할 자리가 없다(추정)</td><td>C15 원문확인 · C34 추정</td></tr><tr><td>블록체인 + 오프체인</td><td>줄의 해시·서명만 사슬에 올리고 모델은 밖에 둔다</td><td>BIM 연구(IPFS 에 모델, 사슬에 기록)</td><td>누가 언제 무엇을 했는지 위변조를 확인할 수 있다</td><td>큰 설계 파일을 올리기에 맞지 않는다. 공개 사슬은 줄마다 수수료와 확정 지연이 든다(추정). 끌기마다 줄이 생기는 편집에는 너무 느리다(추정)</td><td>C23 원문확인 · C35 추정</td></tr><tr><td>공통 데이터 환경(CDE)</td><td>파일·모델 묶음을 상태(작업 중·공유·출판·보관)와 승인으로 관리</td><td>ISO 19650 의 CDE, 상용 문서 관리</td><td>건설 쪽 발주·납품 관행과 맞는다</td><td>실시간 편집이 아니라 묶음 단위 승인이다. 우리 기록을 넣으려면 상태 = 기록 번호로 옮겨 적어야 한다</td><td>C22 2차자료</td></tr></tbody></table></div>
+<p>블록체인은 위변조 확인에는 쓸모가 있지만, BIM 같은 큰 설계 파일을 저장하기에 본래 맞지 않고 정말 필요한지부터 따져야 한다는 분석이 있다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 끌기마다 줄이 생기는 우리 편집에 공개 사슬의 확정 지연을 걸기는 어렵다(추정) <sup class="refs"><a class="ref" href="#C35">C35</a></sup>. P2P 는 서버 비용이 적지만 Yjs 도 직접 연결을 시연용으로 권하고 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>, 신호·중계 서버가 따로 필요하다(추정) <sup class="refs"><a class="ref" href="#C34">C34</a></sup>. 로컬 우선은 끊겨도 빠르게 편집하고 자료를 사용자가 갖는 장점이 크다 <sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>. 다만 같은 칸 충돌을 앱이 풀어야 하고 모든 동사에 합치기 규칙이 필요하다.</p>
+<p>우리 분류에서는 v0 을 &quot;클라우드 관계형 DB 에 기록 줄을 덧붙여 쌓고, 스냅숏과 내보낸 파일은 객체 저장소에&quot; 로 두는 것이 책임자의 범위(클라우드 DB 까지)와 가장 가깝다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 위변조 확인이 필요하면 블록체인 대신 줄마다 앞 줄 해시를 다는 해시 사슬로 같은 효과를 낼 수 있는지 개발자에게 묻는다(6절). 비용은 다달이 켜 두는 서버·DB 값과 접속 수에 따라 는다(추정) <sup class="refs"><a class="ref" href="#C36">C36</a></sup>.</p>
+</section>
+<section id="s4"><h2>4. 4. 권한 모델 v0: 개인·팀·확정·공개</h2>
+<p>권한은 CDE 의 네 상태에 우리 기록의 자리를 맞추면 단순해진다. <strong>개인 갈래</strong>는 팀 기록 k 번에서 갈라져 나만 줄을 붙이는 묶음이고, CDE 의 작업 중에 해당한다. &quot;보이기&quot; 는 그 묶음을 팀 기록 끝에 붙이는 일이라 2절의 동시 편집 규칙을 그대로 탄다. <strong>확정 판</strong>은 기록 1..k 와 모듈 판 잠금(ADR-0058)으로 정해지는 읽기 전용 스냅숏이다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C22">C22</a></sup>.</p>
+<figure id="F6" class="wide">
+<svg viewBox="0 0 640 289" role="img" aria-label="권한 모델 v0(제안). 위 줄은 ISO 19650 공통 데이터 환경의 네 상태(작업 중 → 공유 → 출판 → 보관)에 우리 기록의 자리를 맞춘 것이다. 개인 갈래는 팀 기록 k 번에서 갈라진 줄 묶음이고, &quot;보이기&quot; 는 그 묶음을 팀 기록 끝에 붙이는 일이다. 확정 판은 기록 번호와 모듈 판 잠금(ADR-0058)으로 정해지는 읽기 전용 스냅숏이다. 공개는 팀 기록과 이어지지 않은 판 붙은 사본이고, 가져가는 쪽은 판 잠금 한 줄만 붙인다. 원본이 새 판을 내도 가져간 기록은 그대로다(피그마 커뮤니티 사본과 같은 꼴). 이 보고서가 그린 개념도다 [C3, C22, C25, C26]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,119.63 146.95,119.63 146.95,60.43 24,60.43" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="351.88,119.63 474.83,119.63 474.83,60.43 351.88,60.43" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="187.94,251.69 474.83,251.69 474.83,192.49 187.94,192.49" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="187.94,119.63 310.89,119.63 310.89,60.43 187.94,60.43" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="515.82,119.63 616,119.63 616,60.43 515.82,60.43" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="85.48" y="78.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">개인</text>
+    <text x="85.48" y="92.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">내 갈래 기록</text>
+    <text x="85.48" y="106.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">(작업 중, WIP)</text>
+    <text x="249.42" y="78.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">팀</text>
+    <text x="249.42" y="92.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">팀 기록 본 줄</text>
+    <text x="249.42" y="106.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">(공유)</text>
+    <text x="413.35" y="78.19" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">확정 판</text>
+    <text x="413.35" y="92.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기록 k + 모듈 잠금</text>
+    <text x="413.35" y="106.42" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">(출판, 읽기 전용)</text>
+    <text x="565.91" y="85.25" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">보관</text>
+    <text x="565.91" y="99.37" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">읽기 전용</text>
+    <text x="331.38" y="217.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">공개 (커뮤니티)</text>
+    <text x="331.38" y="231.43" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">모듈 · 유형 카드 · 예제 기록의 판 붙은 사본</text>
+    <g><polyline points="146.95,90.03 187.94,90.03" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="176.94,85.03 187.94,90.03 176.94,95.03" style="fill:var(--fig-accent)" /><text x="167.45" y="50.18" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">보이기</text></g>
+    <g><polyline points="310.89,90.03 351.88,90.03" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="340.88,85.03 351.88,90.03 340.88,95.03" style="fill:var(--fig-accent)" /><text x="331.38" y="50.18" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">확정</text></g>
+    <g><polyline points="474.83,90.03 515.82,90.03" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="504.82,85.03 515.82,90.03 504.82,95.03" style="fill:var(--text-secondary)" /><text x="495.32" y="50.18" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">보관</text></g>
+    <g><polyline points="413.35,119.63 372.37,192.49" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="382.12,185.35 372.37,192.49 373.4,180.45" style="fill:var(--fig-accent)" /><text x="454.34" y="156.06" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">출판: 사본 + 판</text></g>
+    <g><polyline points="256.25,192.49 96.86,119.63" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="104.79,128.75 96.86,119.63 108.94,119.66" style="fill:var(--text-secondary)" /><text x="119.63" y="167.45" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">가져오기: 판 잠금 한 줄</text></g>
+    <text x="320" y="35.38" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">팀 안 역할: 소유자 · 편집 · 보기</text>
+    
+  </svg>
+<figcaption><b>F6</b> 권한 모델 v0(제안). 위 줄은 ISO 19650 공통 데이터 환경의 네 상태(작업 중 → 공유 → 출판 → 보관)에 우리 기록의 자리를 맞춘 것이다. 개인 갈래는 팀 기록 k 번에서 갈라진 줄 묶음이고, &quot;보이기&quot; 는 그 묶음을 팀 기록 끝에 붙이는 일이다. 확정 판은 기록 번호와 모듈 판 잠금(ADR-0058)으로 정해지는 읽기 전용 스냅숏이다. 공개는 팀 기록과 이어지지 않은 판 붙은 사본이고, 가져가는 쪽은 판 잠금 한 줄만 붙인다. 원본이 새 판을 내도 가져간 기록은 그대로다(피그마 커뮤니티 사본과 같은 꼴). 이 보고서가 그린 개념도다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C22">C22</a>, <a class="ref" href="#C25">C25</a>, <a class="ref" href="#C26">C26</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 4. 권한 모델 v0(제안). 팀 안의 역할은 소유자·편집·보기 셋(피그마 꼴), 파일은 폴더(팀)의 역할을 물린다 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C22">C22</a>, <a class="ref" href="#C24">C24~C26</a></sup></caption><thead><tr><th>층</th><th>들어 있는 것</th><th>누가 읽나</th><th>누가 줄을 붙이나</th><th>다음 층으로</th><th>CDE 상태</th><th>지키는 수단(제안)</th></tr></thead><tbody><tr><td>개인</td><td>내 갈래 기록(팀 기록 k 번에서 갈라진 줄 묶음), 시험안</td><td>나</td><td>나</td><td>&quot;보이기&quot;: 묶음을 팀 기록 끝에 붙임(동시 편집 규칙을 그대로 탐)</td><td>작업 중</td><td>DB 행 수준 보안: 작성자 = 나</td></tr><tr><td>팀</td><td>팀 기록 본 줄, 스냅숏, 팀 전용 모듈 판(재료·법규 팩), 댓글</td><td>팀의 보기 이상</td><td>편집 이상</td><td>&quot;확정&quot;: 기록 번호 k 와 모듈 잠금에 이름·승인자를 단 줄</td><td>공유</td><td>행 수준 보안: 팀 id. 정책이 없으면 아무 행도 안 보임</td></tr><tr><td>확정 판</td><td>기록 1..k + 모듈 잠금 + 엔진 판(지문)</td><td>팀 + 받는 사람(보기 링크)</td><td>아무도(읽기 전용)</td><td>내보내기(IFC·DSL), 보관</td><td>출판 · 보관</td><td>판 지문, 객체 저장소</td></tr><tr><td>공개</td><td>모듈·유형 카드·예제 기록의 판 붙은 사본. 줄의 &quot;누가&quot; 는 올린 사람으로 바꿈</td><td>누구나</td><td>올린 사람만 새 판</td><td>가져오기 = 판 잠금 한 줄(ADR-0058). 원본 새 판이 가져간 기록을 바꾸지 않음</td><td>(CDE 밖)</td><td>공개 저장소, 판 번호, 서명(열린 질문)</td></tr></tbody></table></div>
+<p>팀 안의 역할은 피그마처럼 소유자·편집·보기 셋으로 시작하고, 파일은 폴더(팀)의 역할을 물려받는 꼴이 단순하다 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>. DB 쪽에서는 PostgreSQL 의 행 보안 정책으로 &quot;이 팀의 행만&quot; 을 강제할 수 있다. 정책이 없으면 기본 거부라 실수로 열리지 않지만, 표 소유자와 우회 역할은 따로 막아야 한다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>.</p>
+<p>공개 층은 팀 기록과 잇지 않는다. 피그마 커뮤니티는 올린 파일의 스냅숏을 두고, 가져간 사람은 원본의 갱신·이력·댓글이 없는 사본을 받으며, 원본이 새 판을 내도 사본은 바뀌지 않는다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>. 이것은 ADR-0058 의 판 잠금과 같은 성질이다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>. 우리 해석으로는 공개 모듈을 가져오는 일을 &quot;판 잠금 한 줄&quot; 로 적으면, 공개 쪽이 바뀌어도 팀의 기록은 같은 결과를 낸다. 공개 사본에서는 줄의 &quot;누가&quot; 를 올린 사람으로 바꿔 팀원의 이름이 새지 않게 한다.</p>
+</section>
+<section id="s5"><h2>5. 5. 무거운 계산은 어디서 하나</h2>
+<p>화면을 그리는 메인 스레드는 비워 두는 것이 원칙이다. 웹 워커는 메인 스레드와 다른 배경 스레드에서 스크립트를 돌려 UI 를 막지 않지만, DOM 을 직접 다루지 못하고 자료는 복사로 주고받는다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 그래서 끌기 중 미리보기처럼 자주 도는 펼치기는 워커에서 하고, 바뀐 요소만 메인으로 보내는 꼴이 맞다. WebAssembly 는 C·C++·Rust 로 쓴 코드를 원래에 가까운 속도로 돌릴 수 있어, 엔진이 느려지면 옮겨 갈 자리다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>.</p>
+<figure id="F7">
+<div class="panels"><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 252" role="img" aria-label="계산의 자리(제안)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="19.95,68.97 115.35,68.97 115.35,41.15 19.95,41.15" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="123.3,68.97 218.7,68.97 218.7,41.15 123.3,41.15" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="19.95,143.17 120.65,143.17 120.65,115.35 19.95,115.35" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="128.6,143.17 213.4,143.17 213.4,115.35 128.6,115.35" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="221.35,143.17 322.05,143.17 322.05,115.35 221.35,115.35" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="19.95,217.38 88.85,217.38 88.85,189.55 19.95,189.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="96.8,217.38 192.2,217.38 192.2,189.55 96.8,189.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="200.15,217.38 322.05,217.38 322.05,189.55 200.15,189.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="12,75.6 330,75.6 330,12 12,12" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="12,149.8 330,149.8 330,86.2 12,86.2" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="12,224 330,224 330,160.4 12,160.4" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="19.95" y="23.92" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">메인 스레드</text>
+    <text x="67.65" y="57.58" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">그리기 · 입력</text>
+    <text x="171" y="57.58" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">고른 것 강조</text>
+    <text x="19.95" y="98.13" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">워커 (브라우저)</text>
+    <text x="70.3" y="131.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">끝 줄 펼치기</text>
+    <text x="171" y="131.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">겹침 · 검사</text>
+    <text x="271.7" y="131.78" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">평가 미리보기</text>
+    <text x="19.95" y="172.32" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--fig-accent)">서버</text>
+    <text x="54.4" y="205.98" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">순서 · 합침</text>
+    <text x="144.5" y="205.98" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">스냅숏 · 전체</text>
+    <text x="261.1" y="205.98" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">IFC · 탐색</text>
+    
+  </svg><div class="panel-title">(a) 계산의 자리(제안)</div></div><div class="panel" style="flex:0 1 342px"><svg viewBox="0 0 342 252" role="img" aria-label="펼치기 시간(이 기계)" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="53.34,202.53 82.22,137.61 115.35,132.31 181.6,83.55 314.1,48.3" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="49.1,202.8 319.4,202.8" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="49.1,202.8 49.1,33.2" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <g><circle cx="53.34" cy="202.53" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="82.22" cy="137.61" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="115.35" cy="132.31" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="181.6" cy="83.55" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="314.1" cy="48.3" r="4" style="fill:var(--fig-accent)" /></g>
+    <text x="82.22" y="123.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">65.6</text>
+    <text x="115.35" y="117.73" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">71</text>
+    <text x="181.6" y="68.97" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">120</text>
+    <text x="314.1" y="33.73" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">155.5</text>
+    <text x="49.1" y="218.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0</text>
+    <text x="181.6" y="218.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">400</text>
+    <text x="314.1" y="218.7" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">800</text>
+    <text x="184.25" y="235.92" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">기록 줄 수</text>
+    <text x="42.47" y="202.8" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0</text>
+    <text x="42.47" y="123.3" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">80</text>
+    <text x="42.47" y="43.8" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">160</text>
+    <text x="54.4" y="23.92" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">ms (처음부터 펼치기)</text>
+    
+  </svg><div class="panel-title">(b) 펼치기 시간(이 기계)</div></div></div>
+<figcaption><b>F7</b> (a) 무거운 계산을 세 자리에 나눈 제안. 화면을 그리는 메인 스레드는 비워 두고, 끌기 중 미리보기·겹침·평가는 브라우저 워커에서, 순서 정하기·스냅숏·IFC 내보내기·대안 탐색은 서버에서 한다. 같은 엔진 코드를 양쪽에서 돌린다는 가정이다. (b) #105 편집 장면 13줄 뒤에 끌기를 붙여 N 줄로 늘리고 처음부터 펼친 시간(세 번 중 가운데, Node 22, 이 보고서를 만든 기계 한 대). 13줄 0.4 ms, 800줄 155.5 ms 다. 끌기마다 면을 다시 계산하는 시험 스크립트라 엔진 속도가 아니며, 줄 수에 따라 늘어난다는 꼴만 본다 <sup class="refs"><a class="ref" href="#C27">C27</a>, <a class="ref" href="#C28">C28</a>, <a class="ref" href="#C32">C32</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>시험 스크립트로 처음부터 펼치는 시간을 재 보니 13줄 0.4 ms, 800줄 155.5 ms 였다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 시험 스크립트는 끌기마다 면을 다시 계산하므로 엔진의 속도가 아니며, 줄이 늘수록 늘어난다는 꼴만 본다. 우리 해석으로는 #105 의 스냅숏(D-131)이 문서 열기를, 끝 줄만 펼치는 증분 계산이 끌기 미리보기를 맡아야 한다.</p>
+<div class="table-wrap"><table><caption>표 5. 무거운 계산의 자리(제안). 시간은 그림 7(b) 외에는 재지 않았다 <sup class="refs"><a class="ref" href="#C27">C27</a>, <a class="ref" href="#C28">C28</a>, <a class="ref" href="#C32">C32</a>, <a class="ref" href="#C37">C37</a></sup></caption><thead><tr><th>계산</th><th>언제</th><th>자리</th><th>까닭</th></tr></thead><tbody><tr><td>끝 줄 하나 펼치기(끌기 미리보기)</td><td>끄는 동안 계속</td><td>브라우저 워커</td><td>메인 스레드를 막지 않는다. 결과(바뀐 요소)만 메인으로 보낸다</td></tr><tr><td>처음부터 펼치기(문서 열기)</td><td>열 때 한 번</td><td>서버 스냅숏 + 워커가 나머지 줄</td><td>800줄 155.5 ms(시험 스크립트). 스냅숏(D-131)이 있으면 k 뒤만</td></tr><tr><td>겹침·세 단 검사(ADR-0056, ADR-0060)</td><td>줄을 붙일 때마다</td><td>워커 + 서버가 다시 확인</td><td>붙이기 전에 사람에게 보여야 하고, 서버는 받은 줄을 믿지 않고 다시 검사한다</td></tr><tr><td>평가(KPI, ADR-0054)</td><td>바꿀 때 미리보기, 확정 때 전체</td><td>워커(미리보기) / 서버(전체)</td><td>안이 커지면 수 초 걸릴 수 있다(추정)</td></tr><tr><td>동시 편집 합치기</td><td>줄이 도착할 때</td><td>서버</td><td>순서를 하나로 정하는 자리(표 1 의 가·나)</td></tr><tr><td>IFC 내보내기(#111), 대안 탐색</td><td>요청 때</td><td>서버 일괄</td><td>파일이 크고 오래 걸린다. 탐색은 안 수천 개를 펼친다(추정)</td></tr></tbody></table></div>
+<p>서버와 브라우저가 같은 기록에서 같은 결과를 내야 동시 편집이 수렴한다. 그런데 삼각함수 같은 수학 함수는 실행 엔진마다 근사가 다를 수 있다(추정) <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 같은 엔진 코드를 양쪽에서 돌리고, 결과를 반올림해 비교하는 규칙이 필요하다. 이것도 개발자에게 넘긴다.</p>
+</section>
+<section id="s6"><h2>6. 6. 개발자에게 물을 것</h2>
+<p>아래는 연구만으로 정할 수 없고 구현 경험이 필요한 물음이다. 각 물음은 이 보고서의 절과 근거를 단다 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C15">C15</a>, <a class="ref" href="#C24">C24</a>, <a class="ref" href="#C37">C37</a></sup>.</p>
+<ul><li>문서 하나 = 서버 프로세스 하나(피그마 꼴)로 시작해도 되나. 한 문서의 동시 편집 인원과 기록 길이는 어디까지 버티나(2·3절, C8).</li><li>기록 줄 저장을 Postgres 한 표(문서, 번호, 줄 JSON, 기준 번호, 누가, 시각)의 덧붙이기로 충분한가, 이벤트 저장 전용 DB 가 필요한가(3절).</li><li>스냅숏(요소 목록 캐시)은 DB 의 JSON 열과 객체 저장소 중 어디에 두고, 문서를 열 때 &quot;스냅숏 + 남은 줄&quot; 을 서버와 브라우저 중 누가 펼치나(5절).</li><li>오프라인을 어디까지 허용하나: 몇 분 끊김 뒤 다시 걸기(피그마 꼴)인가, 며칠 오프라인(로컬 우선·CRDT)인가(2·3절, C10, C15).</li><li>같은 칸 감지에 쓸 &quot;칸 주소&quot;(W5.x 같은)를 동사마다 줄만 보고 뽑을 수 있나, 쪼개기·지우기처럼 펼쳐 봐야 아는 줄은 어떻게 하나(2절).</li><li>엔진을 TypeScript 하나로 브라우저·서버에서 같이 돌릴지, Rust → WebAssembly 로 갈지. 수학 함수 근사 차이에서 결정성을 어떻게 지키나(5절, C37).</li><li>팀 경계를 PostgreSQL 행 보안 정책으로 지킬지, 앱 서버에서만 막을지. 우회 역할 관리는(4절, C24).</li><li>위변조 확인이 필요하면 블록체인 없이 줄마다 앞 줄 해시를 다는 해시 사슬로 충분한가(3절).</li><li>고객 도면의 기밀: 저장 암호화로 충분한가, 종단간 암호화가 필요한가. 종단간이면 서버가 펼치기·IFC 내보내기를 못 하는 문제는 어떻게 하나(3·5절).</li><li>공개 모듈의 배포: npm·깃허브 꼴(판 번호, 서명)의 바깥 저장소인가, 우리 DB 안의 공개 층인가(4절).</li></ul>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>첫째, 동시 편집의 난점은 방식보다 줄의 꼴에 있다. #105 의 끌기처럼 Δ 를 적는 줄을 순서만 정해 붙이면 두 사람 누구도 그리지 않은 벽이 선다. 그래서 우리에게는 줄마다 기준 번호를 달고 같은 칸을 알아보는 규칙이 먼저 필요하다. 그 위에서 v0 은 서버가 번호를 매기는 중앙 순서와 값 덮어쓰기(피그마 꼴)로 충분하고, 진 값은 충돌 목록에 남겨 보여 준다(D-180 추천).</p>
+<p>둘째, 데이터 자리는 클라우드 관계형 DB + 객체 저장소가 책임자의 범위와 맞고 기록과도 바로 맞는다. P2P 는 권한을 강제할 자리가 없고, 블록체인은 큰 모델과 끌기 속도에 맞지 않는다. 그래서 우리에게는 &quot;기록 줄 = DB 행, 확정 판 = 기록 번호 + 판 잠금&quot; 이라는 대응이 개발자와 이야기할 출발점이 된다(D-181).</p>
+<p>셋째, 권한은 CDE 의 네 상태(작업 중·공유·출판·보관)에 개인 갈래·팀 기록·확정 판·보관을 맞추고, 공개는 판 붙은 사본으로 분리하면 ADR-0058 의 판 잠금과 그대로 이어진다(D-182). 계산은 메인 스레드를 비우고 워커와 서버로 나눈다(D-183). 남은 일은 결과 칸의 새 ID 가 동시 편집에서 겹치는 문제와, 긴 기록의 펼치기 속도를 실제로 재는 일이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>ADR-0040: 저장하는 원본은 액션 기록이고 요소 목록은 거기서 계산하는 파생값(캐시)이며, 둘이 어긋나면 기록이 이긴다. 사람이 요소를 직접 고치는 편집도 액션 하나로 기록에 남는다.</td><td><a href="#src-S17">S17</a></td><td>ADR-0040 결정 1·2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>ADR-0047(D-128, D-129): 직접 편집은 늘 기록 끝에 새 줄로 붙고, 기록 한 줄은 인자 + 결과 칸(엔진이 정한 새 ID 와 위상 단서)이다. 결과 절은 이 꼴이 &quot;작업 기록을 주고받는 동시 편집(#113)의 바탕과 같은 꼴&quot; 이라고 적었다.</td><td><a href="#src-S17">S17</a></td><td>ADR-0047 결정 1·2, 결과</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>ADR-0058(D-163): 지식 모듈의 판 목록은 기록의 0번 설정 줄에 잠그고, 판 바꾸기는 사람이 거는 한 줄로 끝에 붙으며, 잠근 판이 없으면 펼치지 않고 멈춘다.</td><td><a href="#src-S17">S17</a></td><td>ADR-0058 결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>책임자 메모(12-21): 피그마 같은 협업은 무조건 가능해야 하고, 데이터 동시성이 건축 산업의 중대한 문제이며, 데이터를 서버·P2P·블록체인 어디에 둘지, DB 와 보안, 계산 속도(&quot;속도가 생명&quot;)를 고민해야 하고, ERP 는 당장 목표로 삼지 않고 클라우드 기반 DB 까지만 한다.</td><td><a href="#src-S18">S18</a></td><td>협업 3절, 데이터 프로세싱 1~3절, 끝의 * 메모</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>피그마는 OT 도 참된 CRDT 도 쓰지 않으며, 서버가 중앙 권한이다.<br><q>Figma isn&#39;t using true CRDTs though.</q></td><td><a href="#src-S1">S1</a></td><td>&quot;How OTs and CRDTs informed our multiplayer approach&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>피그마에서 두 사람이 같은 객체의 같은 속성을 바꾸면 문서에는 서버에 마지막으로 도착한 값이 남는다. 글쓴이는 이를 시각 도장 없는 last-writer-wins 레지스터에 견주며, 서버가 사건 순서를 정하기 때문이라고 썼다.<br><q>the document will just end up with the last value that was sent to the server</q></td><td><a href="#src-S1">S1</a></td><td>&quot;Syncing object properties&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>피그마 클라이언트는 자기 속성 변경을 서버 확인을 기다리지 않고 곧바로 걸고, 아직 확인받지 못한 자기 변경과 부딪는 서버 변경은 버려 화면이 깜박이지 않게 한다.</td><td><a href="#src-S1">S1</a></td><td>&quot;Syncing object properties&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>피그마 서버는 동시 편집 문서마다 프로세스를 따로 띄우고, 그 문서를 편집하는 모든 사람이 그 프로세스에 접속한다.<br><q>Our servers currently spin up a separate process for each multiplayer document.</q></td><td><a href="#src-S1">S1</a></td><td>&quot;Background context: Figma&#39;s setup, OTs, and more&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>피그마 문서는 HTML DOM 과 비슷한 객체 나무이고, 객체 ID → 속성 → 값의 두 단 맵으로 볼 수 있다.</td><td><a href="#src-S1">S1</a></td><td>&quot;How a Figma document is structured&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>피그마는 오래 오프라인으로 편집할 수 있고, 다시 접속하면 새 사본을 받아 오프라인 편집을 그 위에 다시 건다. 지운 객체의 자료는 서버가 아니라 지운 사람의 되돌리기 버퍼에 남는다.</td><td><a href="#src-S1">S1</a></td><td>&quot;Background context&quot;, &quot;Implementing undo&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>피그마 LiveGraph 는 Postgres 위의 실시간 조회 층으로 DB 복제 흐름을 읽어 갱신을 보내며, 쓰기와 충돌 해결은 파일 단위의 동시 편집 서비스가 맡는다.<br><q>a data fetching layer on top of Postgres</q></td><td><a href="#src-S2">S2</a></td><td>본문 첫 절(LiveGraph 소개)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>OT 는 1989 년 Ellis 와 Gibbs 의 GROVE 에서 시작했고, 2009 년 구글 웨이브·구글 독스의 협업 기능에 쓰였다. Jupiter·웨이브 OT 는 중앙 변환 서버를 둔다.</td><td><a href="#src-S11">S11</a></td><td>본문 첫 절, 비교 표</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>여러 OT 알고리즘의 수렴 증명은 복잡하고 틀리기 쉽다는 지적이 있고, 구글 웨이브 개발자도 OT 구현이 어렵다고 했다.</td><td><a href="#src-S11">S11</a></td><td>정확성 문단(Li &amp; Li 인용), Joseph Gentle 인용</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>오토머지는 같은 속성을 동시에 바꾸면 모든 노드에서 같은 승자를 고르며, 기준은 벽시계가 아니라 연산 ID(카운터, 동점이면 행위자 ID)다. 진 값은 버리지 않고 충돌 목록(getConflicts)에 남는다.<br><q>The other values are not lost. They are merely relegated to a conflicts object.</q></td><td><a href="#src-S9">S9</a></td><td>Conflicts 쪽 본문</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>Yjs 는 협업 앱을 위한 CRDT 로 중앙의 진실 원본이 필요 없고 네트워크 기술을 가리지 않는다. y-webrtc 는 클라이언트끼리 직접 잇고(시연용으로 권함), y-websocket 은 보통의 클라이언트-서버 꼴이며, y-indexeddb 는 변경을 브라우저 DB 에 저장한다.<br><q>Yjs doesn&#39;t need a central source of truth.</q></td><td><a href="#src-S10">S10</a></td><td>Introduction, Connection Provider, Offline Support 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>로컬 우선 소프트웨어 글은 이상 일곱(스피너 없음, 여러 기기, 네트워크는 선택, 매끄러운 협업, 오래 감, 기본 보안·사생활, 소유와 통제)을 들고, CRDT 에서 같은 객체의 같은 속성을 동시에 바꾸면 충돌 값을 남겨 앱이나 사람에게 맡긴다고 썼다. 변경 이력이 커져 성능 문제가 생기고 네트워크 층은 풀리지 않은 문제라고도 했다.</td><td><a href="#src-S8">S8</a></td><td>&quot;Seven ideals&quot; 절, CRDT 절과 한계 문단</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>같은 글은 피그마·구글 독스를 서버 중심의 웹 앱으로 묶고, 공급자가 문을 닫으면 그 작업은 &quot;참으로 내 것이었던 적이 없다&quot; 고 썼다.<br><q>was never truly yours</q></td><td><a href="#src-S8">S8</a></td><td>기존 데이터 저장 방식 비교 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>스펙클은 파일 대신 객체 묶음을 모델에 저장하고, 모델은 프로젝트, 프로젝트는 워크스페이스 안에 있다. 바뀔 때마다 새 판(version)이 생기고 이력과 판 비교를 둔다.<br><q>Instead of files, Speckle stores sets of objects in Models.</q></td><td><a href="#src-S5">S5</a></td><td>Key concepts 쪽</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>스펙클 객체 그래프(2026.9 이전 판)에서 객체 id 는 내용 기반 해시이고, 큰 속성은 떼어 참조 ID 로 바꾸며, 같은 객체를 중복 없이 여러 번 참조한다. 판 기록은 referencedObject 로 뿌리 묶음을 가리킨다.</td><td><a href="#src-S6">S6</a></td><td>Data schema concepts 쪽</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>스펙클은 서버를 직접 띄워 쓸 수 있다고 적는다.</td><td><a href="#src-S5">S5</a></td><td>Key concepts 쪽</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>읽은 스펙클 문서 두 쪽에는 실시간 동시 편집이나 같은 객체 동시 수정의 처리 설명이 없다(판 단위 기록·비교·댓글만 있다).</td><td><a href="#src-S5">S5</a></td><td>Key concepts, Data schema concepts 두 쪽 전체</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>PAS 1192·ISO 19650 은 정보를 모으고 관리하고 퍼뜨리는 공통 데이터 환경(CDE)을 요구하며, 정보 묶음은 작업 중 → 공유 → 출판을 거쳐 보관될 수 있고, 상태 사이를 옮길 때 합의된 승인 절차가 있어야 하며, 묶음마다 고유 ID 와 상태·개정·분류 속성을 단다.</td><td><a href="#src-S7">S7</a></td><td>Introduction 절</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>BIM 과 블록체인을 분석한 논문은 블록체인이 BIM 모델 같은 큰 설계 파일을 저장하기에 본래 맞지 않는다고 쓰고, 모델을 IPFS 에 따로 두는 연구를 소개하며, 블록체인이 정말 필요한지 따져야 한다고 했다.<br><q>blockchains are inherently unsuitable for storing large-sized design files like BIM models</q></td><td><a href="#src-S12">S12</a></td><td>979쪽, 982쪽</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>PostgreSQL 의 행 보안 정책은 사용자마다 어떤 행을 읽고 고칠 수 있는지 제한한다. 표에 정책이 없으면 기본 거부로 아무 행도 보이지 않는다. 슈퍼유저와 BYPASSRLS 역할은 늘 우회하고, 표 소유자도 FORCE 를 걸지 않으면 우회한다.<br><q>If no policy exists for the table, a default-deny policy is used</q></td><td><a href="#src-S13">S13</a></td><td>5.10 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>피그마 파일·폴더 권한은 보기·편집·소유자 셋이고, 파일은 들어 있는 폴더의 역할을 늘 물려받으며 파일마다 끌 수 없다.<br><q>Files always inherit user roles from the folder they&#39;re in</q></td><td><a href="#src-S3">S3</a></td><td>권한 표, &quot;Inherited user roles&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>피그마 커뮤니티에 파일을 올리면 스냅숏이 올라가고, 복제한 사람은 원본의 갱신·판 이력·댓글 없는 새 사본을 받는다. 새 판을 올려도 이미 복제된 사본은 바뀌지 않는다.<br><q>Anyone who duplicates the file gets a new copy, without any updates</q></td><td><a href="#src-S4">S4</a></td><td>&quot;Publish files&quot;, &quot;Publish updates to a file&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>웹 워커는 웹 앱의 메인 실행 스레드와 다른 배경 스레드에서 스크립트를 돌려 UI 스레드를 막지 않는다. 워커 안에서는 DOM 을 직접 다룰 수 없고, 주고받는 자료는 postMessage 로 복사된다.<br><q>The data is copied rather than shared.</q></td><td><a href="#src-S14">S14</a></td><td>Concepts and usage 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>WebAssembly 는 여러 언어로 쓴 코드를 웹에서 원래에 가까운 속도로 돌리며, C·C++·Rust 의 컴파일 대상으로 설계되었다.<br><q>run code written in multiple languages on the web at near-native speed</q></td><td><a href="#src-S15">S15</a></td><td>&quot;What is WebAssembly?&quot; 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>시험(같은 벽 동시 끌기, W5 x 6.0, A −1.0 / B +1.5): A 먼저 / B 먼저 도착일 때 W5 는 가 6.5 / 6.5, 나 7.5 / 5, 다 5 / 5, 라 7.5 / 7.5, 마 5 / 7.5 m 다. 가는 어느 순서에서도 두 사람의 자리(5.0, 7.5)가 아니다.</td><td><a href="#src-S16">S16</a></td><td>results.json rows (case K1)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>시험(다른 칸: A 가 W5 끌기, B 가 S2 이름을 서재로): 다섯 방식 × 두 순서 모두 W5 5.0, S2 &quot;서재&quot; 로 같다.</td><td><a href="#src-S16">S16</a></td><td>results.json rows (case K2)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>시험(A 가 W5 지우기, B 가 W5 의 문 O1 옮기기): 모든 경우에 W5 가 지워지면 S1·S2 가 S3(60 ㎡)로 합쳐지고 O1 도 사라진다. A 가 먼저 붙는 가·나와 라(늘)에서는 B 의 15번 줄이 보류로 남고, B 가 먼저면 &quot;숙주와 함께 지움&quot; 알림이 뜬다. OT 는 A 먼저일 때 B 의 줄을 없애고, 잠금은 나중 쪽을 거절하며, B 가 먼저 쥐면 벽이 남고 문이 3.5 m 로 간다.</td><td><a href="#src-S16">S16</a></td><td>results.json rows (case K3)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>시험: #105 편집 장면에 끌기 줄을 붙여 N 줄로 늘리고 처음부터 펼친 시간(Node 22, 이 기계 한 대, 세 번 중 가운데)은 13줄 0.4 ms, 100줄 65.6 ms, 200줄 71 ms, 400줄 120 ms, 800줄 155.5 ms 이다.</td><td><a href="#src-S16">S16</a></td><td>results.json timing</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>시험: OT 방식에서 A 사이트와 B 사이트의 기록은 줄 수와 Δ 가 다르지만(예: A 는 1줄, B 는 2줄), 펼친 결과는 서버 기록과 모두 같았다(6 경우 중 6).</td><td><a href="#src-S16">S16</a></td><td>results.json rows[].sites</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>WebRTC 같은 P2P 연결도 처음 서로를 찾는 신호 서버와, 방화벽·NAT 를 넘지 못할 때의 중계 서버가 필요하다.</td><td><a href="#src-S20">S20</a></td><td>기억</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>공개 블록체인은 거래마다 수수료가 들고 확정까지 수 초~수 분이 걸려, 끌기 한 번마다 줄이 생기는 편집의 순서 정하기에는 너무 느리다.</td><td><a href="#src-S20">S20</a></td><td>기억과 추론</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>관리형 클라우드 DB·객체 저장소·상시 웹소켓 서버의 비용은 저장량·접속 수·켜 둔 시간에 따라 다달이 늘고, 설치형은 고객사마다 설치·판 올리기 비용이 따로 든다.</td><td><a href="#src-S20">S20</a></td><td>기억과 추론(가격표 확인 안 함)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>ECMAScript 는 Math.sin 같은 함수를 구현마다 근사하도록 허용하므로, 브라우저와 서버의 엔진이 다르면 같은 기록에서 소수점 끝자리가 다른 결과가 날 수 있다.</td><td><a href="#src-S20">S20</a></td><td>기억(명세 원문 확인 안 함)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>Revit 작업 공유는 중앙 모델과 각자의 로컬 사본을 두고, 요소를 고치려면 그 요소를 빌려(소유해) 잠그는 방식이다.</td><td><a href="#src-S20">S20</a></td><td>기억(제품 문서 확인 안 함)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C39"><td class="id">C39</td><td>#105 의 끌기 줄은 벽 꼭짓점 자리 {ref, d} 의 d 에 Δ 를 더하는 상대 편집이고(D-076), 좌표로 굳히지 않는다. 같은 장면의 기준 상태에서 W5 는 x 6.0, 거실 36 ㎡ · 침실 24 ㎡ 다.</td><td><a href="#src-S19">S19</a></td><td>replay.mjs VERBS.끌기, QLOG; results.json base</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드 #113 본문, 책임자 메모(12-21), ADR-0040·0047·0058·0060, 12-23 저녁 회의록, ops/progress.md 의 research 절, #105 보고서(replay.mjs, results.json)를 읽었다. 같은 날 카드 #111·#112 의 보고서는 결정 번호와 용어를 맞추려고 훑었다. collab.mjs 는 #105 의 편집 장면(13줄)을 받아 두 사람의 편집 하나씩을 다섯 방식으로 합치고, #105 replay.mjs 를 고치지 않고 불러 펼친다. 세 경우 × 다섯 방식 × 두 도착 순서 = 30 번을 돌렸고, OT 는 두 사이트의 기록도 따로 펼쳐 수렴을 확인했다. 펼치기 시간은 끌기 줄을 붙여 13~800 줄로 늘려 Node 22 에서 쟀다. collab.test.mjs 가 수치를 npm test 에 넣는다. 외부 자료는 피그마 멀티플레이어 글(저자 사본)·LiveGraph 글·도움말 두 쪽, 스펙클 문서 두 쪽, NBS 의 CDE 해설, 로컬 우선 소프트웨어 글, 오토머지·Yjs 문서, OT 위키백과, BIM·블록체인 논문(ITcon 2022), PostgreSQL 5.10 절, MDN 웹 워커·WebAssembly 쪽을 웹에서 직접 열었다.</p>
+<h3>한계</h3><ul><li>figma.com 의 &quot;How Figma&#39;s multiplayer technology works&quot; 원문 쪽은 접속 승인 시간 초과로 열지 못해 저자(Evan Wallace) 사이트의 사본을 읽었다. ISO 19650 원문은 유료라 열지 않고 NBS 해설로 적었다(C22 2차자료).</li><li>collab.mjs 는 서버도 CRDT 라이브러리도 아니다. 다섯 방식을 이 장면에 맞춘 최소 규칙으로 흉내 냈다. 같은 칸 감지는 W5.x·S2.name·O1.s 처럼 손으로 붙인 칸 주소로 했고, 동사마다 칸 주소를 뽑는 규칙은 만들지 않았다.</li><li>OT 의 우선순위(A 가 앞), CRDT 의 행위자 순서(B 가 큼), 잠금 범위(요소 + 숙주 + 걸린 개구부)는 시험을 위한 선택이다. 다르게 고르면 승자가 바뀐다.</li><li>쪼개기·합치기처럼 결과 칸에 새 ID 를 적는 줄이 동시에 생기면 ID 가 겹칠 수 있다(둘 다 S3). 이 시험은 한 사람만 새 ID 를 만드는 경우만 돌렸다.</li><li>펼치기 시간은 이 기계 한 대에서 시험 스크립트로 잰 값이고, 브라우저·워커·서버의 실제 시간은 재지 않았다. 비용(C34~C36)은 가격표를 확인하지 않은 추정이다.</li><li>Yjs 문서는 전체 텍스트판의 앞 100,000자만 읽었고, Y.Map 의 같은 키 동시 쓰기 규칙은 확인하지 못했다. Revit 작업 공유(C38)는 기억이다.</li><li>결정 요청 번호 D-180~D-183 은 같은 시각에 도는 #114 와 겹칠 수 있어 회의에서 다시 매길 수 있다.</li></ul>
+<h3>다음 질문</h3><ul><li>동시 편집 v1: 새 ID 와 결과 칸의 충돌. 두 사람이 같은 실을 동시에 쪼개거나 합칠 때 결과 칸의 새 ID(S3 등)가 겹치는 문제를 사람별 ID 공간·서버 발급·다시 이름 붙이기로 시험하고, 동사마다 &quot;칸 주소&quot; 를 뽑는 규칙 v0 을 만든다.</li><li>펼치기 속도 측정 v0: 1천~1만 줄 기록에서 처음부터 펼치기, 스냅숏 + 남은 줄, 끝 줄 증분 펼치기의 시간을 Node 와 브라우저 워커에서 재고, 스냅숏 간격 N = 100(D-131 시험값)을 다시 본다.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://madebyevan.com/figma/how-figmas-multiplayer-technology-works/" rel="noopener">Evan Wallace, &quot;How Figma&#39;s multiplayer technology works&quot; (2019-10-16, 피그마 블로그 글의 저자 사본. figma.com 원문 쪽은 접속 승인 시간 초과)</a> · 원전</li><li id="src-S2">S2. <a href="https://www.figma.com/blog/livegraph-real-time-data-fetching-at-figma/" rel="noopener">Rudi Chen, Slava Kim, &quot;LiveGraph: real-time data fetching at Figma&quot; (피그마 블로그)</a> · 원전</li><li id="src-S3">S3. <a href="https://help.figma.com/hc/en-us/articles/35361119554711" rel="noopener">Figma Learn, File and project permissions</a> · 원전</li><li id="src-S4">S4. <a href="https://help.figma.com/hc/en-us/articles/360040035974-Publish-Community-files" rel="noopener">Figma Learn, Publish Community files</a> · 원전</li><li id="src-S5">S5. <a href="https://docs.speckle.systems/developers/key-concepts" rel="noopener">Speckle Docs, Key concepts</a> · 원전</li><li id="src-S6">S6. <a href="https://docs.speckle.systems/developers/data-schema/concepts" rel="noopener">Speckle Docs, Data schema: concepts</a> · 원전</li><li id="src-S7">S7. <a href="https://www.thenbs.com/knowledge/common-data-environments" rel="noopener">Stephen Hamil, &quot;Common Data Environments&quot; (NBS, 2019-04-05)</a> · 해설</li><li id="src-S8">S8. <a href="https://inkandswitch.com/essay/local-first/" rel="noopener">Kleppmann, Wiggins, van Hardenberg, McGranaghan, &quot;Local-first software: you own your data, in spite of the cloud&quot; (Ink &amp; Switch 2019, Onward! 2019)</a> · 논문</li><li id="src-S9">S9. <a href="https://automerge.org/docs/reference/documents/conflicts/" rel="noopener">Automerge Docs, Conflicts</a> · 원전</li><li id="src-S10">S10. <a href="https://docs.yjs.dev/llms-full.txt" rel="noopener">Yjs Docs (전체 텍스트판, 앞 100,000자)</a> · 원전</li><li id="src-S11">S11. <a href="https://en.wikipedia.org/wiki/Operational_transformation" rel="noopener">Wikipedia, Operational transformation</a> · 해설</li><li id="src-S12">S12. <a href="https://www.itcon.org/papers/2022_47-ITcon-Chung.pdf" rel="noopener">Chung, Caldas, Leite, &quot;An Analysis of Blockchain Technology and Smart Contracts for Building Information Modeling&quot;, ITcon 27 (2022) 972–990</a> · 논문</li><li id="src-S13">S13. <a href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html" rel="noopener">PostgreSQL Documentation, 5.10 Row Security Policies</a> · 원전</li><li id="src-S14">S14. <a href="https://developer.mozilla.org/Web/API/Web_Workers_API" rel="noopener">MDN, Web Workers API</a> · 원전</li><li id="src-S15">S15. <a href="https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Concepts" rel="noopener">MDN, WebAssembly concepts</a> · 원전</li><li id="src-S16">S16. <a href="https://github.com/lvnovrthts/archlang/tree/claude/research-113-collaboration-data/research/reports/2026-12-24-collaboration-data" rel="noopener">이 보고서의 시험 스크립트와 결과 (collab.mjs, collab.test.mjs, gen.mjs, results.json)</a> · 해설</li><li id="src-S17">S17. <a href="https://github.com/lvnovrthts/archlang/tree/main/docs/adr" rel="noopener">archlang ADR-0040, ADR-0047, ADR-0058 (docs/adr/)</a> · 원전</li><li id="src-S18">S18. <a href="https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-21-owner-memo.md" rel="noopener">책임자 메모, 12-21 회의 앞머리 (meetings/2026-12-21-owner-memo.md)</a> · 원전</li><li id="src-S19">S19. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-21-action-log-contract" rel="noopener">#105 변환 계약 v0.1 보고서와 replay.mjs (research/reports/2026-12-21-action-log-contract/)</a> · 원전</li><li id="src-S20">S20. 작성자의 추론과 기억 (검증 필요) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>

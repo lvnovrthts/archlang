@@ -1,4 +1,5 @@
 // GitHub와 저장소 파일에서 현황 보고의 스냅샷을 모은다. 네트워크는 `gh api`(REST)만 쓴다.
+import { perSlot } from '../sprint/schedule.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ghApi, ghList } from '../gh.mjs';
@@ -23,7 +24,7 @@ export function runsPerDay(schedule) {
     if (t.enabled !== true || t.trigger !== 'schedule' || !t.cron) continue;
     const [, hour = '0', , , dow = '*'] = String(t.cron).trim().split(/\s+/);
     const perWeek = dow === '*' ? 7 : dow.split(',').length;
-    const perDay = hour.split(',').length * Math.max(1, Number(t.parallel) || 1);
+    const perDay = perSlot(t.parallel, hour.split(',').length).reduce((a, b) => a + b, 0);
     out[t.dept] = +((out[t.dept] || 0) + (perWeek / 7) * perDay).toFixed(2);
   }
   return out;

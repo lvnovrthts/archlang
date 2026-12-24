@@ -102,6 +102,18 @@ node scripts/report/check-report.mjs research/reports/YYYY-MM-DD-<slug>
   | `dim` | `points`(2점), `offset`(m), `text` | 치수선. text 를 비우면 길이를 m 로 적는다 |
 - 캡션은 그림 하나로 읽히게: 무엇을 보여 주는지 → (a)(b)(c) 각각 → 근거 번호. "치수는 예시"는 빌더가 붙인다.
 
+### 3D 뷰어 도판 (아티클 형식, ADR-0064)
+`{ "id", "view": "model", "caption", "wide": true, "model": { … } }`. 도판 4개에는 세지 않는다. three.js 를 인터넷에서 받으므로 본문은 뷰어 없이도 읽혀야 한다.
+| `model` 칸 | 필드 | 쓰임 |
+|---|---|---|
+| `parts` (필수) | `id`, `label`, `info`, `outline`(점 [x, y] 3개 이상, m), `z`([아래, 위], m), `tone`, `floor`, `from`, `to`, `group` | 윤곽을 위로 올린 부재. 같은 요소의 여러 조각은 같은 `id` 를 쓰면 함께 골라진다. `floor` 는 층 자르기, `from`·`to` 는 보이는 기록 줄(끝 포함) |
+| `steps` | `[{ "n", "text" }]` | 기록 줄 막대. 처음에는 마지막 줄을 보인다 |
+| `groups` | `[{ "id", "label", "on" }]` | 외피처럼 켜고 끄는 묶음 |
+| `legend` | `[{ "tone", "label" }]` | 왼쪽 위 색 설명 |
+| `view` | `[방위각, 내려보는 각]` 라디안 | 처음 시점. 0 은 y 가 작은 쪽(남쪽)에서 본 것 |
+
+`tone`: a·b·c·d(용도), slab, wall, column, core, glass, service, accent(강조·문제), ghost(이전 상태), ground. 경사면·구멍·곡면은 아직 못 그린다(#128).
+
 ### 도형의 role (선 종류와 채움을 정한다)
 | role | 뜻 | 표현 |
 |---|---|---|
