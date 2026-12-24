@@ -1,11 +1,12 @@
 // 리서치 보고서: data.json → index.html. 다이어그램은 데이터의 실제 좌표로 그린 SVG 폴리곤이다.
 // 스타일은 cool-gray 토큰을 쓴다(라이트·다크 자동).
+import { modelProblems, modelHtml, hasModel, viewerScript, VIEWER_CSS } from './viewer3d.mjs';
 
 export const GRADES = ['원문확인', '2차자료', '추정'];
 export const ROLES = ['cut', 'beyond', 'hidden', 'axis', 'grid', 'space', 'opening', 'note', 'mass', 'zone', 'ghost', 'accent'];
 export const KINDS = ['polygon', 'polyline', 'text', 'dot', 'circle', 'arrow', 'dim'];
-export const VIEWS = ['plan', 'section', 'elevation', 'axon', 'diagram'];
-const VIEW_LABEL = { plan: '평면', section: '단면', elevation: '입면', axon: '액소노메트릭', diagram: '다이어그램' };
+export const VIEWS = ['plan', 'section', 'elevation', 'axon', 'diagram', 'model'];
+const VIEW_LABEL = { plan: '평면', section: '단면', elevation: '입면', axon: '액소노메트릭', diagram: '다이어그램', model: '3D' };
 const ROLE_LABEL = {
   cut: '절단', beyond: '너머', hidden: '숨은선', axis: '축', grid: '격자', space: '공간', opening: '개구부', note: '주석',
   mass: '매스', zone: '강조 영역', ghost: '이전 상태·흔적', accent: '강조',
@@ -58,6 +59,11 @@ export function validate(d) {
     const at = `figures[${i}] (${f.id || '?'})`;
     need(f.id && f.caption, `${at} id 와 caption 이 필요하다`);
     need(VIEWS.includes(f.view), `${at} view 는 ${VIEWS.join('/')}`);
+    if (f.view === 'model') {
+      need(isArticle(d), `${at} 3D 뷰어는 아티클 형식에서만 쓴다`);
+      P.push(...modelProblems(f, at));
+      return;
+    }
     const panels = Array.isArray(f.panels) ? f.panels : [f];
     if (Array.isArray(f.panels)) need(f.panels.length >= 2, `${at} panels 는 2칸 이상`);
     panels.forEach((pn, k) => {
@@ -111,7 +117,7 @@ function articleProblems(d) {
   const need = (cond, msg) => cond || P.push(msg);
   need(Array.isArray(d.sections) && d.sections.length >= 2, '아티클 형식: sections 는 2개 이상');
   need(Array.isArray(d.conclusion) && d.conclusion.length >= 1, '아티클 형식: conclusion(결론 문단)이 필요하다');
-  need(d.figures.length >= 4, '아티클 형식: 도판은 최소 4개');
+  need(d.figures.filter((f) => f.view !== 'model').length >= 4, '아티클 형식: 도판은 최소 4개(3D 뷰어는 세지 않는다)');
   if (P.length) return P;
   const figIds = new Set(d.figures.map((f) => f.id));
   const claimIds = new Set(d.claims.map((c) => c.id));
@@ -519,6 +525,12 @@ function legendFor(f) {
 }
 
 function figureHtml(f) {
+  if (f.view === 'model') {
+    return `<figure id="${esc(f.id)}"${f.wide ? ' class="wide"' : ''}>
+${modelHtml(f, esc)}
+<figcaption><b>${esc(f.id)}</b> ${inline(f.caption)} (3D, 치수는 예시. 옆으로 밀면 돌아가고, 누르면 이름이 나온다)</figcaption>
+</figure>`;
+  }
   const art = f.panels ? panelsHtml(f) : figureSvg(f);
   const dims = f.panels ? '' : `, ${esc(f.width)}×${esc(f.height)}${esc(f.units || 'm')}`;
   const view = VIEW_LABEL[f.view] && f.view !== 'diagram' ? ` (${esc(VIEW_LABEL[f.view])}${dims}, 치수는 예시)` : '';
@@ -568,7 +580,7 @@ ${sec.body.map((b) => blockHtml(b, figs)).join('\n')}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(d.title)}</title>
 ${TOKENS}
-${ARTICLE_CSS}
+${ARTICLE_CSS}${hasModel(d) ? `\n${VIEWER_CSS}` : ''}
 </head>
 <body>
 <main>
@@ -602,7 +614,7 @@ ${claimRows}
 <section><h2>부록 C. 출처</h2><ol class="sources">${sources}</ol></section>
 </div>
 <footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
-</main>
+</main>${hasModel(d) ? `\n${viewerScript()}` : ''}
 </body>
 </html>
 `;

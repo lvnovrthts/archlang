@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOG, EDIT, replay, mismatches, recheck, SCHEMES, axes, BOUNDARY } from './mix.mjs';
 import { F1, F2, F3, F4, F5, F6, F7 } from './figs.mjs';
+import { F8 } from './model.mjs';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const checks = [];
@@ -170,6 +171,8 @@ const data = {
         { list: logLines.slice(0, LOG.length) },
         `3층 띠를 눌러 업무에서 주거로 칠하면 기록 끝에 두 줄이 붙는다 [C6, C42]. ${logLines[LOG.length]} 와 ${logLines[LOG.length + 1]} 이다. 3층을 덮거나 쪼개진 F2 를 쓰던 형식 요소를 뽑으면 다시 검사할 것이 ${rc.length}개다(표 5, 그림 6). 코어 둘, 구조 간격, 층고가 모두 들어 있다.`,
         { figure: 'F6' },
+        `같은 기록을 3D 로 펼치면 어디가 걸리는지 바로 보인다 [F8]. 3층을 주거로 칠한 순간 그 층의 업무 코어가 주거를 섬기는 자리가 되고, 위의 벽 줄을 받치던 전이 판은 이제 주거와 주거 사이에 놓인다 [C42].`,
+        { figure: 'F8' },
         { table: T5 },
         `가장 큰 발견은 물려받음이다 [C42]. 범위 쪼개기는 쓰는 칸을 두 조각에 복사하므로(#82 의 물림 규칙) [C34], 업무 코어 C2 와 업무 출입 D2 가 이제 주거 F2b 를 쓰는 것으로 남는다. 이것은 주택의 계단·승강기를 분리하라는 규정과 바로 어긋난다 [C29]. 사람에게는 '칠하기' 하나였지만 기록에는 그 층을 쓰던 형식 요소의 쓰는 칸을 고치는 줄이 더 필요하다. 우리 판단으로는 용도가 바뀐 범위를 쓰던 형식 요소에 알림을 내고, 쓰는 칸을 사람이 고르게 하는 것이 맞다 [C51].`,
         `층고는 다른 자리에 있어 따로 걸린다. #108 표기에서 층고는 덩어리의 칸이므로, 3층을 3.9 m 에서 2.9 m 로 낮추면 위 네 층이 1 m 내려오고 건물 높이가 바뀐다 [C42]. 층고를 그대로 두면 주거 층 하나만 높은 층이 된다. 어느 쪽이든 사람이 고를 일이고, 기록은 그 선택을 정하기 한 줄로 적을 수 있다.`,
@@ -292,7 +295,7 @@ const data = {
   figures: [],
 };
 
-data.figures = [F1(), F2(before), F3(before), F4(before), F5(), F6(before, after), F7(AX)];
+data.figures = [F1(), F2(before), F3(before), F4(before), F5(), F6(before, after), F7(AX), F8()];
 
 // 등급 수를 요약에 맞춘다
 const g = data.claims.reduce((t, c) => ({ ...t, [c.grade]: (t[c.grade] || 0) + 1 }), {});
