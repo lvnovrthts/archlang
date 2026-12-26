@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조합 판정 v1: 눈을 가린 시험, 칸 계산과 구간 풀기 잇기, 불가의 반례 찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>조합 판정 v1: 눈을 가린 시험, 칸 계산과 구간 풀기 잇기, 불가의 반례 찾기</h1>
+<p class="meta">2026-12-27 · research · 이슈 #149 · R-2026-12-27-combination-v1</p>
+<div class="abstract"><b>초록</b>#136 의 칸 계산은 시험 짝 128 가운데 124 를 맞혔지만, 칸을 적은 쪽이 답을 미리 읽어 점수가 위로 치우쳤다. 이 보고서는 칸 쪽과 답 쪽을 갈라 다시 쟀다. 칸 쪽은 12-26 에 커밋된 칸 표를 그대로 쓰고, 답 쪽은 도구도 파일도 없는 새 프로세스 둘이 형식 이름과 액션 문장만 보고 판정 네 값을 매겼다. 짝은 판정이 없던 빈 짝에서 고른 56 이고, 답의 해시를 적은 뒤에 계산과 견주었다. 맞힘은 네 값으로 27/56, 30/56, 선다/안 선다 두 값으로 35/56, 37/56 이었다. 틀림은 대부분 칸이 막았는데 손은 선다고 본 짝이고, 그 절반 넘게가 &quot;층 윤곽&quot; 칸 하나에서 나왔다. 칸 계산의 막음은 판정이라기보다 &quot;여기를 보라&quot; 는 신호에 가깝다. 다음으로 칸 계산이 막은 짝을 구간 풀기에 넘기는 흐름을 하나 만들었다. 치수로 옮길 수 있는 일곱 가운데 넷이 조건부로 풀렸고 둘은 미정, 하나는 다른 형식을 더하는 이산 풀이였으며 불가는 없었다. #135 가 불가라 한 외피 튜브 × 띠창도 기둥을 유리 뒤로 물리면 구간이 남는다. 불가 다섯의 반례는 웹 검색 목록에서 후보 둘과 근접 둘을 얻었으나 본문을 열지 못해 확정한 것은 없다. 법령 원문도 열리지 않아 #137 의 끝 값 둘은 등급을 올리지 못했다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 18</span><span class="badge g-2차자료">2차자료 3</span><span class="badge g-추정">추정 10</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>칸을 적는 쪽과 답을 매기는 쪽을 나누면 칸 계산의 맞힘은 얼마인가.</li><li>칸 계산이 막은 짝을 구간 풀기에 넘기면 몇이 조건부로 풀리나.</li><li>불가로 남은 짝에 지어진 반례가 있나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 1. 눈을 가린 시험: 칸 쪽과 답 쪽을 나누는 법</a><a href="#s2">2. 2. 맞힘: 답을 안 보면 반쯤 맞는다</a><a href="#s3">3. 3. 덮어쓰기 줄: 손 판정을 D-229 꼴로 옮긴다</a><a href="#s4">4. 4. 칸 계산 → 막힘 → 구간 풀기 → 판정</a><a href="#s5">5. 5. 불가의 반례 찾기와 끝 값 확인</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 1. 눈을 가린 시험: 칸 쪽과 답 쪽을 나누는 법</h2>
+<p><strong>눈 가림</strong>, 곧 칸을 적는 쪽이 답을 모르고 답을 매기는 쪽이 칸을 모르는 상태를 프로세스를 갈라 만들었다. 칸 쪽은 #136 의 칸 27 과 형식 61 의 정함·필요다. 12-26 에 커밋된 그대로 불러 썼고 한 글자도 고치지 않았다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>. 그 표를 적을 때 이번 짝들의 답은 세상에 없었다.</p>
+<p>짝은 손 판정이 없던 빈 짝에서 골랐다. #136 이 손으로 본 스물을 빼면 1570 이다. 칸 계산 값으로 나누면 막음 24, 조건부 2, 맞물림 18, 상관없다 1526 이다 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>. 계산이 무언가를 말하는 앞의 셋은 모두 넣고, 상관없다는 시드 &quot;149|&quot; 의 FNV-1a 해시 차례로 열둘만 뽑아 56 짝을 만들었다. 층 이름은 답 쪽에 주지 않았고, 짝의 차례도 다른 시드로 섞었다.</p>
+<p>답 쪽은 이 세션과 따로 돌린 새 프로세스 둘(판정자 A·B)이다. 도구가 없어 파일을 읽을 수 없고, 받은 것은 형식 이름, 원래 보고서(#97~#101)의 액션 문장, 네 값의 뜻, 짝 목록뿐이다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 답 파일을 저장하자마자 sha256 을 적었고, 그 뒤에 칸 계산으로 채점했다 (<a class="fref" href="#C10">C10</a>, <a class="fref" href="#F1">F1</a>).</p>
+<figure id="F1" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 163" role="img" aria-label="칸 쪽(고정)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="25.92,137.25 165.08,137.25 165.08,25.92 25.92,25.92" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    
+    <text x="95.5" y="50.97" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">#136 칸 27</text>
+    <text x="95.5" y="76.02" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">형식 61 의 정함·필요</text>
+    <text x="95.5" y="98.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">12-26 커밋</text>
+    <text x="95.5" y="120.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">이번 답을 못 봄</text>
+    
+  </svg><div class="panel-title">(a) 칸 쪽(고정)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 163" role="img" aria-label="짝 고르기" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="25.92,137.25 165.08,137.25 165.08,25.92 25.92,25.92" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    
+    <text x="95.5" y="50.97" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">빈 짝 1570</text>
+    <text x="95.5" y="76.02" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">막음·조건부·맞물림 44</text>
+    <text x="95.5" y="98.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">+ 상관없다 12</text>
+    <text x="95.5" y="120.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">= 56 짝, 시드 &quot;149|&quot;</text>
+    
+  </svg><div class="panel-title">(b) 짝 고르기</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 163" role="img" aria-label="답 쪽(A·B)" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="25.92,137.25 165.08,137.25 165.08,25.92 25.92,25.92" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    
+    <text x="95.5" y="50.97" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">새 프로세스 둘</text>
+    <text x="95.5" y="76.02" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">도구·파일 없음</text>
+    <text x="95.5" y="98.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">이름 + 액션 문장</text>
+    <text x="95.5" y="120.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">네 값과 근거 종류</text>
+    
+  </svg><div class="panel-title">(c) 답 쪽(A·B)</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 191px"><svg viewBox="0 0 191 163" role="img" aria-label="해시 뒤 채점" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="25.92,137.25 165.08,137.25 165.08,25.92 25.92,25.92" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    
+    <text x="95.5" y="50.97" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">sha256 기록</text>
+    <text x="95.5" y="76.02" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">08:19 답 저장</text>
+    <text x="95.5" y="98.28" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">08:19 칸 계산</text>
+    <text x="95.5" y="120.55" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">맞힘 표</text>
+    
+  </svg><div class="panel-title">(d) 해시 뒤 채점</div></div></div>
+<figcaption><b>F1</b> 그림 1. 눈을 가린 방법. (a) 칸 쪽은 12-26 에 커밋된 #136 의 칸 표를 한 글자도 고치지 않고 쓴다. 이 짝들의 답은 그때 없었다. (b) 짝은 판정이 없는 빈 짝 1570 에서 고른다. 칸 계산이 할 말이 있는 짝(막음 24 · 조건부 2 · 맞물림 18)은 모두 넣고, 상관없다 1526 에서 12 을 해시 차례로 뽑아 56 짝이다. (c) 답 매기는 쪽은 도구도 파일도 없는 새 프로세스 둘(A·B)이다. 형식 이름과 원래 보고서의 액션 문장, 네 값의 뜻만 받았다. (d) 답 파일의 해시를 적은 뒤에 칸 계산을 돌려 견주었다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a>, <a class="ref" href="#C4">C4</a>, <a class="ref" href="#C10">C10</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<aside class="note">판정 네 값(D-201)을 답 쪽에 준 글. 가능 = 같은 대상에서 둘 다 읽힌다. 조건부 = 자리·크기·켜·치수를 바꾸면 둘 다 선다. 불가 = 같은 대상에서 한 성질에 다른 값을 요구함을 보일 수 있다(드문 것은 불가가 아니다). 미정 = 증명도 예도 풀이도 없다.</aside>
+</section>
+<section id="s2"><h2>2. 2. 맞힘: 답을 안 보면 반쯤 맞는다</h2>
+<p>눈을 가린 맞힘은 네 값으로 A 27/56, B 30/56 이다. #136 의 124/128 과 견주면 절반 가까이 내려갔다 (<a class="fref" href="#C2">C2</a>, <a class="fref" href="#C5">C5</a>, <a class="fref" href="#C6">C6</a>, <a class="fref" href="#F2">F2</a>). 선다/안 선다 두 값으로 줄여도 35/56, 37/56 이다. #136 의 점수는 답을 읽고 칸을 맞춘 값이었다는 ADR-0071 의 걱정이 숫자로 확인된 셈이다.</p>
+<figure id="F2" class="wide">
+<svg viewBox="0 0 640 309" role="img" aria-label="그림 2. 맞힘을 견준다. 막대 길이가 맞힌 비율이고 오른쪽 글이 맞힘/짝 수다. 옅은 막대 둘은 #136 의 점수(칸을 적은 쪽이 답을 미리 읽은 시험 짝 124/128, 빈 짝 스물의 손 확인 13/18), 파란 막대는 눈을 가린 점수(네 값 그대로 A 27/56, B 30/56), 회색 막대는 &quot;선다(가능·조건부) / 안 선다(불가)&quot; 두 값으로 줄인 점수다. 눈을 가리자 맞힘이 97% 에서 48%~54% 로 내려갔다 [C2, C5, C6]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="528.94,281.69 528.94,30.96" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="215.53,212.05 411.41,212.05 411.41,191.15 215.53,191.15" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="215.53,250.35 422.61,250.35 422.61,229.46 215.53,229.46" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="215.53,135.44 366.64,135.44 366.64,114.54 215.53,114.54" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="215.53,173.74 383.43,173.74 383.43,152.85 215.53,152.85" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="215.53,58.82 519.15,58.82 519.15,37.93 215.53,37.93" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="215.53,97.13 441.88,97.13 441.88,76.24 215.53,76.24" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polyline points="215.53,281.69 215.53,30.96" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="206.82" y="53.6" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">#136 시험 짝(답을 읽음)</text>
+    <text x="526.11" y="53.6" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">124/128 (97%)</text>
+    <text x="206.82" y="91.91" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">#136 빈 짝 스물(손 확인)</text>
+    <text x="448.85" y="91.91" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">13/18 (72%)</text>
+    <text x="206.82" y="130.21" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">눈 가림 A · 네 값</text>
+    <text x="373.6" y="130.21" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">27/56 (48%)</text>
+    <text x="206.82" y="168.52" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">눈 가림 B · 네 값</text>
+    <text x="390.39" y="168.52" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">30/56 (54%)</text>
+    <text x="206.82" y="206.82" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">눈 가림 A · 선다/안 선다</text>
+    <text x="418.38" y="206.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">35/56 (63%)</text>
+    <text x="206.82" y="245.13" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">눈 가림 B · 선다/안 선다</text>
+    <text x="429.57" y="245.13" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">37/56 (66%)</text>
+    <text x="528.94" y="278.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">100%</text>
+    
+  </svg>
+<figcaption><b>F2</b> 그림 2. 맞힘을 견준다. 막대 길이가 맞힌 비율이고 오른쪽 글이 맞힘/짝 수다. 옅은 막대 둘은 #136 의 점수(칸을 적은 쪽이 답을 미리 읽은 시험 짝 124/128, 빈 짝 스물의 손 확인 13/18), 파란 막대는 눈을 가린 점수(네 값 그대로 A 27/56, B 30/56), 회색 막대는 &quot;선다(가능·조건부) / 안 선다(불가)&quot; 두 값으로 줄인 점수다. 눈을 가리자 맞힘이 97% 에서 48%~54% 로 내려갔다 <sup class="refs"><a class="ref" href="#C2">C2</a>, <a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 1. 맞힘 표. 네 값 = 손 값과 계산 값이 같음(함께↔가능, 조건부↔조건부, 막음↔불가). 두 값 = 선다(가능·조건부)/안 선다(불가)만 견줌. 엄함 = 계산이 손보다 더 막음, 느슨함 = 계산이 손보다 더 엶</caption><thead><tr><th>시험</th><th>짝</th><th>네 값</th><th>두 값</th><th>엄함</th><th>느슨함</th></tr></thead><tbody><tr><td>#136 시험 짝(칸 쪽이 답을 읽음)</td><td>128</td><td>124 (97%)</td><td>-</td><td>4</td><td>0</td></tr><tr><td>#136 빈 짝 스물(같은 사람이 손 확인)</td><td>18(미정 2 뺌)</td><td>13 (72%)</td><td>-</td><td>5</td><td>0</td></tr><tr><td>눈 가림 · 판정자 A</td><td>56</td><td>27 (48%)</td><td>35 (63%)</td><td>23</td><td>6</td></tr><tr><td>눈 가림 · 판정자 B</td><td>56</td><td>30 (54%)</td><td>37 (66%)</td><td>21</td><td>5</td></tr><tr><td>눈 가림 · A·B 합의 짝만</td><td>53</td><td>27 (51%)</td><td>34 (64%)</td><td>21</td><td>5</td></tr></tbody></table></div>
+<p>틀림의 방향은 #136 과 같다. 계산이 손보다 더 막은 것이 A 23, B 21 이고, 더 연 것은 6, 5 이다 <sup class="refs"><a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a></sup>. 우리 말로 바꾸면 칸 계산은 &quot;안 된다&quot; 를 너무 쉽게 말한다.</p>
+<p>틀림은 한 층에 몰렸다. 칸이 막음을 낸 24 짝에서 손이 불가라 한 것은 A 3, B 5 뿐이다. 그 가운데 13 짝이 &quot;층 윤곽이 위로 가며&quot; 칸 하나에서 막혔다 (<a class="fref" href="#C7">C7</a>, <a class="fref" href="#F3">F3</a>). 이 칸은 크기(그대로·줄어듦·커짐), 자리(옮김), 각(돌아감)을 한 줄의 값으로 두었다. 판정자는 이것을 서로 다른 성질로 읽었다: &quot;쌓기는 단위의 수직 반복을, 비틀기는 회전각을 정한다&quot; <sup class="refs"><a class="ref" href="#C9">C9</a></sup>. 우리 해석으로는 칸이 거칠다. 한 성질이 아닌 셋을 한 칸에 넣어 막음이 늘었다.</p>
+<figure id="F3" class="wide">
+<svg viewBox="0 0 640 292" role="img" aria-label="그림 3. 칸 계산이 낸 값(층)마다 눈 가린 맞힘. 줄마다 위 막대가 판정자 A, 아래가 B 다. 칸 계산이 &quot;막음&quot; 을 낸 짝 24 에서 손이 불가라고 한 것은 A 3, B 5 뿐이다. 나머지는 손이 가능이나 조건부라 했다. 그 가운데 13 짝이 &quot;층 윤곽이 위로 가며&quot; 칸 하나에서 막혔다. 반대로 칸 계산이 &quot;함께(맞물림)&quot; 를 낸 짝은 거의 다 맞혔다. &quot;상관없다&quot; 열둘 가운데 넷은 손이 조건부를 주었다(계산이 느슨한 쪽) [C7, C8, C9]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="528.94,264.28 528.94,30.96" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="215.53,90.16 280.82,90.16 280.82,72.75 215.53,72.75" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="215.53,145.88 216.4,145.88 216.4,128.47 215.53,128.47" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="215.53,201.6 511.53,201.6 511.53,184.19 215.53,184.19" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="215.53,257.32 424.47,257.32 424.47,239.91 215.53,239.91" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="215.53,67.53 254.71,67.53 254.71,50.12 215.53,50.12" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="215.53,123.25 216.4,123.25 216.4,105.84 215.53,105.84" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="215.53,178.96 494.12,178.96 494.12,161.55 215.53,161.55" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="215.53,234.68 424.47,234.68 424.47,217.27 215.53,217.27" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="215.53,264.28 215.53,30.96" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="206.82" y="71.01" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">막음 (24)</text>
+    <text x="261.67" y="64.92" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">A 3/24</text>
+    <text x="287.79" y="87.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">B 5/24</text>
+    <text x="206.82" y="126.73" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 (2)</text>
+    <text x="222.49" y="120.64" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">A 0/2</text>
+    <text x="222.49" y="143.27" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">B 0/2</text>
+    <text x="206.82" y="182.45" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">맞물림 (18)</text>
+    <text x="501.08" y="176.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">A 16/18</text>
+    <text x="518.49" y="198.99" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">B 17/18</text>
+    <text x="206.82" y="238.16" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">상관없다 (12)</text>
+    <text x="431.44" y="232.07" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">A 8/12</text>
+    <text x="431.44" y="254.71" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">B 8/12</text>
+    <text x="528.94" y="260.8" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">100%</text>
+    
+  </svg>
+<figcaption><b>F3</b> 그림 3. 칸 계산이 낸 값(층)마다 눈 가린 맞힘. 줄마다 위 막대가 판정자 A, 아래가 B 다. 칸 계산이 &quot;막음&quot; 을 낸 짝 24 에서 손이 불가라고 한 것은 A 3, B 5 뿐이다. 나머지는 손이 가능이나 조건부라 했다. 그 가운데 13 짝이 &quot;층 윤곽이 위로 가며&quot; 칸 하나에서 막혔다. 반대로 칸 계산이 &quot;함께(맞물림)&quot; 를 낸 짝은 거의 다 맞혔다. &quot;상관없다&quot; 열둘 가운데 넷은 손이 조건부를 주었다(계산이 느슨한 쪽) <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C8">C8</a>, <a class="ref" href="#C9">C9</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<p>칸이 &quot;함께&quot; 를 낸 쪽은 잘 맞았다. 맞물림은 16/18, 17/18 이다. 상관없다 열둘 가운데 넷은 손이 조건부를 주었다. 예를 들어 엇갈려 쌓기 × 거울 대칭은 칸이 서로 건드리지 않는다고 보지만, 판정자는 묶음이 밀리면 한 대칭축이 어긋난다고 읽었다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 빈 짝 전체로 넓혀 층 크기로 무게를 주면 0.66~0.662 이고, 대부분 상관없다 층의 값이다.</p>
+<p>두 판정자의 일치는 판정 자체가 믿을 만한지를 본다. 53/56 이 같았다(카파 0.894) <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 다만 두 판정자는 같은 모델이라 서로 독립된 두 사람이라고 할 수 없다. 높은 일치는 같은 버릇일 수 있다(부록 B).</p>
+</section>
+<section id="s3"><h2>3. 3. 덮어쓰기 줄: 손 판정을 D-229 꼴로 옮긴다</h2>
+<p>손 판정이 계산과 다를 때 남기는 <strong>덮어쓰기 줄</strong>은 짝, 범위, 값, 근거 종류, 근거, 그때의 계산 값, 날짜의 일곱 칸이다(ADR-0071 D-229). 두 판정자가 같은 값을 주었고 그 값이 계산과 다른 26 짝을 이 꼴로 옮겼다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 근거 종류는 풀이 15, 지어진 예 4, 손 읽기 7 이다.</p>
+<p>꼴을 채워 보니 &quot;범위&quot; 칸이 가장 쓸모 있었다. 같은 짝이라도 &quot;같은 동의 같은 층 묶음&quot; 처럼 범위를 적어야 불가와 조건부가 갈린다. 반대로 &quot;그때의 계산 값&quot; 칸에 어긋난 칸 이름(s_profile 등)을 함께 적으면, 칸을 고친 뒤 어느 줄이 다시 맞는지 곧바로 찾을 수 있다. 우리 해석으로는 D-229 의 일곱 칸에 &quot;어긋난 칸&quot; 하나를 붙이는 것이 좋다.</p>
+<div class="table-wrap"><table><caption>표 3. 덮어쓰기 줄 26(D-229 꼴). 두 판정자가 같은 값을 주었고 그 값이 칸 계산과 다른 짝이다. 줄마다 짝 · 범위 · 값 · 근거 종류 · 근거 · 그때의 계산 값 · 날짜(2026-12-27) · 판정자(A·B 합의). 근거 글은 판정자 A 의 것을 줄였다</caption><thead><tr><th>짝</th><th>범위</th><th>값</th><th>근거 종류</th><th>근거</th><th>그때 계산</th></tr></thead><tbody><tr><td>이어진 경사 × 방사</td><td>같은 동, 홀과 그 둘레의 전 층</td><td>조건부</td><td>풀이</td><td>방사는 홀의 변마다 수평 복도가 붙기를 바라는데 경사판은 홀 둘레의 높이를 계속 바꾸므로 접속 높이가 어긋난다. 풀이: 홀을 경사판이 두르는 빈 칸으로 삼고,…</td><td>가능</td></tr><tr><td>쌓기 × 비틀기</td><td>같은 동, 전 층</td><td>가능</td><td>지어진 예</td><td>쌓기는 단위의 수직 반복을, 비틀기는 단위의 회전각을 정하므로 쌓인 단위가 돌아가며 둘 다 읽힌다. 예: 터닝 토르소(2005)</td><td>불가 (s_profile)</td></tr><tr><td>메자닌 × 이어진 경사</td><td>같은 동, 빈 칸을 두르는 같은 층 범위</td><td>조건부</td><td>풀이</td><td>경사판과 수평 중간판이 빈 칸의 같은 변을 차지하면 높이와 머리 공간이 부딪친다. 풀이: 경사판의 한쪽에 이중 층고 실을 따로 두고, 메자닌 높이를 경사판이 …</td><td>불가 (s_floor)</td></tr><tr><td>번갈이 베이 × 차양 켜</td><td>같은 면, 같은 층 범위</td><td>조건부</td><td>풀이</td><td>차양 켜는 열린 비율 0.6 초과를 요구하는데 짝수 베이만 넓게 열면 비율이 모자라기 쉽고, 고른 켜가 베이의 번갈음을 가린다. 풀이: 짝수 베이는 약 0.9…</td><td>불가 (e_veil)</td></tr><tr><td>묶음 × 방사</td><td>같은 층 평면</td><td>조건부</td><td>풀이</td><td>묶음은 남은 바깥 변 어디에나 방을 붙여 방사가 트려는 복도 사이를 메울 수 있다. 풀이: 방을 붙일 수 있는 변을 복도 팔의 끝과 바깥쪽으로 한정하고, 팔 …</td><td>불가 (p_dir)</td></tr><tr><td>엇갈려 쌓기 × 이중 외피</td><td>같은 면, 엇갈린 층 묶음 전체</td><td>조건부</td><td>풀이</td><td>한 장으로 이어진 바깥 유리면은 묶음마다 달라지는 외벽 위치와 0.8 m 간격을 지킬 수 없다. 풀이: 바깥 유리면을 묶음 경계에서 끊어 묶음마다 제 외벽 앞…</td><td>가능</td></tr><tr><td>내밈 × 비틀기</td><td>같은 동, 1층 위 전 층</td><td>가능</td><td>지어진 예</td><td>내밈은 슬래브의 크기를, 비틀기는 슬래브의 각도를 정하므로 내민 발코니판째로 돌아간다. 예: 앱솔루트 월드 타워(2012)</td><td>불가 (s_profile)</td></tr><tr><td>벌리기 × 흩어 놓기</td><td>같은 동 묶음</td><td>조건부</td><td>풀이</td><td>벌리기는 조각 사이 4 m를, 흩어 놓기는 동 사이 15 m 초과를 요구하므로 같은 간격에 함께 걸면 부딪친다. 풀이: 탑을 먼저 15 m 넘게 흩어 놓은 뒤…</td><td>불가 (m_gap)</td></tr><tr><td>엇갈려 쌓기 × 거울 대칭</td><td>같은 면, 엇갈린 층 묶음 전체</td><td>조건부</td><td>풀이</td><td>묶음이 면을 따라 옆으로 밀리면 면 전체를 지나는 하나의 대칭축이 어긋난다. 풀이: 변위를 면에 수직인 앞뒤 방향으로만 주거나, 대칭축을 묶음마다 따로 둔다.</td><td>가능</td></tr><tr><td>거대 기둥 × 온 유리</td><td>같은 면, 두 층 이상</td><td>조건부</td><td>풀이</td><td>온 유리는 기둥이 모두 외벽 안에 있기를 바라는데 거대 기둥은 외벽 앞에 선다. 풀이: 바닥은 안쪽 기둥이 받치게 하고, 거대 기둥은 유리면에서 떼어 앞 켜에…</td><td>불가 (e_h)</td></tr><tr><td>선큰 × 들어 올림</td><td>같은 동, 1층과 지하층</td><td>가능</td><td>손 읽기</td><td>1층 벽을 걷어 내면 옆 선큰으로 빛과 시선이 더 잘 들고, 선큰은 건물 옆 대지를 파므로 1층 기둥과 부딪치지 않는다.</td><td>불가 (s_ground)</td></tr><tr><td>쌓기 × 내밀기</td><td>같은 동, 5층 위 층 묶음</td><td>가능</td><td>손 읽기</td><td>쌓기는 층의 수직 반복만 정하므로 위쪽 묶음의 동서 변이 밖으로 나가도 쌓인 켜로 읽힌다.</td><td>불가 (s_profile)</td></tr><tr><td>쌓기 × 물러나기</td><td>같은 동, 3층 위 층 묶음</td><td>가능</td><td>손 읽기</td><td>쌓기는 수직 반복을, 물러나기는 위 묶음의 길 쪽 변 위치를 정하므로 단이 진 쌓기로 함께 읽힌다.</td><td>불가 (s_profile)</td></tr><tr><td>물러남 × 기단과 탑</td><td>같은 동, 기단 위 탑의 층들</td><td>가능</td><td>손 읽기</td><td>탑의 외벽 한 줄이 층마다 안으로 물러나도 넓은 기단과 좁은 탑의 관계는 유지되고 오히려 뚜렷해진다.</td><td>불가 (s_profile)</td></tr><tr><td>내밈 × 기단과 탑</td><td>같은 동, 기단 위 탑의 층들</td><td>조건부</td><td>풀이</td><td>층마다 내민 바닥이 쌓여 탑이 기단만큼 넓어지면 넓은 기단과 좁은 탑의 구분이 사라진다. 풀이: 내밈의 누적 길이를 기단이 탑보다 넓은 폭 안으로 묶거나, 내…</td><td>불가 (s_profile)</td></tr><tr><td>기단과 탑 × 엇갈려 쌓기</td><td>같은 동, 기단과 그 위 층 묶음</td><td>가능</td><td>지어진 예</td><td>기단은 그대로 두고 그 위의 탑을 묶음으로 나누어 밀면 되므로 두 관계가 다른 높이에서 함께 선다. 예: 더 로테르담(2013)</td><td>불가 (s_profile)</td></tr><tr><td>거대 기둥 × 엇갈린 창</td><td>같은 면, 기둥이 걸치는 층들</td><td>조건부</td><td>풀이</td><td>베이 가운데의 창을 반 베이 옮기면 짝수 층의 창이 기둥 축에 놓여 거대 기둥 뒤로 숨는다. 풀이: 창 베이를 기둥 간격의 절반으로 잡고 시작점을 기둥 축에서…</td><td>불가 (e_h)</td></tr><tr><td>물러남 × 비틀기</td><td>같은 동, 1층 위 전 층</td><td>가능</td><td>손 읽기</td><td>물러남은 외벽 한 줄의 위치를, 비틀기는 바닥판의 각도를 정하므로, 물러남을 각 층의 돌아간 축을 기준으로 재면 줄어들며 도는 덩어리가 된다.</td><td>불가 (s_profile)</td></tr><tr><td>물러나기 × 비틀기</td><td>같은 동, 3층 위 층 묶음</td><td>조건부</td><td>풀이</td><td>층마다 6도씩 돌면 길 쪽 변의 방향이 층마다 달라져, 길에서 고르게 9 m 물러난 면이 성립하지 않는다. 풀이: 묶음의 판을 먼저 9 m 줄인 뒤 줄어든 판…</td><td>불가 (s_profile)</td></tr><tr><td>벌리기 × 선</td><td>같은 동, 같은 층</td><td>조건부</td><td>풀이</td><td>쪼개는 선이 복도를 가로지르면 이어져야 할 복도가 4 m 틈에서 끊긴다. 풀이: 쪼개는 선을 복도와 나란히 두어 조각마다 제 복도를 갖게 하거나, 가로지를 때…</td><td>가능</td></tr><tr><td>선큰 × 들어올리기</td><td>같은 동, 1층과 지하층</td><td>가능</td><td>손 읽기</td><td>덩어리를 띄우면 땅이 열리고 선큰은 그 옆 대지를 파므로, 비운 땅과 파낸 땅이 이어진다.</td><td>불가 (s_ground)</td></tr><tr><td>내밈 × 엇갈려 쌓기</td><td>같은 동, 엇갈린 층 묶음 전체</td><td>조건부</td><td>풀이</td><td>층마다 바닥이 나가면 묶음 안의 면이 가지런하지 않아 묶음 단위의 엇갈림이 흐려진다. 풀이: 내밈 d를 묶음의 변위보다 훨씬 작게 하고, 묶음마다 기준선을 새…</td><td>불가 (s_profile)</td></tr><tr><td>물러남 × 엇갈려 쌓기</td><td>같은 동, 엇갈린 층 묶음 전체</td><td>조건부</td><td>풀이</td><td>층마다 외벽이 물러나면 묶음의 옆면이 계단져 묶음 단위의 변위와 구별되지 않는다. 풀이: 변위와 물러남을 서로 다른 변에 걸거나, d를 변위보다 훨씬 작게 하…</td><td>불가 (s_profile)</td></tr><tr><td>필로티 × 기단과 탑</td><td>같은 동, 기단의 1층</td><td>가능</td><td>지어진 예</td><td>기단의 1층만 기둥으로 비우고 위층을 낮고 넓은 판으로 남기면, 뜬 기단 위에 탑이 선다. 예: 레버 하우스(1952)</td><td>조건부 (s_ground)</td></tr><tr><td>고리 × 섬기는 칸 모으기</td><td>같은 층 평면</td><td>가능</td><td>손 읽기</td><td>고리는 빈 칸 둘레의 통행을, 섬기는 칸 모으기는 보조실의 자리를 정하므로, 보조실 구역을 복도의 한쪽에 붙이면 둘 다 읽힌다.</td><td>조건부 (p_mid)</td></tr><tr><td>스킵 플로어 × 삼분</td><td>같은 면, 구역 A·B에 걸친 전 층</td><td>조건부</td><td>풀이</td><td>두 구역의 바닥이 반 층 어긋나 1층과 맨 위층의 띠가 한 높이로 이어지지 않는다. 풀이: 구역마다 띠를 따로 나누어 경계에서 반 층 단을 두거나, 아래 띠와…</td><td>가능</td></tr></tbody></table></div>
+</section>
+<section id="s4"><h2>4. 4. 칸 계산 → 막힘 → 구간 풀기 → 판정</h2>
+<p>두 계산을 하나의 흐름으로 이었다(pipeline.mjs). 칸 계산이 함께면 가능이다. 막음이나 조건부면 어긋난 칸을 보고, 그 칸을 치수 하나로 옮기는 법이 적혀 있으면 구간 풀기로 넘긴다. 다른 형식을 더해야 풀리는 것은 이산 풀이로 칸 계산에 남긴다(D-232). 구간이 비면 끝 값의 등급으로 미정과 불가 후보를 가르고(D-230), 지렛대에서 고칠 방법을 뽑는다(D-231) (<a class="fref" href="#F4">F4</a>).</p>
+<figure id="F4" class="wide">
+<svg viewBox="0 0 640 274" role="img" aria-label="그림 4. 두 계산을 이은 흐름. 칸 계산(왼쪽)이 막음이나 조건부를 내면 어긋난 칸을 본다. 그 칸을 치수 하나로 옮기는 법이 적혀 있으면 구간 풀기(가운데)로 넘기고, 다른 형식을 더해야 풀리면 이산 풀이로 칸 계산에 남긴다(D-232). 구간 풀기의 값은 판정 네 값으로 옮기고, 비면 지렛대에서 고칠 방법을 뽑는다(D-231). 이번에 옮기는 법을 적은 61 형식 안의 짝 9: 칸이 막은 7 짝은 조건부 4 · 미정 2 · 이산 1 이 되었고, 칸이 조건부라 한 둘은 구간에서도 조건부였다 [C11, C12]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="31.05,164.95 143.81,164.95 143.81,101.52 31.05,101.52" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="186.1,228.38 312.95,228.38 312.95,172 186.1,172" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="186.1,94.48 312.95,94.48 312.95,38.1 186.1,38.1" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="355.24,94.48 439.81,94.48 439.81,38.1 355.24,38.1" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="143.81,133.24 164.95,133.24" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="87.43" y="119.85" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">칸 계산</text>
+    <text x="87.43" y="142.4" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">막음 7 · 조건부 2</text>
+    <text x="87.43" y="176.23" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">어긋난 칸을 본다</text>
+    <text x="249.52" y="57.83" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">치수로 옮김</text>
+    <text x="249.52" y="80.38" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">8 짝</text>
+    <text x="249.52" y="191.73" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">다른 형식 더함</text>
+    <text x="249.52" y="214.29" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">이산 1 (깊은 창)</text>
+    <g><polyline points="164.95,133.24 186.1,66.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="178.02,75.27 186.1,66.29 187.55,78.29" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="164.95,133.24 186.1,200.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="187.55,188.19 186.1,200.19 178.02,191.21" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="312.95,66.29 355.24,66.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="344.24,61.29 355.24,66.29 344.24,71.29" style="fill:var(--text-secondary)" /></g>
+    <text x="397.52" y="57.83" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">구간 풀기</text>
+    <text x="397.52" y="80.38" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">D-230</text>
+    <g><polyline points="439.81,57.83 460.95,49.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="448.88,48.81 460.95,49.37 452.6,58.1" style="fill:var(--text-secondary)" /></g>
+    <text x="463.77" y="49.37" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 6</text>
+    <g><polyline points="439.81,74.74 460.95,88.84" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="454.57,78.58 460.95,88.84 449.02,86.9" style="fill:var(--text-secondary)" /></g>
+    <text x="463.77" y="91.66" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">미정 2 → 고칠 방법</text>
+    <g><polyline points="312.95,200.19 460.95,200.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="449.95,195.19 460.95,200.19 449.95,205.19" style="fill:var(--text-secondary)" /></g>
+    <text x="463.77" y="203.01" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부(이산)</text>
+    
+  </svg>
+<figcaption><b>F4</b> 그림 4. 두 계산을 이은 흐름. 칸 계산(왼쪽)이 막음이나 조건부를 내면 어긋난 칸을 본다. 그 칸을 치수 하나로 옮기는 법이 적혀 있으면 구간 풀기(가운데)로 넘기고, 다른 형식을 더해야 풀리면 이산 풀이로 칸 계산에 남긴다(D-232). 구간 풀기의 값은 판정 네 값으로 옮기고, 비면 지렛대에서 고칠 방법을 뽑는다(D-231). 이번에 옮기는 법을 적은 61 형식 안의 짝 9: 칸이 막은 7 짝은 조건부 4 · 미정 2 · 이산 1 이 되었고, 칸이 조건부라 한 둘은 구간에서도 조건부였다 <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C12">C12</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span></div>
+</figure>
+<p>칸이 막은 일곱 가운데 넷이 조건부로 풀렸다. 거대 기둥 × 띠창, 거대 기둥 × 온 유리, 격자 틀 × 띠창, 선큰 × 필로티다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 앞의 셋은 기둥을 유리면에서 0.4 m 넘게 떼는 한 치수로 풀린다. 0.4 m 는 기둥 반 폭과 창틀 여유의 어림이다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 위끝은 면 앞 기둥이 읽히는 거리 1.5 m, 또는 판이 내밀 수 있는 2.1 m 다 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup>. 끝 값이 모두 어림이므로 이 조건부는 &quot;이 범위면 선다&quot; 는 시험값이다.</p>
+<p>둘은 비어 미정이 되었다. 발코니 켜 × 이중 외피는 외피 간격 0.8 m 에 발코니 판 1.5 m 가 들지 않는다. 벌리기 × 흩어 놓기는 틈 4 m 와 15 m 초과가 떨어진다 <sup class="refs"><a class="ref" href="#C19">C19</a>, <a class="ref" href="#C25">C25</a>, <a class="ref" href="#C26">C26</a></sup>. 둘 다 끝 값이 액션 문장의 예시 수라 불가가 아니다. 고칠 방법도 함께 나온다: 외피 간격을 1.5 m 넘게 넓히면(겨울 정원) 앞의 짝이, 벌린 쌍을 한 동으로 보고 쌍끼리 흩으면 뒤의 짝이 선다. 깊은 창 × 온 유리는 차양 켜를 더하는 이산 풀이다.</p>
+<figure id="F5" class="wide">
+<svg viewBox="0 0 640 454" role="img" aria-label="그림 5. 구간 풀기로 넘긴 짝 11. 줄마다 자기 축척이다(왼쪽 끝 0, 오른쪽 끝은 줄에서 가장 큰 끝 값의 1.25 배). 오른쪽 끝까지 닿은 막대는 그쪽 끝이 없다는 뜻이다. 회색 막대가 형식 하나가 허용하는 구간, 파란 칸이 둘이 겹쳐 남은 구간이고, 비면 겹친 칸이 없다. 오른쪽 글이 판정이다. 위 8 줄은 61 형식 안의 짝, 아래 셋은 61 형식 밖(#135 외피 튜브 × 띠창, #137 P3·P7)이다. 끝 값은 대부분 어림이라, 빈 셋도 불가가 아니라 미정이다(D-230) [C11, C12, C13, C20~C26]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="31.4,321.48 608.6,321.48" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="380.9,54.34 482.8,54.34 482.8,47.68 380.9,47.68" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,66.18 435.44,66.18 435.44,59.52 246,59.52" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="296.52,89.86 482.8,89.86 482.8,83.2 296.52,83.2" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,101.7 435.44,101.7 435.44,95.04 246,95.04" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="296.52,125.38 482.8,125.38 482.8,118.72 296.52,118.72" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,137.22 435.44,137.22 435.44,130.56 246,130.56" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="282.08,160.9 482.8,160.9 482.8,154.24 282.08,154.24" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,172.74 435.44,172.74 435.44,166.08 246,166.08" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="381.31,196.42 482.8,196.42 482.8,189.76 381.31,189.76" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,208.26 435.44,208.26 435.44,201.6 246,201.6" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="321.78,231.94 482.8,231.94 482.8,225.28 321.78,225.28" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,243.78 435.44,243.78 435.44,237.12 246,237.12" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="435.44,267.46 482.8,267.46 482.8,260.8 435.44,260.8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="347.03,279.3 350.73,279.3 350.73,272.64 347.03,272.64" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="296.52,302.98 300.22,302.98 300.22,296.32 296.52,296.32" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="435.44,314.82 482.8,314.82 482.8,308.16 435.44,308.16" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="321.78,338.5 482.8,338.5 482.8,331.84 321.78,331.84" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,350.34 435.44,350.34 435.44,343.68 246,343.68" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="246,374.02 427.11,374.02 427.11,367.36 246,367.36" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="435.44,385.86 482.8,385.86 482.8,379.2 435.44,379.2" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="435.44,409.54 482.8,409.54 482.8,402.88 435.44,402.88" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="360.12,421.38 405.77,421.38 405.77,414.72 360.12,414.72" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="380.9,67.66 435.44,67.66 435.44,46.2 380.9,46.2" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="296.52,103.18 435.44,103.18 435.44,81.72 296.52,81.72" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="296.52,138.7 435.44,138.7 435.44,117.24 296.52,117.24" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="282.08,174.22 435.44,174.22 435.44,152.76 282.08,152.76" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="381.31,209.74 435.44,209.74 435.44,188.28 381.31,188.28" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="321.78,245.26 435.44,245.26 435.44,223.8 321.78,223.8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="321.78,351.82 435.44,351.82 435.44,330.36 321.78,330.36" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polyline points="246,426.56 246,29.92" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    
+    <text x="238.6" y="58.78" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">기단과 탑 × 들어올리기</text>
+    <text x="491.68" y="58.78" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 2.35~3.3</text>
+    <text x="238.6" y="94.3" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거대 기둥 × 띠창</text>
+    <text x="491.68" y="94.3" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 0.4~1.5</text>
+    <text x="238.6" y="129.82" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거대 기둥 × 온 유리</text>
+    <text x="491.68" y="129.82" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 0.4~1.5</text>
+    <text x="238.6" y="165.34" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">격자 틀 × 띠창</text>
+    <text x="491.68" y="165.34" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 0.4~2.1</text>
+    <text x="238.6" y="200.86" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">거대 기둥 × 열린 모서리</text>
+    <text x="491.68" y="200.86" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 1.5~2.1</text>
+    <text x="238.6" y="236.38" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">선큰 × 필로티</text>
+    <text x="491.68" y="236.38" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 2~5</text>
+    <text x="238.6" y="271.9" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">발코니 켜 × 이중 외피</text>
+    <text x="491.68" y="271.9" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">미정 틈 0.7</text>
+    <text x="238.6" y="307.42" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">벌리기 × 흩어 놓기</text>
+    <text x="491.68" y="307.42" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">미정 틈 11</text>
+    <text x="238.6" y="342.94" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">외피 튜브 × 띠창</text>
+    <text x="491.68" y="342.94" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">조건부 0.4~1</text>
+    <text x="238.6" y="378.46" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">참 없는 곧은 한 단 × 지하 주차 층</text>
+    <text x="491.68" y="378.46" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">미정 틈 0.138</text>
+    <text x="238.6" y="413.98" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">판상형 동 아래만 지하 × 직각 양쪽</text>
+    <text x="491.68" y="413.98" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">미정 틈 2.6</text>
+    
+  </svg>
+<figcaption><b>F5</b> 그림 5. 구간 풀기로 넘긴 짝 11. 줄마다 자기 축척이다(왼쪽 끝 0, 오른쪽 끝은 줄에서 가장 큰 끝 값의 1.25 배). 오른쪽 끝까지 닿은 막대는 그쪽 끝이 없다는 뜻이다. 회색 막대가 형식 하나가 허용하는 구간, 파란 칸이 둘이 겹쳐 남은 구간이고, 비면 겹친 칸이 없다. 오른쪽 글이 판정이다. 위 8 줄은 61 형식 안의 짝, 아래 셋은 61 형식 밖(#135 외피 튜브 × 띠창, #137 P3·P7)이다. 끝 값은 대부분 어림이라, 빈 셋도 불가가 아니라 미정이다(D-230) <sup class="refs"><a class="ref" href="#C11">C11</a>, <a class="ref" href="#C12">C12</a>, <a class="ref" href="#C13">C13</a>, <a class="ref" href="#C20">C20~C26</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+<div class="table-wrap"><table><caption>표 2. 칸 → 구간 흐름의 결과. 칸 = #136 칸 계산의 값과 어긋난 칸, 길 = 구간 / 이산, 남은 구간(m) 또는 틈, 고칠 방법은 비었을 때 지렛대에서 뽑은 것</caption><thead><tr><th>짝</th><th>칸</th><th>길</th><th>치수</th><th>판정</th><th>남은 구간 / 고칠 방법</th></tr></thead><tbody><tr><td>기단과 탑 × 들어올리기</td><td>조건부 (s_ground)</td><td>구간</td><td>기단 지붕과 탑 사이 빈 높이 g</td><td>조건부</td><td>2.35~3.3 (폭 0.95)</td></tr><tr><td>거대 기둥 × 띠창</td><td>막음 (e_h, e_col)</td><td>구간</td><td>기둥 면에서 유리면 앞까지 δ (면 앞 +)</td><td>조건부</td><td>0.4~1.5 (폭 1.1)</td></tr><tr><td>거대 기둥 × 온 유리</td><td>막음 (e_h)</td><td>구간</td><td>기둥 면에서 유리면 앞까지 δ (면 앞 +)</td><td>조건부</td><td>0.4~1.5 (폭 1.1)</td></tr><tr><td>격자 틀 × 띠창</td><td>막음 (e_open, e_col)</td><td>구간</td><td>유리면에서 기둥 면까지 물림 δ (안쪽 +)</td><td>조건부</td><td>0.4~2.1 (폭 1.7)</td></tr><tr><td>거대 기둥 × 열린 모서리</td><td>조건부 (e_corner)</td><td>구간</td><td>끝 기둥에서 모서리까지 내민 길이 c</td><td>조건부</td><td>1.5~2.1 (폭 0.6)</td></tr><tr><td>선큰 × 필로티</td><td>막음 (s_ground)</td><td>구간</td><td>몸통 밖 선큰 자리의 여유 a</td><td>조건부</td><td>2~5 (폭 3)</td></tr><tr><td>발코니 켜 × 이중 외피</td><td>막음 (e_front)</td><td>구간</td><td>면과 바깥 유리면 사이 간격 c</td><td>미정</td><td>틈 0.7: 외피 간격을 1.5 m 이상으로 넓힌다(겨울 정원) / 발코니 대신 0.8 m 안의 얕은 난간 켜</td></tr><tr><td>벌리기 × 흩어 놓기</td><td>막음 (m_gap)</td><td>구간</td><td>덩어리 사이 틈 s</td><td>미정</td><td>틈 11: 벌린 틈을 15 m 넘게(흩은 두 동으로 읽힘) / 벌린 쌍을 한 동으로 보고 쌍끼리 흩는다</td></tr><tr><td>깊은 창 × 온 유리</td><td>막음 (e_thick)</td><td>이산</td><td>-</td><td>조건부</td><td>차양 켜를 더해 깊이를 만든다(다른 형식을 더함)</td></tr><tr><td>외피 튜브 × 띠창</td><td>칸 없음</td><td>구간</td><td>유리면에서 외피 기둥 면까지 물림 δ (안쪽 +)</td><td>조건부</td><td>0.4~1 (폭 0.6)</td></tr><tr><td>참 없는 곧은 한 단 × 지하 주차 층</td><td>칸 없음</td><td>구간</td><td>지하 1층 층높이 H</td><td>미정</td><td>틈 0.138: 계단참 하나를 둔다(꺾인 계단) / 지상공원형이 아니면 2.3 으로 / 보 대신 무량판(l/30)</td></tr><tr><td>판상형 동 아래만 지하 × 직각 양쪽</td><td>칸 없음</td><td>구간</td><td>동 깊이 b (지하가 동 아래에만)</td><td>미정</td><td>틈 2.6: 직각 한쪽 주차(5.0 + 6.0)로 / 지하 윤곽을 동 밖으로 넓힌다 / 평행 양쪽(2.0 + 3.3 + 2.0)으로</td></tr></tbody></table></div>
+<p>61 형식 밖의 셋도 같은 흐름에 넣었다. #135 가 불가라 한 외피 튜브 × 띠창은 &quot;기둥이 1~3 m 마다 띠를 끊는다&quot; 가 까닭이었다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 기둥을 유리 뒤 0.4 m 넘게 물리고 1.0 m 안에 두면 관으로 일하면서 띠가 이어진다고 보면 0.6 m 가 남는다 <sup class="refs"><a class="ref" href="#C12">C12</a>, <a class="ref" href="#C23">C23</a></sup>. 끝 값이 모두 추정이므로 판정은 &quot;불가&quot; 에서 &quot;조건부(끝 값 확인)&quot; 로 내려갈 후보다. 띠 뒤로 1~3 m 마다 기둥이 비치는 것을 띠창으로 읽을지는 정의의 문제라 결정 요청에 올린다.</p>
+<p>막혔다가 풀린 짝 하나를 읽어 본다. 참 없는 곧은 계단 × 지하 주차 층(P3)은 보를 두면 3.14 m 가 계단 한 단 3.0 m 를 넘어 미정이다. 고칠 방법 가운데 &quot;보 대신 무량판&quot; 을 넣으면 2.97 m 로 3.0 아래에 든다 (<a class="fref" href="#C13">C13</a>, <a class="fref" href="#F6">F6</a>). 말은 된다. 무량판은 지하 주차장에 흔히 쓰는 판이고 층높이를 줄이는 것이 그 까닭이다. 다만 남은 폭 0.03 m 는 시공 오차보다 좁다. 우리 해석으로는 &quot;계단참 하나를 둔다&quot; 가 더 튼튼한 풀이이고, 흐름은 두 풀이를 남은 폭과 함께 내어 사람이 고르게 해야 한다.</p>
+<figure id="F6">
+<div class="panels"><div class="panel" style="flex:0 1 326px"><svg viewBox="0 0 326 286" role="img" aria-label="보 l/18.5 → 미정" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.17,233.47 288.83,233.47 288.83,223.4 37.17,223.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="37.17,75.52 288.83,75.52 288.83,65.45 37.17,65.45" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="142.87,97.57 183.13,97.57 183.13,75.52 142.87,75.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="27.1,72.4 298.9,72.4" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 계단 한 단 3.0</title></polyline>
+    <text x="163" y="42.2" text-anchor="middle" dominant-baseline="central" class="fig-label">계단 한 단 3.0</text>
+    <g class="fig-dim"><line x1="72.4" y1="223.4" x2="44.72" y2="223.4" /><line x1="72.4" y1="87.5" x2="44.72" y2="87.5" /><line x1="52.27" y1="223.4" x2="52.27" y2="87.5" /><line x1="47.27" y1="228.4" x2="57.27" y2="218.4" /><line x1="47.27" y1="92.5" x2="57.27" y2="82.5" /><text x="34.65" y="155.45" text-anchor="middle" dominant-baseline="central">2.7</text></g>
+    <g class="fig-dim"><line x1="253.6" y1="223.4" x2="281.28" y2="223.4" /><line x1="253.6" y1="65.45" x2="281.28" y2="65.45" /><line x1="273.73" y1="223.4" x2="273.73" y2="65.45" /><line x1="268.73" y1="228.4" x2="278.73" y2="218.4" /><line x1="268.73" y1="70.45" x2="278.73" y2="60.45" /><text x="291.35" y="144.43" text-anchor="middle" dominant-baseline="central">3.14</text></g>
+    
+  </svg><div class="panel-title">(a) 보 l/18.5 → 미정</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 326px"><svg viewBox="0 0 326 286" role="img" aria-label="무량판 l/30 → 빠듯함" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="37.17,233.47 288.83,233.47 288.83,223.4 37.17,223.4" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="37.17,83.98 288.83,83.98 288.83,73.91 37.17,73.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="27.1,72.4 298.9,72.4" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 계단 한 단 3.0</title></polyline>
+    <text x="163" y="42.2" text-anchor="middle" dominant-baseline="central" class="fig-label">계단 한 단 3.0</text>
+    <g class="fig-dim"><line x1="72.4" y1="223.4" x2="44.72" y2="223.4" /><line x1="72.4" y1="87.5" x2="44.72" y2="87.5" /><line x1="52.27" y1="223.4" x2="52.27" y2="87.5" /><line x1="47.27" y1="228.4" x2="57.27" y2="218.4" /><line x1="47.27" y1="92.5" x2="57.27" y2="82.5" /><text x="34.65" y="155.45" text-anchor="middle" dominant-baseline="central">2.7</text></g>
+    <g class="fig-dim"><line x1="253.6" y1="223.4" x2="281.28" y2="223.4" /><line x1="253.6" y1="73.91" x2="281.28" y2="73.91" /><line x1="273.73" y1="223.4" x2="273.73" y2="73.91" /><line x1="268.73" y1="228.4" x2="278.73" y2="218.4" /><line x1="268.73" y1="78.91" x2="278.73" y2="68.91" /><text x="291.35" y="148.66" text-anchor="middle" dominant-baseline="central">2.97</text></g>
+    <g class="fig-scale"><line x1="12" y1="278" x2="62.33" y2="278" /><text x="68.33" y="278" dominant-baseline="central">1m</text></g>
+  </svg><div class="panel-title">(b) 무량판 l/30 → 빠듯함</div></div></div>
+<figcaption><b>F6</b> 그림 6. 막혔다가 풀린 짝 하나: 참 없는 곧은 계단 × 지하 주차 층(#137 P3). 층높이를 바닥판 윗면에서 잰 단면이다. (a) 보(8.1 m 칸, l/18.5 = 0.44 m)를 두면 맑은 높이 2.7 에 보를 더한 3.14 m 가 계단 한 단의 3.0 m 를 넘는다. 틈 0.138 m, 끝 값에 2차자료가 있어 미정이다. (b) 고칠 방법 가운데 &quot;보 대신 무량판(l/30 = 0.27 m)&quot; 을 넣으면 2.97 m 로 3.0 아래에 든다. 남은 폭 0.03 m 는 시공 오차 0.05 보다 작아 빠듯함, 곧 조건부이되 한 번의 오차로 깨질 수 있다. 판 두께는 그림에서 줄였다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+</section>
+<section id="s5"><h2>5. 5. 불가의 반례 찾기와 끝 값 확인</h2>
+<p>불가 다섯을 골라 지어진 반례를 찾았다. #136 이 다시 판정한 불가 35 에서 넷, #135 의 외피 튜브 × 띠창 하나다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 확정한 반례는 없다. 이 세션에서 웹 본문(위키백과, 법제처)이 열리지 않아 검색 목록의 제목만 볼 수 있었기 때문이다.</p>
+<div class="table-wrap"><table><caption>표 4. 불가 다섯의 반례 찾기. 찾은 곳은 웹 검색 목록이고 본문은 열지 못했다(부록 B). 결과: 못 찾음 / 근접(반례는 아니나 정의를 다시 볼 거리) / 후보(확인하면 불가를 미정으로 내릴 수 있음)</caption><thead><tr><th>짝</th><th>어디서 불가</th><th>불가의 까닭</th><th>찾은 곳</th><th>결과</th><th>읽은 것</th></tr></thead><tbody><tr><td>외피 튜브 × 띠창</td><td>#135 표 3</td><td>외피 기둥이 1~3 m 마다 띠를 끊는다</td><td>Tube (structure) 위키백과(열기 막힘), designingbuildings &quot;Tube structural system&quot;, AISC Standard Oil of Indiana 구조 자료(제목만)</td><td>못 찾음</td><td>반례 없음. 다만 구간 풀기로는 기둥을 유리 뒤 0.4~1.0 m 에 두면 띠가 이어진다(조건부, 끝 값 모두 추정)</td></tr><tr><td>스킵 플로어 × 이어진 경사</td><td>#136 재판정 불가</td><td>같은 두 레벨을 반 층 계단과 기운 판으로 두 번 이을 수 없다</td><td>&quot;half story height&quot; 경사로 특허(US 2003/0140580 제목), split-level 주택 목록</td><td>후보</td><td>반 층 차 레벨을 경사로로 잇는 특허가 있다(제목 확인). 계단과 함께 두는지는 못 읽었다. 판정을 미정으로 내릴 근거는 된다</td></tr><tr><td>드러난 뼈대 × 장식된 헛간</td><td>#136 재판정 불가</td><td>구조가 얼굴인 것과 장식을 구조에서 뗀 것은 반대말이다</td><td>Seagram Building 자료 목록(designingbuildings, wttw, smarthistory 제목)</td><td>근접</td><td>시그램 빌딩의 덧붙인 I형강 멀리언은 구조를 나타내는 장식이다(기억). 드러난 뼈대가 아니므로 반례가 아니라, 두 형식 사이의 셋째 값(구조를 흉내 낸 장식)을 보여 준다</td></tr><tr><td>중정 두르기 × 흩어 놓기</td><td>#136 재판정 불가</td><td>흩은 탑은 빈 땅을 두르지 못한다</td><td>탑으로 둘러싼 중정 사례 목록(Walden 7, 중정형 사회주택 모음)</td><td>근접</td><td>월든 7(1975)은 탑 여럿이 붙어 안뜰을 두르지만 탑이 떨어져 있지 않다(기억). 흩어 놓기의 15 m 틈을 지키며 두른 예는 못 찾았다</td></tr><tr><td>온 유리 × 줄어드는 창</td><td>#136 재판정 불가</td><td>층마다 유리가 가득 차 줄일 창이 없다</td><td>프릿(점 인쇄) 유리 건물 모음(archello), 프릿 유리 기사 목록</td><td>후보</td><td>위로 갈수록 프릿 밀도를 올린 온 유리 면은 &quot;보이는 창&quot; 이 줄어드는 차례로 읽힐 수 있다(기억, 사례 이름 미확인). 반례가 되려면 줄어드는 창을 &quot;구멍&quot; 이 아니라 &quot;비치는 넓이&quot; 로 읽어야 한다</td></tr></tbody></table></div>
+<p>후보는 둘이다. 반 층 차 레벨을 경사로로 잇는 구성은 특허 제목으로 확인했다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>. 계단과 경사로를 함께 두었다면 스킵 플로어 × 이어진 경사의 불가가 깨진다. 위로 갈수록 프릿 밀도를 올린 온 유리 면은 &quot;줄어드는 창&quot; 으로 읽힐 수 있다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. 근접은 둘이다. 시그램 빌딩의 덧붙인 I형강은 드러난 뼈대도 장식된 헛간도 아닌 셋째 값, 곧 구조를 흉내 낸 장식이다 <sup class="refs"><a class="ref" href="#C28">C28</a></sup>. 월든 7 은 탑이 안뜰을 두르지만 붙어 있다 <sup class="refs"><a class="ref" href="#C29">C29</a></sup>. 외피 튜브 × 띠창은 찾은 곳만 적는다 <sup class="refs"><a class="ref" href="#C30">C30</a></sup>.</p>
+<p>#137 에서 미정으로 남은 끝 값 둘도 원문으로 굳히지 못했다. 계단 3.0 m 는 「건축물의 피난·방화구조 등의 기준에 관한 규칙」 제15조 소관임을 유권해석 제목에서 보았고, 지하주차장 2.7 m 는 「주택건설기준 등에 관한 규칙」 제6조의2 에 있다는 위치 단서만 얻었다 <sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>. 판상형 동 깊이 14 m 는 법이 아닌 사례 값이라 조문이 없다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. 등급은 그대로이고 두 짝의 판정도 미정 그대로다.</p>
+<div class="table-wrap"><table><caption>표 5. #137 에서 미정으로 남은 끝 값의 확인. 원문(법제처)은 열지 못했다</caption><thead><tr><th>짝</th><th>끝 값</th><th>#137 등급</th><th>이번에 얻은 것</th><th>이번 등급</th><th>판정</th></tr></thead><tbody><tr><td>곧은 계단 × 지하 층높이(P3)</td><td>계단 한 단 3.0 m</td><td>2차자료</td><td>제15조 소관임을 유권해석 제목으로 확인</td><td>2차자료</td><td>미정 그대로</td></tr><tr><td></td><td>맑은 높이 2.7 m</td><td>2차자료</td><td>주택건설기준 등에 관한 규칙 제6조의2 라는 위치 단서</td><td>2차자료</td><td></td></tr><tr><td>양쪽 주차 × 동 깊이(P7)</td><td>동 깊이 위끝 14 m</td><td>추정</td><td>찾지 못함(법이 아니라 사례 값이라 조문이 없다)</td><td>추정</td><td>미정 그대로</td></tr></tbody></table></div>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>1. 눈을 가리면 칸 계산은 반쯤 맞는다(네 값 48%~54%). 틀림은 거의 다 &quot;막음&quot; 쪽이다. 그래서 우리에게는: 칸 계산의 막음은 불가가 아니라 &quot;손으로 볼 자리&quot; 로 내야 한다. 함께(특히 맞물림)는 믿을 만하다.</p>
+<p>2. 칸이 막은 짝을 구간 풀기에 넘기면 치수로 옮길 수 있는 일곱 가운데 넷이 조건부, 둘이 미정, 하나가 이산 풀이였고 불가는 없었다. 그래서 우리에게는: 두 계산을 잇는 것만으로 막음의 상당수가 &quot;어떤 치수면 선다&quot; 로 바뀐다. 남은 일은 치수로 옮기는 법(어긋난 칸 → 치수)을 칸마다 적는 것이다.</p>
+<p>3. 불가 다섯에서 확정한 반례는 없지만 후보 둘과 근접 둘이 나왔고, #135 의 유일한 불가도 구간에서는 조건부다. 그래서 우리에게는: 불가는 아직 하나도 굳지 않았다. D-201 대로 반례를 찾기 전까지 불가는 후보로 둔다.</p>
+<p>남은 일: 층 윤곽 칸을 크기·자리·각 셋으로 쪼개 같은 56 짝으로 다시 재기(이번 답 파일을 그대로 쓰면 칸 쪽만 바뀌는 깨끗한 시험이 된다), 그리고 법령·사례 본문이 열리는 세션에서 반례 후보 둘과 끝 값 둘을 원문으로 확인하는 것이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>칸 쪽은 #136 combo.mjs 의 칸 27 과 형식 61 의 정함·필요를 고치지 않고 불러 썼다. 그 표는 12-26 에 커밋되었고 이번 56 짝의 답은 그 뒤에 만들어졌다.</td><td><a href="#src-S1">S1</a></td><td>combo.mjs SLOTS·FORMS, blind.mjs import</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>#136 의 점수는 시험 짝 124/128, 빈 짝 스물의 손 확인은 맞음 13 · 틀림 5 · 미정 2 였다.</td><td><a href="#src-S1">S1</a></td><td>results.json matrix.test, judge.mjs CHECK20</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>#124 표 1830 짝 가운데 판정이 없는 빈 짝은 #136 이 손으로 본 스물을 빼면 1570 이고, 칸 계산 값으로 막음 24 · 조건부 2 · 맞물림 18 · 상관없다 1526 이다.</td><td><a href="#src-S5">S5</a></td><td>split.mjs poolCount, results.json split</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>판정자 A·B 는 도구 없이(--tools &quot;&quot;) 따로 돌린 새 프로세스이고, 받은 글은 prompt.txt 하나(형식 48 의 이름과 액션 문장, 네 값의 뜻, 짝 56)다. 출력에 적힌 모델은 claude-opus-5-6 이다.</td><td><a href="#src-S5">S5</a></td><td>prompt.mjs, blind/judgeA.json model</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>판정자 A 의 맞힘은 네 값 27/56, 두 값 35/56 이고, 틀린 29 가운데 계산이 더 엄한 쪽이 23, 더 느슨한 쪽이 6 다.</td><td><a href="#src-S5">S5</a></td><td>results.json blind.scoreA</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>판정자 B 의 맞힘은 네 값 30/56, 두 값 37/56 이고, 엄한 쪽 21, 느슨한 쪽 5 다. 두 판정자는 53/56 에서 같은 값을 주었다(카파 0.894).</td><td><a href="#src-S5">S5</a></td><td>results.json blind.scoreB, interJudge</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>칸 계산이 막음을 낸 24 짝에서 손이 불가라 한 것은 A 3, B 5 이고, 13 짝이 &quot;층 윤곽이 위로 가며&quot;(s_profile) 칸에서 막혔으며 그 가운데 11 짝은 두 판정자 모두 불가를 주지 않았다.</td><td><a href="#src-S5">S5</a></td><td>results.json blind.byStratumA·B, rows[].clash</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>맞물림 층은 A 16/18, B 17/18, 상관없다 층은 둘 다 8/12 맞혔다. 층 크기로 무게를 주어 빈 짝 전체로 넓히면 A 0.66, B 0.662 다.</td><td><a href="#src-S5">S5</a></td><td>results.json blind.weightedA·B</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>판정자 A 는 &quot;쌓기는 단위의 수직 반복을, 비틀기는 단위의 회전각을 정하므로&quot; 둘 다 읽힌다고 적었다(단면:쌓기 × 매스:비틀기, 가능).<br><q>쌓기는 단위의 수직 반복을, 비틀기는 단위의 회전각을 정하므로</q></td><td><a href="#src-S5">S5</a></td><td>blind/judgeA.json n=4</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>답 파일의 sha256 은 A e3c9d2632cfe…, B cbb73a8e157b… 이고, 저장(08:19:25) 뒤에 채점 파일(08:19:41)이 처음 만들어졌다.</td><td><a href="#src-S5">S5</a></td><td>blind/hashes.json</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>흐름에 넣은 61 형식 안의 짝 9: 칸이 막은 7 은 조건부 4 · 미정 2 · 이산 조건부 1 이 되었고, 칸이 조건부라 한 둘은 구간에서도 조건부(남은 폭 0.95, 0.6)였다. 표 1830 전체에서 칸이 막은 짝은 93 이다.</td><td><a href="#src-S5">S5</a></td><td>pipeline.mjs runAll, results.json pipeline.inner</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>61 형식 밖의 셋: 외피 튜브 × 띠창은 0.4~1.0 m 가 남아 조건부(끝 값 모두 추정), P3·P7 은 #137 과 같이 미정(틈 0.138, 2.6)이다.</td><td><a href="#src-S5">S5</a></td><td>results.json pipeline.ext</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>P3 에서 보를 무량판(l/30)으로 바꾸면 아래끝이 2.97 m 가 되어 위끝 3.0 과 0.03 m 를 남기고, 허용 오차 0.05 보다 좁아 빠듯함이다.</td><td><a href="#src-S5">S5</a></td><td>results.json pipeline.p3Flat</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>#135 표 3 은 외피 튜브 × 띠창을 &quot;외피 기둥 1~3 m 마다 띠가 끊긴다. 띠를 이으면 외피가 관이 아니다&quot; 라는 까닭으로 불가라 했다.<br><q>외피 기둥 1~3 m 마다 띠가 끊긴다</q></td><td><a href="#src-S3">S3</a></td><td>structural-systems 계산 파일 표 3 &quot;입면:띠창&quot; 행 T</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>#136 은 #124 의 막음 55 를 다시 판정해 불가 35 을 냈다.</td><td><a href="#src-S1">S1</a></td><td>judge.mjs REJUDGE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>높이 3 m 를 넘는 계단에 계단참을 두라는 규정이 「건축물의 피난·방화구조 등의 기준에 관한 규칙」 제15조 소관이라는 것은 법제처 유권해석 제목에서 확인했다. 조문 본문은 열지 못했다.</td><td><a href="#src-S7">S7</a></td><td>검색 결과 제목</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>지하주차장 높이 규정은 「주택건설기준 등에 관한 규칙」 제6조의2(주차장의 구조 및 설비)에 있다는 단서를 유권해석 제목에서 얻었다. 2.7 m 라는 값과 적용 범위는 열지 못해 #137 의 2차자료 등급 그대로다.</td><td><a href="#src-S8">S8</a></td><td>검색 결과 제목</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>#137 은 P3 의 묶는 끝(2.7 m, 3.0 m)과 P7 의 묶는 끝(판상형 동 깊이 14 m)을 각각 2차자료·추정으로 적었다.</td><td><a href="#src-S2">S2</a></td><td>data.json C5·C15·C22</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>#97~#101 의 액션 문장에는 수가 들어 있다: 차양 켜 &quot;열린 비율 0.6&quot;, 이중 외피 &quot;0.8 m&quot;, 발코니 켜 &quot;1.5 m&quot;, 벌리기 &quot;4 m&quot;, 흩어 놓기 &quot;15 m&quot;.</td><td><a href="#src-S4">S4</a></td><td>forms.mjs SENTENCES</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>기둥 반 폭 0.3 m 와 창틀 여유 0.1 m 를 더한 0.4 m 를 &quot;기둥에 끊기지 않는 최소 떨어짐&quot; 으로 어림했다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>면 앞 기둥이 면의 차례로 읽히는 거리 1.5 m, 열린 모서리로 읽히는 최소 내민 길이 1.5 m 는 어림이다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>판 내민 길이를 판 두께(#135 의 가장 얇은 0.21 m)의 10 배인 2.1 m 까지로 어림했다(#137 N6 의 꼴).</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>외피 튜브의 기둥이 유리면 안쪽 1.0 m 까지 물려도 외피 관으로 일한다고 어림했다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>선큰이 빛을 받는 최소 폭 2.0 m, 예시 대지의 몸통-경계 여유 5.0 m 는 어림이다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>액션 문장의 수(0.8 m, 1.5 m)는 정의의 예시 값이지 한계가 아니라고 보아 끝 값의 종류를 어림으로 두었다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>벌리기 4 m 와 흩어 놓기 15 m 도 같은 까닭으로 어림 끝 값이다. 그래서 둘이 떨어져도 불가가 아니라 미정이다.</td><td><a href="#src-S13">S13</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>반 층 차로 갈린 레벨을 경사로로 잇는 건축 구성이 특허로 나와 있다(제목 확인). 계단과 함께 두었는지는 읽지 못했다.</td><td><a href="#src-S9">S9</a></td><td>검색 결과 제목</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>시그램 빌딩(1958)의 바깥 I형강 멀리언은 구조가 아니라 구조를 나타내는 덧붙임이다.</td><td><a href="#src-S11">S11</a></td><td>기억(검색 목록은 제목만)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>월든 7(1975)은 붙은 탑들이 안뜰을 두르고, 위로 갈수록 프릿 밀도를 바꾼 유리면 건물이 있다는 것은 기억이다. 이름과 쪽을 확인하지 못했다.</td><td><a href="#src-S12">S12</a></td><td>기억(검색 목록은 제목만)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>외피 튜브의 기둥을 유리 뒤로 물려 띠창을 이은 지어진 예는 찾지 못했다. 찾은 곳은 S10 의 목록이고 본문은 열지 못했다.</td><td><a href="#src-S10">S10</a></td><td>검색 결과 제목</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>두 판정자가 같은 값을 주고 그 값이 계산과 다른 짝은 26 이고, 근거 종류는 풀이 15 · 지어진 예 4 · 손 읽기 7 이다.</td><td><a href="#src-S5">S5</a></td><td>results.json overrides</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>칸 쪽은 #136 combo.mjs 를 그대로 불렀다. split.mjs 가 #124 표의 빈 짝에서 #136 CHECK20 을 빼고, 칸 계산 값으로 층을 나눠 짝 56 을 고정했다(시드 &quot;149|&quot;, FNV-1a). prompt.mjs 가 답 쪽에 줄 글(blind/prompt.txt)을 만들었고, 판정자 둘을 claude -p --tools &quot;&quot; 로 이 세션 밖의 새 프로세스로 따로 돌렸다. 답 파일(blind/judgeA.json, judgeB.json)의 sha256 을 blind/hashes.json 에 적은 뒤 blind.mjs 로 채점했다. pipeline.mjs 는 #136 compute 와 #137 interval.mjs 의 verdict·findFixes 를 잇고, 어긋난 칸을 치수로 옮기는 표(TRANS)를 짝마다 손으로 적었다. 반례와 끝 값은 웹 검색(목록)으로 찾았다. gen.mjs 가 results.json 과 이 data.json 을 만들고 검사 9 개를 돌린다(실패 0). node --test pipeline.test.mjs 로 흐름의 결과를 고정했다.</p>
+<h3>한계</h3><ul><li>두 판정자는 같은 모델(claude-opus-5-6)이다. 서로 독립된 두 사람이 아니므로 일치(카파 0.894)는 판정이 옳다는 증거가 아니다. 사람 판정자나 다른 모델을 넣어야 한다.</li><li>답 쪽이 받은 액션 문장은 형식의 일부만 적는다(단면:쌓기·보이드 등은 이름뿐). 칸 쪽은 원래 보고서의 정의 전체를 읽고 적었으므로, 두 쪽이 본 형식의 뜻이 같지 않다. 틀림의 일부는 칸이 아니라 뜻풀이의 차이일 수 있다.</li><li>이 세션(조정자)은 칸 표를 읽은 뒤 짝을 골랐다. 층을 칸 계산 값으로 나눈 것은 답 쪽에 보이지 않았지만, 고르는 쪽이 칸을 안다는 점은 남는다. 층별 점수와 무게를 준 점수를 함께 적은 까닭이다.</li><li>치수로 옮기는 표(TRANS)와 끝 값은 이 카드가 짝마다 손으로 적었고 대부분 어림(추정)이다. 흐름의 조건부는 &quot;이 어림이면 선다&quot; 이다.</li><li>웹 본문이 열리지 않았다: 법제처(law.go.kr)와 위키백과는 WebFetch 권한 응답 시간 초과, 셸에서는 403(접속 불가). 반례와 끝 값은 검색 목록의 제목까지만 보았다. 우회하지 않았다.</li><li>반례 다섯은 불가 36(#136 35 + #135 1) 가운데 이 카드가 고른 것이다. 무작위가 아니다.</li></ul>
+<h3>다음 질문</h3><ul><li>층 윤곽 칸을 크기·자리·각으로 쪼갠 칸 v1 을 같은 56 짝, 같은 답 파일로 다시 재면 막음 층의 맞힘이 얼마나 오르나.</li><li>사람 판정자 한 명(책임자)이 56 짝 가운데 두 판정자가 갈린 셋과 덮어쓰기 줄 몇을 보면 모델 판정자와 얼마나 맞나.</li><li>어긋난 칸마다 &quot;치수로 옮기는 법&quot; 을 적으면 표 1830 의 막음 가운데 몇이 구간 풀기로 넘어가나.</li><li>본문이 열리는 세션에서 반례 후보 둘(반 층 경사로, 프릿 유리)과 끝 값 둘(제15조, 제6조의2)을 원문으로 확인하기.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-26-combination-test" rel="noopener">저장소: #136 조합 판정 시험 v0 (combo.mjs, judge.mjs, split.mjs, results.json)</a> · 해설</li><li id="src-S2">S2. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-26-interval-solving" rel="noopener">저장소: #137 조건 풀기 시험 v0 (interval.mjs, pairs.mjs, results.json, data.json)</a> · 해설</li><li id="src-S3">S3. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-26-structural-systems" rel="noopener">저장소: #135 구조 형식 v0 (표 3 방식 × 형식 짝)</a> · 해설</li><li id="src-S4">S4. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-25-form-overlap-merge" rel="noopener">저장소: #97~#101 형식 보고서의 액션 문장(forms.mjs SENTENCES), #124 merge.mjs 로 읽음</a> · 해설</li><li id="src-S5">S5. <a href="https://github.com/lvnovrthts/archlang/tree/claude/research-149-combination-v1/research/reports/2026-12-27-combination-v1" rel="noopener">이 보고서의 계산과 답 파일: split.mjs, prompt.mjs, blind/judgeA.json, blind/judgeB.json, blind/hashes.json, blind.mjs, pipeline.mjs, results.json</a> · 해설</li><li id="src-S6">S6. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0071-judgement-and-interval-records.md" rel="noopener">ADR-0071 손 판정은 근거와 함께 덮어쓰고, 어림값으로는 불가를 내지 않는다(제안)</a> · 표준</li><li id="src-S7">S7. <a href="https://www.nepla.ai/wiki/국토와-건설-부동산/건설-건축-주거환경/-유권해석-건축물의-피난-방화구조-등의-기준에-관한-규칙-제15조-계단의-설치기준-3wo9q4w0o8lp" rel="noopener">검색 결과 목록(제목만): 네플라 &quot;법제처 유권해석 — 높이가 3미터를 넘는 계단 … 계단참의 유효너비 산정기준(제15조)&quot;</a> · 해설</li><li id="src-S8">S8. <a href="https://www.nepla.ai/wiki/주택과-임대차/주택-집합건물/-유권해석-주택건설기준-등에-관한-규칙-제6조의2-주차장의-구조-및-설비-j3wnkow2p8y6" rel="noopener">검색 결과 목록(제목만): 네플라 &quot;유권해석 주택건설기준 등에 관한 규칙 제6조의2 주차장의 구조 및 설비&quot;</a> · 해설</li><li id="src-S9">S9. <a href="https://patents.justia.com/patent/20030140580" rel="noopener">검색 결과 목록(제목만): &quot;Handicap accessible construction utilizing ramps connecting building levels seperated by half story height&quot; (Justia 특허)</a> · 원전</li><li id="src-S10">S10. <a href="https://www.designingbuildings.co.uk/wiki/Tube_structural_system" rel="noopener">검색 결과 목록(제목만): Tube (structure), Tube structural system, AISC Standard Oil of Indiana 구조 자료</a> · 해설</li><li id="src-S11">S11. <a href="https://www.designingbuildings.co.uk/wiki/Seagram_Building" rel="noopener">검색 결과 목록(제목만): Seagram Building (designingbuildings, wttw, smarthistory)</a> · 해설</li><li id="src-S12">S12. <a href="https://archello.com/news/10-public-and-institutional-buildings-with-ceramic-frit-glazing" rel="noopener">검색 결과 목록(제목만): Walden 7, 중정을 두른 사회주택 모음, 프릿 유리 건물 모음(archello)</a> · 해설</li><li id="src-S13">S13. 어림과 기억(출처 없음) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
