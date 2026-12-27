@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 건물 선 그림체 뷰어</title>
+<meta name="claude:search" content="카드 148 의 5층 근린생활시설을 나무 실루엣과 사선 해칭 그림자가 있는 선 그림체로 돌려 본다. 외피를 벗겨 뼈대를 보고 입면, 평면, 축측을 바꾼다.">
+<style>
+:root{color-scheme:light;--ink:#191a19;--soft:#666862;--line:#d8d9d3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;word-break:keep-all;overflow-x:clip}
+#cv{display:block;width:100%;height:min(66vh,760px);min-height:360px;touch-action:pan-y;cursor:grab}
+.bars{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 16px;border-block:1px solid var(--line)}
+.g{display:flex}
+button{font:inherit;font-size:15px;height:44px;padding:0 13px;border:1px solid #b7b8b0;background:#fff;color:var(--ink);cursor:pointer;border-radius:4px}
+.g button{border-radius:0;margin-left:-1px}.g button:first-child{margin-left:0;border-radius:4px 0 0 4px}.g button:last-child{border-radius:0 4px 4px 0}
+.g [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#color button{width:44px;padding:0;border:0;margin:0;display:grid;place-items:center;background:none}#color i{width:24px;height:24px;border-radius:50%;background:var(--c)}#color [aria-pressed=true]{background:none}#color [aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}.sl{display:flex;align-items:center;gap:8px;height:44px;font-size:15px}#width{width:120px;height:44px;accent-color:var(--ink)}
+#sunbox{display:flex;align-items:center;gap:8px;height:44px;font-size:15px}#sunbox span{color:var(--soft);font-size:14px}#sun{width:150px;height:44px;accent-color:var(--ink)}#sunbox[hidden]{display:none}
+button:focus-visible,input:focus-visible{outline:3px solid #e2572b;outline-offset:1px}
+#pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#pick button{height:auto;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:6px 0 8px;line-height:1.35}
+#pick canvas{display:block;width:100%;height:190px}
+#pick [aria-pressed=true]{box-shadow:inset 0 3px 0 var(--ink);font-weight:600}
+@media(max-width:700px){#pick{grid-template-columns:repeat(3,minmax(0,1fr))}#pick canvas{height:150px}#cv{height:46vh}}
+</style>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="5층 건물과 나무. 옆으로 끌면 돌아간다"></canvas>
+<div class="bars">
+<div class="g" id="view" role="group" aria-label="보는 방향"><button data-v="elev">입면</button><button data-v="plan">평면</button><button data-v="axon">축측</button></div>
+<div class="g" id="skin" role="group" aria-label="외피"><button data-n="1">외피</button><button data-n="0">뼈대</button></div>
+<div class="g" id="style" role="group" aria-label="속선"><button data-s="0">1 외곽선</button><button data-s="1">2 옅은 속선</button><button data-s="2">3 잎결</button></div>
+<div class="g" id="many" role="group" aria-label="그루 수"><button data-m="0">한 그루</button><button data-m="1">숲</button></div>
+<div class="g" id="shade" role="group" aria-label="그림자"><button data-h="1">그림자 켬</button><button data-h="0">끔</button></div>
+<label id="sunbox">해 <span>동</span><input id="sun" type="range" min="95" max="265" step="1" aria-label="해 방향, 동쪽에서 서쪽까지"><span>서</span></label>
+<div class="g" id="color" role="group" aria-label="나무 선 색"></div>
+<label class="sl">선 굵기 <input id="width" type="range" min="0.5" max="2.5" step="0.1" value="1"></label>
+<button id="seed">새로 키우기</button>
+</div>
+<div id="pick" role="group" aria-label="수종"></div>
+<script src="model.js"></script>
+<script src="tree.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s), INK = '#191a19', VIEW = { elev: [0, 0], plan: [0, Math.PI / 2], axon: [-0.62, 0.52] };
+const S = { sp: 0, view: 'axon', style: 1, many: 0, seed: 3, shade: 1, sun: 124, color: 'ink', width: 1, skin: 1 }; const setSun = () => { const a = S.sun * Math.PI / 180, l = Math.hypot(0.75, 1); SUN[0] = Math.sin(a) * 0.75 / l; SUN[1] = Math.cos(a) * 0.75 / l; SUN[2] = 1 / l; }; setSun(); const q = location.hash.slice(1).split('-'); if (q.length > 3) { S.sp = +q[0]; S.view = q[1]; S.style = +q[2]; S.many = +q[3]; if (q[4]) S.seed = +q[4]; if (q[5]) S.shade = +q[5]; if (q[6]) { S.sun = +q[6]; setSun(); } if (q[7]) S.skin = +q[7]; } [S.yaw, S.pitch] = VIEW[S.view];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const camera = (y, p) => { const a = Math.cos(y), b = Math.sin(y), c = Math.cos(p), d = Math.sin(p); return { r: [a, b, 0], u: [-b * d, a * d, c], f: [-b * c, a * c, -d], c, d }; };
+const cache = new Map(), tree = (i, seed, k) => { const key = [i, seed, k].join(); if (!cache.has(key)) { if (cache.size > 40) cache.clear(); cache.set(key, makeTree(SPECIES[i], seed, k)); } return cache.get(key); };
+
+// 칠해진 그림의 가장자리를 따라 선을 딴다. 사진에서 나무를 따는 CAD 소스와 같은 방법이다
+function trace(paint, w, h, least, F = new Uint8Array(w * h)) {
+  paint(F);
+  const T = 127.5, next = new Map(), pt = (id) => { const k = id >> 1, i = k % w, j = (k - i) / w, a = F[k], b = id & 1 ? F[k + w] : F[k + 1], t = (T - a) / (b - a); return id & 1 ? [i, j + t] : [i + t, j]; };
+  for (let j = 0; j < h - 1; j++) for (let k = j * w, e = k + w - 1; k < e; k++) { const a = F[k] > T, b = F[k + 1] > T, c = F[k + w + 1] > T, d = F[k + w] > T; if (a === b && b === c && c === d) continue; const t = 2 * k, r = 2 * k + 3, m = 2 * (k + w), l = 2 * k + 1, ed = []; if (a !== b) ed.push([t, a]); if (b !== c) ed.push([r, b]); if (c !== d) ed.push([m, c]); if (d !== a) ed.push([l, d]); for (let n = 0; n < ed.length; n++) if (ed[n][1]) next.set(ed[(n + 1) % ed.length][0], ed[n][0]); }
+  const out = []; while (next.size) { const L = []; let id = next.keys().next().value; while (next.has(id)) { L.push(pt(id)); const n = next.get(id); next.delete(id); id = n; } let A = 0; for (let i = 0, n = L.length; i < n; i++) { const p = L[i], o = L[(i + 1) % n]; A += p[0] * o[1] - o[0] * p[1]; } if (Math.abs(A) / 2 < least) continue; out.push(thin(L, 0.34)); } return out;
+}
+function thin(L, tol) { // 곧은 조각으로 줄인다: 곡선으로 뭉개지 않고 모서리를 남긴다
+  const keep = new Uint8Array(L.length); keep[0] = keep[L.length - 1] = 1; const st = [[0, L.length - 1]]; while (st.length) { const [a, b] = st.pop(), p = L[a], o = L[b], dx = o[0] - p[0], dy = o[1] - p[1], l = Math.hypot(dx, dy); let m = tol, at = -1; for (let i = a + 1; i < b; i++) { const d = l < 0.01 ? Math.hypot(L[i][0] - p[0], L[i][1] - p[1]) : Math.abs((L[i][0] - p[0]) * dy - (L[i][1] - p[1]) * dx) / l; if (d > m) { m = d; at = i; } } if (at > 0) { keep[at] = 1; st.push([a, at], [at, b]); } } return L.filter((_, i) => keep[i]); }
+
+// 격자에 잎과 가지를 찍는다. 칸 값은 가장자리까지의 거리다. cut 이면 지운다
+const put = (F, k, d, cut) => { if (d > 0.5) return; const c = d < -0.5 ? 255 : Math.round((0.5 - d) * 255); if (cut) { if (F[k] > 255 - c) F[k] = 255 - c; } else if (F[k] < c) F[k] = c; };
+function stampLeaf(F, w, h, x, y, vx, vy, W, cut) { const L = Math.hypot(vx, vy) || 0.01, dx = vx / L, dy = vy / L, ex = x + vx, ey = y + vy; W = Math.max(0.5, W); const m = W + 1, i0 = Math.max(1, Math.floor(Math.min(x, ex) - m)), i1 = Math.min(w - 2, Math.ceil(Math.max(x, ex) + m)), j0 = Math.max(1, Math.floor(Math.min(y, ey) - m)), j1 = Math.min(h - 2, Math.ceil(Math.max(y, ey) + m));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = ((i - x) * dx + (j - y) * dy) / L, p = u < -0.12 || u > 1 ? -1 : u < 0.35 ? (u + 0.12) / 0.47 : (1 - u) / 0.65; put(F, j * w + i, Math.abs((j - y) * dx - (i - x) * dy) - W * p, cut); } }
+function stampLimb(F, w, h, X, Y, dx, dy, a, e, cut) { const ll = dx * dx + dy * dy || 1, m = Math.max(a, e) + 1, i0 = Math.max(1, Math.floor(Math.min(X, X + dx) - m)), i1 = Math.min(w - 2, Math.ceil(Math.max(X, X + dx) + m)), j0 = Math.max(1, Math.floor(Math.min(Y, Y + dy) - m)), j1 = Math.min(h - 2, Math.ceil(Math.max(Y, Y + dy) + m)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const t = Math.max(0, Math.min(1, ((i - X) * dx + (j - Y) * dy) / ll)); put(F, j * w + i, Math.hypot(i - X - dx * t, j - Y - dy * t) - (a + (e - a) * t), cut); } }
+function stampHull(F, w, h, v) { v.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), hf = (l) => { const o = []; for (const p of l) { while (o.length > 1 && cr(o[o.length - 2], o[o.length - 1], p) <= 1e-9) o.pop(); o.push(p); } o.pop(); return o; }, H = [...hf(v), ...hf(v.slice().reverse())], n = H.length; if (n < 3) return; const E = H.map((p, i) => { const q = H[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l, p]; }), xs = H.map((p) => p[0]), ys = H.map((p) => p[1]), i0 = Math.max(1, Math.floor(Math.min(...xs) - 1)), i1 = Math.min(w - 2, Math.ceil(Math.max(...xs) + 1)), j0 = Math.max(1, Math.floor(Math.min(...ys) - 1)), j1 = Math.min(h - 2, Math.ceil(Math.max(...ys) + 1));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { let d = -1e9; for (const e of E) d = Math.max(d, (i - e[2][0]) * e[0] + (j - e[2][1]) * e[1]); put(F, j * w + i, d, false); } }
+
+// 면 하나(ax 축의 값 v)에 떨어지는 그림자를 해 방향으로 던져 화면 위의 모양으로 딴다. box: 화면에서 볼 자리
+function shadowOn(ax, v, side, pl, P, s, box, fast) {
+  const cell = Math.max(fast ? 2 : 0.8, 0.05 * s), [bx, by, bw, bh] = box, w = Math.ceil(bw / cell) + 7, h = Math.ceil(bh / cell) + 7; if (w < 8 || h < 8) return null;
+  const F = new Uint8Array(w * h), hit = (p) => { const k = (p[ax] - v) / SUN[ax]; const q = P([p[0] - SUN[0] * k, p[1] - SUN[1] * k, p[2] - SUN[2] * k]); return [(q[0] - bx) / cell + 3, (q[1] - by) / cell + 3]; }, on = (p) => (p[ax] - v) * side > 0.01;
+  for (const b of casters()) { const c = [[b[0], b[1]], [b[2], b[3]], [b[4], b[5]]].map((e) => e.slice()); if (side > 0) c[ax][0] = Math.max(c[ax][0], v); else c[ax][1] = Math.min(c[ax][1], v); if (c[ax][1] - c[ax][0] < 0.02) continue; const V = []; for (const x of c[0]) for (const y of c[1]) for (const z of c[2]) V.push(hit([x, y, z])); const X = V.map((q) => q[0]), Y = V.map((q) => q[1]); if (Math.max(...X) < 0 || Math.min(...X) > w || Math.max(...Y) < 0 || Math.min(...Y) > h) continue; stampHull(F, w, h, V); }
+  for (const { t, o } of pl) { const half = t.sp.kind === 'pine' ? 0.13 : t.sp.kind === 'cone' ? 0.22 : 0.32, add = (p) => [p[0] + o[0], p[1] + o[1], p[2]], k = s / cell; const cs = t.clumps.map(add).filter(on).map(hit); if (!cs.some((q) => q[0] > -2 * k && q[1] > -2 * k && q[0] < w + 2 * k && q[1] < h + 2 * k)) continue;
+    for (const l of t.spray) { const p = add(l); if (!on(p)) continue; const e = [p[0] + l[3] * l[6], p[1] + l[4] * l[6], p[2] + l[5] * l[6]], a = hit(p); if (a[0] < -k || a[1] < -k || a[0] > w + k || a[1] > h + k) continue; const b = hit(e); stampLeaf(F, w, h, a[0], a[1], b[0] - a[0], b[1] - a[1], l[6] * half * k); }
+    for (const g of t.seg) { if (g[3] * k < 0.5) continue; const p = add(g[0]), e = add(g[1]); if (!on(p) || !on(e)) continue; const a = hit(p), b = hit(e); stampLimb(F, w, h, a[0], a[1], b[0] - a[0], b[1] - a[1], g[2] * k, g[3] * k); } }
+  if (ax === 2 && v === 0) { const a = hit([MAN[0], MAN[1], 0.1]), b = hit([MAN[0], MAN[1], 1.5]); stampLimb(F, w, h, a[0], a[1], b[0] - a[0], b[1] - a[1], 0.13 * s / cell, 0.19 * s / cell); } // 사람
+  const O = new Path2D(); for (const L of trace(() => {}, w, h, 14, F)) { L.forEach((p, i) => (i ? O.lineTo((p[0] - 3) * cell + bx, (p[1] - 3) * cell + by) : O.moveTo((p[0] - 3) * cell + bx, (p[1] - 3) * cell + by))); O.closePath(); } return O;
+}
+// 사선 해칭. 줄 자리를 화면 전체에 맞춰 두어 이웃한 그림자끼리 줄이 이어진다
+const HATCH = '#6d6e6b'; function hatch(c, path, s, X, Y, W, H, color = HATCH, rule = 'evenodd') { const g = Math.max(3.4, Math.min(7, 0.15 * s)); c.save(); c.clip(path, rule); c.strokeStyle = color; c.lineWidth = Math.max(0.5, Math.min(0.8, s / 50)); c.beginPath(); for (let k = Math.ceil((X + Y) / g); k * g < X + Y + W + H; k++) { const a = k * g; c.moveTo(a - Y, Y); c.lineTo(a - Y - H, Y + H); } c.stroke(); c.restore(); }
+
+const LAY = 5;
+// 나무 하나의 선: out 외곽선과 구멍, lay 앞뒤로 나눈 잎 뭉치의 선(뒤부터), dark 그늘 조각
+function lines(t, cam, s, style, fast, plain) {
+  const { r, u, f } = cam, cell = Math.max(0.033 * Math.sqrt(t.H / 10), (fast ? 1.5 : 0.62) / s), z = 1 / cell; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const P = (p) => [dot(p, r) * z, -dot(p, u) * z]; const A = t.spray.map((l) => { const p = P(l), v = [l[3] * r[0] + l[4] * r[1], -(l[3] * u[0] + l[4] * u[1] + l[5] * u[2])]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); return [p[0], p[1], v[0], v[1], l[6] * z, l[7], l[8]]; });
+  const b = P([0, 0, 0]); x0 = Math.min(x0, b[0]); x1 = Math.max(x1, b[0]); y0 = Math.min(y0, b[1]); y1 = Math.max(y1, b[1]); const m = 0.5 * z + 6; x0 -= m; y0 -= m; const w = Math.ceil(x1 - x0 + m), h = Math.ceil(y1 - y0 + m);
+  const sun = [dot(SUN, r) / (Math.hypot(SUN[0], SUN[1]) || 1), 0], kind = t.sp.kind, half = kind === 'pine' ? 0.13 : kind === 'cone' ? 0.22 : 0.32;
+  const leafy = (F, a, cut) => { const q = Math.hypot(a[2], a[3]) || 1, L = Math.max(1.2, a[4] * (0.45 + 0.55 * Math.min(1, q))) / q; stampLeaf(F, w, h, a[0] - x0, a[1] - y0, a[2] * L, a[3] * L, a[4] * half, cut); };
+  const wood = (F, G, min, cut) => { for (const g of G) { if (g[3] * z < min) continue; const p = P(g[0]), o = P(g[1]), a = Math.max(0.55, g[2] * z), e = Math.max(0.55, g[3] * z), v = cut ? 0.75 : 0; stampLimb(F, w, h, p[0] - x0 + sun[0] * a * v, p[1] - y0 + sun[1] * a * v, o[0] - p[0], o[1] - p[1], a, e, cut); } };
+  const fill = (L, G, min) => (F) => { for (const a of L) leafy(F, a); wood(F, G, min); };
+  const path = (loops) => { const o = new Path2D(), k = s / z; for (const L of loops) { L.forEach((p, i) => { const X = (p[0] + x0) * k, Y = (p[1] + y0) * k; i ? o.lineTo(X, Y) : o.moveTo(X, Y); }); o.closePath(); } return o; };
+  const big = 0.055 * z * z, all = trace(fill(A, t.seg, 0.35), w, h, 5), area = (L) => { let a = 0; for (let i = 0, n = L.length; i < n; i++) { const p = L[i], o = L[(i + 1) % n]; a += p[0] * o[1] - o[0] * p[1]; } return a / 2; }, sign = Math.sign(all.reduce((m, L) => { const a = area(L); return Math.abs(a) > Math.abs(m) ? a : m; }, 0)); // 작은 틈은 가는 선으로 따로 두고, 홀로 떠 있는 작은 잎은 버린다
+  const res = { out: path(all.filter((L) => Math.abs(area(L)) > big)), bits: path(all.filter((L) => { const a = area(L) * sign; return a < -big * 0.12 && a >= -big; })), lay: [], dark: null };
+  if (S.shade && !plain) { // 그늘진 쪽: 뒤에서 앞으로 찍으며 볕 받는 잎이 그늘진 잎을 지운다
+    const mz = (t.B + t.H) / 2, dim = t.spray.map((l) => { const c = t.clumps[l[8]]; return 0.75 * ((l[0] * SUN[0] + l[1] * SUN[1]) / t.W * 2 + (l[2] - mz) / (t.H - t.B) * 2 * SUN[2]) + 0.42 * ((l[0] - c[0]) * SUN[0] + (l[1] - c[1]) * SUN[1] + (l[2] - c[2]) * SUN[2]) / c[3] < -0.1; }), ord = t.spray.map((l, i) => [dot(l, f), i]).sort((a, b) => b[0] - a[0]);
+    res.shade = path(trace((F) => { wood(F, t.seg, 0.8); wood(F, t.seg.filter((g) => g[1][2] < t.B * 1.25), 0.8, true); for (const [, i] of ord) leafy(F, A[i], !dim[i]); }, w, h, 0.09 * z * z)); res.box = [x0 * s / z, y0 * s / z, w * s / z, h * s / z]; }
+  if (fast || style === 0) return res;
+  const dep = t.clumps.map((c, i) => [dot(c, f), i]).sort((a, b) => b[0] - a[0]), lay = [], cut = []; dep.forEach((d, i) => { const n = Math.floor(i / dep.length * LAY); lay[d[1]] = n; cut[n] = d[0]; });
+  const at = (g) => { if (g[3] > t.sp.trunk * t.k * 0.42) return LAY >> 1; const d = dot(g[1], f); let n = 0; while (n < LAY - 1 && d < cut[n]) n++; return n; };
+  for (let n = 0; n < LAY; n++) res.lay.push(path(trace(fill(A.filter((a) => lay[a[6]] === n), t.seg.filter((g) => at(g) === n), 0.8), w, h, style === 2 ? 9 : 16)));
+  if (style === 2) { const mid = t.clumps.map((c) => P(c)); const side = (a) => (a[0] - mid[a[6]][0]) * 0.5 + (a[1] - mid[a[6]][1]) * 0.8; res.dark = path(trace((F) => { for (const a of A) if (side(a) > (a[5] - 0.35) * 0.9 * z) leafy(F, a); for (const a of A) if (side(a) < (a[5] - 0.75) * 0.7 * z) leafy(F, a, true); }, w, h, 5)); }
+  return res;
+}
+const COLORS = { ink: ['먹', '#191a19'], green: ['초록', '#2f5d43'], brick: ['벽돌', '#8f4128'], blue: ['청색', '#1f3f8f'] }, mix = (g) => '#' + [1, 3, 5].map((i) => { const v = parseInt(COLORS[S.color][1].slice(i, i + 2), 16); return Math.round(v + (255 - v) * g).toString(16).padStart(2, '0'); }).join('');
+const houseLine = (s) => Math.max(0.95, Math.min(1.5, s / 24)); // 집 외곽선 굵기. 주인공은 집이라 맨 앞 나무도 이것의 0.6배로 그린다
+function drawTree(c, t, o, cam, T, style, far, fast, plain) { // far 0 앞 .. 1 뒤: 멀수록 선이 옅다
+  const Z = lines(t, cam, T.s, style, fast, plain), x = T.x + dot([...o, 0], cam.r) * T.s, y = T.y - dot([...o, 0], cam.u) * T.s, lw = houseLine(T.s) * (0.6 - 0.24 * far) * S.width; c.save(); if (cam.d < 0.03) { c.beginPath(); c.rect(0, 0, 9999, T.y + 0.5); c.clip(); } c.translate(x, y); c.lineJoin = 'round'; c.fillStyle = '#fff';
+  c.fill(Z.out, 'evenodd'); if (Z.lay.length) { c.save(); c.clip(Z.out, 'evenodd'); for (const L of Z.lay) { c.fill(L, 'evenodd'); c.strokeStyle = mix(0.7 + far * 0.2); c.lineWidth = lw * 0.7; c.stroke(L); } if (Z.dark) { c.strokeStyle = mix(0.5 + far * 0.36); c.lineWidth = lw * 0.55; c.stroke(Z.dark); } c.restore(); }
+  if (Z.shade) { c.save(); c.clip(Z.out, 'evenodd'); hatch(c, Z.shade, T.s, ...Z.box, mix(0.36 + far * 0.36)); c.restore(); }
+  c.strokeStyle = mix(0.45 + far * 0.38); c.lineWidth = lw * 0.6; c.stroke(Z.bits); c.strokeStyle = mix(0.16 + far * 0.6); c.lineWidth = lw; c.stroke(Z.out);
+  if (cam.d > 0.97) { const k = Math.max(4, 0.32 * T.s * t.k); c.lineWidth = lw; c.beginPath(); c.moveTo(-k, 0); c.lineTo(k, 0); c.moveTo(0, -k); c.lineTo(0, k); c.stroke(); } c.restore();
+}
+// 카드 #148 의 건물. 자료는 ../building.mjs 의 기록에서 나온다
+const { env: EN, wins: WINS, levels: LEV, frame: FRAME, depth: REC } = MODEL, [X0, X1] = EN.x, [Y0, Y1] = EN.y, TH = EN.inner - X0, CX = (X0 + X1) / 2, CY = (Y0 + Y1) / 2, MAN = [8, -3];
+const SHELL = [[X0, X1, Y0, Y1, 0, EN.roof], [X0, X1, Y0, Y0 + TH, EN.roof, EN.top], [X0, X1, Y1 - TH, Y1, EN.roof, EN.top], [X0, X0 + TH, Y0 + TH, Y1 - TH, EN.roof, EN.top], [X1 - TH, X1, Y0 + TH, Y1 - TH, EN.roof, EN.top]], BARE = FRAME.map((p) => p.b), casters = () => (S.skin ? SHELL : BARE);
+// 상자를 뒤에서 앞으로 줄 세운다. 두 상자를 가르는 모든 축에서 앞쪽일 때만 앞에 있는 것이다
+const inFront = (a, b, f) => { let n = 0; for (let k = 0; k < 3; k++) { if (Math.abs(f[k]) < 1e-6) continue; const lo = a[k * 2 + 1] <= b[k * 2] + 1e-6, hi = a[k * 2] >= b[k * 2 + 1] - 1e-6; if (!lo && !hi) continue; if (lo ? f[k] > 0 : f[k] < 0) n++; else return false; } return n > 0; };
+function backToFront(L, f) { const n = L.length, wait = new Int32Array(n), over = L.map(() => []); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j && inFront(L[i], L[j], f)) { over[j].push(i); wait[i]++; } const out = [], go = [], done = new Uint8Array(n); for (let i = 0; i < n; i++) if (!wait[i]) go.push(i); while (out.length < n) { let i = go.pop(); if (i === undefined) i = done.indexOf(0); if (done[i]) continue; done[i] = 1; out.push(i); for (const j of over[i]) if (--wait[j] === 0) go.push(j); } return out; }
+const pick = (ax, v, a, b) => (ax === 0 ? [v, a, b] : ax === 1 ? [a, v, b] : [a, b, v]); // 축 ax 에 수직인 면 위의 점
+// 같은 부재끼리 맞닿은 이음에는 선을 긋지 않는다
+const seams = new Map(); function edges(i, ax, hi) { const key = i * 6 + ax * 2 + hi; if (seams.has(key)) return seams.get(key); const { id, b } = FRAME[i], v = b[ax * 2 + hi], [p, q] = [0, 1, 2].filter((k) => k !== ax), out = []; for (const [e, g] of [[p, q], [q, p]]) for (const s of [0, 1]) { const w = b[e * 2 + s]; let iv = [[b[g * 2], b[g * 2 + 1]]]; for (const o of FRAME) if (o.b !== b && o.id === id && Math.abs(o.b[ax * 2 + hi] - v) < 1e-6 && Math.abs(o.b[e * 2 + 1 - s] - w) < 1e-6) iv = iv.flatMap(([m, n]) => [[m, Math.min(n, o.b[g * 2])], [Math.max(m, o.b[g * 2 + 1]), n]].filter(([x, y]) => y - x > 1e-6)); for (const [m, n] of iv) { const A = [], B = []; A[ax] = B[ax] = v; A[e] = B[e] = w; A[g] = m; B[g] = n; out.push([A, B]); } } seams.set(key, out); return out; }
+function house(c, cam, P, s, pl, fast) {
+  const { f } = cam, lw = houseLine(s), shape = (a) => { const o = new Path2D(); a.forEach((p, i) => (i ? o.lineTo(...P(p)) : o.moveTo(...P(p)))); o.closePath(); return o; }, line = (o, w) => { c.lineWidth = w; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round'; c.stroke(o); };
+  // 면 하나: 흰 바탕 → 위에 얹을 것 → 그림자 → 선
+  const face = (a, ax, v, side, over, own) => { const o = shape(a); c.fillStyle = '#fff'; c.fill(o); if (over) over(); if (S.shade) { const q = a.map(P), X = Math.min(...q.map((p) => p[0])), Y = Math.min(...q.map((p) => p[1])), W = Math.max(...q.map((p) => p[0])) - X, H = Math.max(...q.map((p) => p[1])) - Y; if (W > 1.5 && H > 1.5) { if (SUN[ax] * side <= 0.02) hatch(c, o, s, X, Y, W, H); else if (!fast || S.skin) { const sh = shadowOn(ax, v, side, pl, P, s, [X, Y, W, H], fast); if (sh) { c.save(); c.clip(o); hatch(c, sh, s, X, Y, W, H); c.restore(); } } } } if (own) { const e = new Path2D(); for (const [m, n] of own) { e.moveTo(...P(m)); e.lineTo(...P(n)); } line(e, lw * 0.8); } else line(o, lw); };
+  if (!S.skin) { for (const i of backToFront(BARE, f)) { const b = BARE[i]; for (const ax of [0, 1, 2]) { if (Math.abs(f[ax]) < 0.01) continue; const hi = f[ax] < 0 ? 1 : 0, [p, q] = [0, 1, 2].filter((k) => k !== ax), v = b[ax * 2 + hi]; if (ax === 2 && !hi) continue; face([[0, 0], [1, 0], [1, 1], [0, 1]].map(([m, n]) => pick(ax, v, b[p * 2 + m], b[q * 2 + n])), ax, v, hi ? 1 : -1, null, edges(i, ax, hi)); } } return; }
+  const rect = (ax, v, a0, a1, b0, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([m, n]) => pick(ax, v, m, n)), ix = [X0 + TH, X1 - TH], iy = [Y0 + TH, Y1 - TH];
+  if (f[2] < -0.01) { // 지붕은 난간 안으로 꺼져 있다: 바닥 → 먼 난간의 안쪽 면 → 난간 윗면 고리
+    face(rect(2, EN.roof, ...ix, ...iy), 2, EN.roof, 1); if (Math.abs(f[1]) > 0.01) { const v = f[1] > 0 ? iy[1] : iy[0]; face(rect(1, v, ...ix, EN.roof, EN.top), 1, v, f[1] > 0 ? -1 : 1); } if (Math.abs(f[0]) > 0.01) { const v = f[0] > 0 ? ix[1] : ix[0]; face(rect(0, v, ...iy, EN.roof, EN.top), 0, v, f[0] > 0 ? -1 : 1); }
+    const ring = shape(rect(2, EN.top, X0, X1, Y0, Y1)); ring.addPath(shape(rect(2, EN.top, ...ix, ...iy))); c.fillStyle = '#fff'; c.fill(ring, 'evenodd'); line(ring, lw); }
+  const wall = (ax, name, v, side, a0, a1) => face(rect(ax, v, a0, a1, 0, EN.top), ax, v, side, () => {
+    const L = new Path2D(); for (const z of LEV) { L.moveTo(...P(pick(ax, v, a0, z))); L.lineTo(...P(pick(ax, v, a1, z))); } line(L, lw * 0.45);
+    for (const w of WINS) { if (w.face !== name) continue; const at = (m0, m1, n0, n1) => shape(rect(ax, v, m0, m1, n0, n1)), [a, b] = w.u, [d, e] = w.z, g = 0.07; line(at(a, b, d, e), lw * 0.75); line(at(a - 0.1, b + 0.1, e, e + 0.2), lw * 0.45); /* 인방 */ line(at(a + g, b - g, d + (d > 0.05 ? g : 0), e - g), lw * 0.4);
+      if (S.shade && SUN[ax] * side > 0.02) { const k = REC / (SUN[ax] * side), dx = Math.max(-0.7, Math.min(0.7, -SUN[1 - ax] * k)), dz = Math.min(0.7, SUN[2] * k), o = at(a, b, d, e); o.addPath(at(Math.max(a, a + dx), Math.min(b, b + dx), d, e - dz)); const q = rect(ax, v, a, b, d, e).map(P), X = Math.min(...q.map((p) => p[0])), Y = Math.min(...q.map((p) => p[1])); hatch(c, o, s, X, Y, Math.max(...q.map((p) => p[0])) - X, Math.max(...q.map((p) => p[1])) - Y); } } });
+  if (Math.abs(f[1]) > 0.01) f[1] > 0 ? wall(1, 'S', Y0, -1, X0, X1) : wall(1, 'N', Y1, 1, X0, X1);
+  if (Math.abs(f[0]) > 0.01) f[0] > 0 ? wall(0, 'W', X0, -1, Y0, Y1) : wall(0, 'E', X1, 1, Y0, Y1);
+}
+function person(c, P, s, cam) { const q = P([MAN[0], MAN[1], 0]); c.fillStyle = INK; if (cam.d > 0.9) { c.beginPath(); c.ellipse(q[0], q[1], 0.24 * s, 0.14 * s, 0, 0, 7); c.fill(); return; } const h = 1.68 * s * cam.c, X = (v) => q[0] + v * h, Y = (v) => q[1] - v * h; c.beginPath(); c.arc(X(0.005), Y(0.935), 0.058 * h, 0, 7); c.fill(); c.beginPath(); c.moveTo(X(-0.03), Y(0.86)); c.bezierCurveTo(X(-0.15), Y(0.83), X(-0.12), Y(0.6), X(-0.115), Y(0.45)); c.lineTo(X(-0.08), Y(0.45)); c.lineTo(X(-0.1), Y(0)); c.lineTo(X(-0.035), Y(0)); c.lineTo(X(0), Y(0.42)); c.lineTo(X(0.055), Y(0)); c.lineTo(X(0.12), Y(0)); c.lineTo(X(0.08), Y(0.45)); c.lineTo(X(0.115), Y(0.46)); c.bezierCurveTo(X(0.12), Y(0.62), X(0.14), Y(0.83), X(0.035), Y(0.86)); c.closePath(); c.fill(); }
+
+
+function plants() { const w = SPECIES[S.sp].W / 2, n = (i) => (S.sp + i) % 6, main = { t: tree(S.sp, S.seed, 1), o: [X1 + 1.2 + w, 2] }, back = { t: tree(S.sp, S.seed + 23, 0.95), o: [2, Y1 + 1.5 + w] };
+  if (!S.many) return [main, back]; const a = SPECIES[n(1)].W / 2; return [main, back, { t: tree(n(1), S.seed + 5, 1), o: [X0 - 1.4 - a, 1] }, ...[[-9, 9, 0, 1], [-7, 19, 4, 1], [11, 19.5, 5, 1.1], [18.5, 20.5, 0, 1.05], [27, 17.5, 3, 1], [35, 14, 2, 1]].map((p, i) => ({ t: tree(n(p[2]), S.seed + 31 + i, p[3]), o: [p[0], p[1]] }))]; }
+function draw(fast) {
+    const cv = $('#cv'), W = cv.clientWidth, H = cv.clientHeight, dpr = fast ? Math.min(1.5, devicePixelRatio || 1) : Math.min(2, devicePixelRatio || 1); if (!W) return; const cam = camera(S.yaw, S.pitch), { r, u, f } = cam, pl = plants();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const see = (p) => { const a = dot(p, r), b = dot(p, u); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); };
+  for (const { t, o } of pl) { for (const c of t.clumps) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) see([c[0] + o[0] + a * c[3] * 1.1, c[1] + o[1] + b * c[3] * 1.1, c[2]]); see([...o, 0]); see([...o, t.H]); if (cam.d > 0.03) for (const c of t.clumps) for (const e of [-1.2, 1.2]) for (const d of [-0.62, 0.62]) see([c[0] + o[0] + c[2] * d + e * c[3], c[1] + o[1] + c[2] * 0.42 + e * c[3], 0]); } for (const x of EN.x) for (const y of EN.y) { for (const z of [0, EN.top]) see([x, y, z]); if (cam.d > 0.03) for (const d of [-0.62, 0.62]) see([x + EN.top * d, y + EN.top * 0.42, 0]); }
+  const s = Math.min((W - 28) / (x1 - x0), (H - 40) / (y1 - y0)), T = { s, x: W / 2 - (x0 + x1) / 2 * s, y: H / 2 + (y0 + y1) / 2 * s }, P = (p) => [T.x + dot(p, r) * s, T.y - dot(p, u) * s];
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  if (S.shade && cam.d > 0.03) { const g = shadowOn(2, 0, 1, pl, P, s, [0, 0, W, H], fast); if (g) hatch(c, g, s, 0, 0, W, H); }
+  const front = (o) => (f[1] >= 0 ? o[1] < Y0 : o[1] > Y1) || (o[1] >= Y0 && o[1] <= Y1 && (f[0] > 0 ? o[0] < X0 : o[0] > X1)), dep = (p) => p.o[0] * f[0] + p.o[1] * f[1]; pl.sort((a, b) => dep(b) - dep(a) || b.o[1] - a.o[1]);
+  // 멀리 있을수록 옅고 가늘게: 건물보다 얼마나 앞이고 뒤인지를 지금 보는 방향에서 잰다. 평면에서는 앞뒤가 없다
+  const farOf = (o) => Math.max(0, Math.min(1, ((o[1] - CY) * Math.cos(S.yaw) - (o[0] - CX) * Math.sin(S.yaw) - 3) / 20)) * 0.85 * Math.min(1, cam.c * 1.6);
+  const D = (p) => drawTree(c, p.t, p.o, cam, T, S.style, farOf(p.o), fast); pl.filter((p) => !front(p.o)).forEach(D); if (f[1] < 0) person(c, P, s, cam); house(c, cam, P, s, pl, fast); if (f[1] >= 0) person(c, P, s, cam); pl.filter((p) => front(p.o)).forEach(D);
+  if (cam.d < 0.03) { c.fillStyle = INK; c.fillRect(0, T.y - 0.6, W, 1.6); } window.__ready = true;
+}
+function thumbs() { document.querySelectorAll('#pick canvas').forEach((cv, i) => { const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr); const s = Math.min((H - 10) / 14.4, (W - 6) / 10.8); drawTree(c, tree(i, S.seed, 1), [0, 0], camera(0, 0), { s, x: W / 2, y: H - 3 }, 0, 0, false, true); c.fillStyle = INK; c.fillRect(8, H - 3, W - 16, 1.2); }); }
+$('#pick').innerHTML = SPECIES.map((s, i) => `<button data-i="${i}"><canvas></canvas>${s.name}</button>`).join('');
+$('#color').innerHTML = Object.entries(COLORS).map(([k, v]) => `<button data-k="${k}" aria-label="${v[0]}"><i style="--c:${v[1]}"></i></button>`).join('');
+function ui() { const on = (id, k, v) => document.querySelectorAll(id + ' button').forEach((b) => b.setAttribute('aria-pressed', b.dataset[k] === String(v))); on('#view', 'v', S.view); on('#style', 's', S.style); on('#many', 'm', S.many); on('#pick', 'i', S.sp); on('#color', 'k', S.color); on('#skin', 'n', S.skin); on('#shade', 'h', S.shade); $('#sunbox').hidden = !S.shade; $('#sun').value = S.sun; }
+let raf = 0, at = null; const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => draw(!!at)); };
+$('#view').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; S.view = v; ui(); const [a, b] = VIEW[v], y = S.yaw, p = S.pitch, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420; const f = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)), e = k * k * (3 - 2 * k); S.yaw = y + (a - y) * e; S.pitch = p + (b - p) * e; draw(k < 1); if (k < 1) raf = requestAnimationFrame(f); }; cancelAnimationFrame(raf); raf = requestAnimationFrame(f); };
+$('#style').onclick = (e) => { if (e.target.dataset.s) { S.style = +e.target.dataset.s; ui(); soon(); } }; $('#many').onclick = (e) => { if (e.target.dataset.m) { S.many = +e.target.dataset.m; ui(); soon(); } };
+$('#skin').onclick = (e) => { if (e.target.dataset.n) { S.skin = +e.target.dataset.n; ui(); soon(); } };
+$('#color').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.color = b.dataset.k; ui(); soon(); thumbs(); } }; $('#width').oninput = (e) => { S.width = +e.target.value; soon(); }; $('#width').onchange = () => thumbs();
+$('#shade').onclick = (e) => { if (e.target.dataset.h) { S.shade = +e.target.dataset.h; ui(); soon(); } }; $('#sun').oninput = (e) => { S.sun = +e.target.value; setSun(); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => draw(true)); }; $('#sun').onchange = soon;
+$('#pick').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.sp = +b.dataset.i; ui(); soon(); } }; $('#seed').onclick = () => { S.seed++; soon(); thumbs(); };
+const cv = $('#cv'); cv.onpointerdown = (e) => { at = [e.clientX, e.clientY, S.yaw, S.pitch]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = (e) => { if (!at) return; const dx = e.clientX - at[0], dy = e.pointerType === 'mouse' ? e.clientY - at[1] : 0; if (Math.abs(dx) + Math.abs(dy) < 4) return; S.yaw = at[2] - dx * 0.008; S.pitch = Math.max(0, Math.min(Math.PI / 2, at[3] + dy * 0.006)); if (S.pitch < 0.05) S.pitch = 0.3; S.view = ''; ui(); soon(); }; cv.onpointerup = cv.onpointercancel = () => { if (at) { at = null; S.yaw = Math.atan2(Math.sin(S.yaw), Math.cos(S.yaw)); soon(); } };
+new ResizeObserver(() => { soon(); thumbs(); }).observe(cv); ui();
+}
+</script>
+</body>
+</html>
