@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>반쯤 사실적인 색 v0: 재료 넷 × 사실적인 정도 넷을 같은 건물에서 견주기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>반쯤 사실적인 색 v0: 재료 넷 × 사실적인 정도 넷을 같은 건물에서 견주기</h1>
+<p class="meta">2026-12-28 · research · 이슈 #152 · R-2026-12-28-semi-real-color</p>
+<div class="abstract"><b>초록</b>책임자가 원한 것은 흑백 도면에 강조색을 얹은 그림이 아니라 &quot;지으면 대략 이런 느낌&quot;을 주는 색이다. 이 보고서는 #148 의 5층 건물 한 채를 같은 시점에 두고 재료 넷(벽돌, 콘크리트, 금속 판, 나무)과 사실적인 정도 넷(거의 흑백, 옅은 재료색, 또렷한 재료색, 질감 약간)을 바꿔 칠했다. 땅·하늘·그림자·선·나무·꽃은 연못 팔레트 그대로 두고, 벽과 인방, 줄눈, 벽 두께와 창 깊이만 재료가 정하게 했다. 색은 한 줄의 규칙으로 뽑는다: 연못의 벽(종이)에서 재료의 실제 색 쪽으로 밝기를 더 많이, 채도를 더 적게 옮기고, 채도에 상한을 둔다. 같은 그림을 헤드리스 브라우저에서 재 보니 재료끼리의 차이는 정도와 함께 커지지만 콘크리트와 금속은 끝까지 가깝고, 둘을 가르는 것은 색보다 줄눈이었다. 하나씩 끄고 켜 보면 그림을 가장 많이 바꾸는 것은 재료색과 볕·그늘이고 선은 적게 바꾸지만, 선이 없으면 도면다움이 사라진다. 그래서 &#39;질감 약간&#39;을 추천한다. 재료의 실제 색은 이번에 출처를 열지 못해 추정이다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 16</span><span class="badge g-2차자료">2차자료 1</span><span class="badge g-추정">추정 6</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>재료의 색을 얼마나 덜어 내야 재료는 알아보이면서 도면처럼 단정한가.</li><li>재료를 바꿔도 화면 전체의 온도가 한결같으려면 색을 어떻게 옮겨야 하나.</li><li>선, 볕과 그늘, 재료색 가운데 무엇이 &quot;실제 느낌&quot;을 가장 많이 내나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 출발점: 바탕은 연못, 바뀌는 것은 벽</a><a href="#s2">2. 색을 뽑는 규칙: 밝기는 많이, 채도는 적게</a><a href="#s3">3. 얼마나 덜어 내야 알아보이나</a><a href="#s4">4. 온도를 한결같이: 종이의 따뜻함이 물러난다</a><a href="#s5">5. 무엇이 실제 느낌을 내나</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 출발점: 바탕은 연못, 바뀌는 것은 벽</h2>
+<p>책임자는 12-27 회의에서 흑백 위의 강조색이 아니라 &quot;실제로 어떨지 간단하게만 느낄&quot; 색을 원했고, 무엇보다 보이는 것이 좋아야 한다고 했다 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>. 나무와 초화류의 그림체는 이미 확정이고 배색만 열려 있다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. 그래서 이번 시험은 나무와 꽃, 땅과 하늘, 그림자와 선을 #148 의 <strong>연못 팔레트</strong>, 곧 볕 드는 면은 아주 옅고 따뜻하게, 그늘·유리·선은 차갑게 둔 배색 <sup class="refs"><a class="ref" href="#C1">C1</a></sup> 그대로 두고 건물의 벽만 바꾼다.</p>
+<p>벽이 바뀌면 색만 바뀌지 않는다. #138 은 같은 창을 재료마다 지으면 벽 두께가 0.20~0.44 m, 창 깊이가 0.07~0.19 m 로 달라진다고 적었다 <sup class="refs"><a class="ref" href="#C2">C2~C5</a></sup>. 뷰어는 이 값을 받아 난간의 두께와 창 머리 그늘의 폭을 재료마다 바꾼다 (<a class="fref" href="#F3">F3</a>). 벽돌의 그늘이 가장 깊고 나무 사이딩의 그늘이 가장 얕다.</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 360" role="img" aria-label="M2 치장 벽돌 공간쌓기" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="39.45,317 54.7,317 54.7,179.75 39.45,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="54.7,317 85.2,317 85.2,179.75 54.7,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,317 39.45,317 39.45,179.75 12,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="85.2,317 146.2,317 146.2,179.75 85.2,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="69.95,179.75 69.95,88.25" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="12,179.75 12,88.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="12" y="36.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">두께 0.44</text>
+    <text x="79.1" y="103.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">유리 0.19</text>
+    
+  </svg><div class="panel-title">(a) M2 치장 벽돌 공간쌓기</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 360" role="img" aria-label="M1 노출 콘크리트" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="73,317 103.5,317 103.5,179.75 73,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,317 73,317 73,179.75 12,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="103.5,317 107.31,317 107.31,179.75 103.5,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="57.75,179.75 57.75,88.25" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="12,179.75 12,88.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="12" y="36.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">두께 0.31</text>
+    <text x="66.9" y="103.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">유리 0.15</text>
+    
+  </svg><div class="panel-title">(b) M1 노출 콘크리트</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 360" role="img" aria-label="M4 금속 판" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="13.22,317 31.52,317 31.52,179.75 13.22,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="31.52,317 62.02,317 62.02,179.75 31.52,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,317 13.22,317 13.22,179.75 12,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="62.02,317 123.02,317 123.02,179.75 62.02,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="48.6,179.75 48.6,88.25" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="12,179.75 12,88.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="12" y="36.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">두께 0.36</text>
+    <text x="57.75" y="103.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">유리 0.12</text>
+    
+  </svg><div class="panel-title">(c) M4 금속 판</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 360" role="img" aria-label="M8 목재 사이딩" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="18.1,317 24.2,317 24.2,179.75 18.1,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="27.86,317 70.56,317 70.56,179.75 27.86,179.75" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,317 18.1,317 18.1,179.75 12,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="24.2,317 27.86,317 27.86,179.75 24.2,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.56,317 74.37,317 74.37,179.75 70.56,179.75" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="33.35,179.75 33.35,88.25" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="12,179.75 12,88.25" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="12" y="36.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">두께 0.20</text>
+    <text x="42.5" y="103.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">유리 0.07</text>
+    <g class="fig-scale"><line x1="12" y1="352" x2="317.00" y2="352" /><text x="323.00" y="352" dominant-baseline="central">1m</text></g>
+  </svg><div class="panel-title">(d) M8 목재 사이딩</div></div></div>
+<figcaption><b>F3</b> 벽 두께와 창 깊이. 창 옆을 자른 평면의 일부로, 왼쪽이 밖이다. 칠한 겹은 단단한 층(벽돌, 콘크리트, RC, 판), 옅은 겹은 공기층과 단열이다. 굵은 파란 선이 유리 자리로, 겉면에서 유리까지가 창 깊이다. 같은 건물이 재료만 바꿔도 벽 두께는 0.20~0.44 m, 창 깊이는 0.07~0.19 m 로 바뀌고, 그것이 뷰어의 난간 두께와 창 그늘 폭을 정한다. 근거 <sup class="refs"><a class="ref" href="#C2">C2~C5</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<aside class="note">돌려 보는 뷰어와 비교 도판은 이 보고서 폴더의 viewer/index.html, viewer/plate.html 이다. 아티팩트로는 https://claude.ai/artifact/GhzzyZyWT9T6yHbknWB7sH (뷰어 아래 &quot;비교 도판 →&quot;). 재료와 정도를 바꾸고 옆으로 끌어 돌려 본다. 휴대폰에서도 된다.</aside>
+<p>재료마다 고른 실제 색은 대표값이다. 붉은 치장 벽돌, 약간 노란 회색의 노출 콘크리트, 푸른 회색의 미리 풍화한 아연 판, 꿀색의 새 낙엽송·시더 사이딩이다 <sup class="refs"><a class="ref" href="#C9">C9~C12</a></sup>. 제조사 견본과 측색 자료를 찾았으나 이 세션에서는 열지 못해 모두 추정이다. 우리 말로 바꾸면, 이 값은 규칙을 시험하기 위한 자리표시이고 나중에 실제 값으로 갈아 끼운다.</p>
+</section>
+<section id="s2"><h2>2. 색을 뽑는 규칙: 밝기는 많이, 채도는 적게</h2>
+<p>화면 색은 연못의 벽 색(종이)과 재료의 실제 색 사이에 놓는다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. <strong>사실적인 정도</strong>, 곧 종이에서 재료 쪽으로 얼마나 옮기나를 밝기와 채도에 따로 매긴다. 밝기는 20·40·65% 를, 채도는 6·35·65% 만 옮기고 채도는 0.065 에서 자른다 (<a class="fref" href="#F1">F1</a>). 밝기를 더 많이 옮기는 까닭은 색연필 계획안이나 옅은 채색 축측이 재료를 채도보다 밝기와 옅은 기미로 말하는 일이 많고, 요즘 건축 도면의 배색이 채도를 누르는 흐름과도 맞아서다 <sup class="refs"><a class="ref" href="#C23">C23</a>, <a class="ref" href="#C8">C8</a></sup>. 연못에서 가장 진한 색(꽃, 채도 0.094)보다 벽이 진하지 않게 하려는 것이 상한이다 <sup class="refs"><a class="ref" href="#C1">C1</a></sup>.</p>
+<figure id="F1" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 159" role="img" aria-label="벽돌" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="36.22,133.1 36.22,14.69" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="36.22,133.1 184.24,133.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <circle cx="176.09" cy="124.34" r="3.77" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="36.22,31.91 184.24,31.91 184.24,23.3 36.22,23.3" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="132.43,133.1 132.43,14.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="55.46,44.16 92.32,63.97 129.77,89.31" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="135.12" y="16.84" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">상한</text>
+    <g><polyline points="53.98,23.95 176.09,124.34" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="170.77,113.49 176.09,124.34 164.42,121.22" style="fill:var(--text-muted)" /></g>
+    <g><circle cx="53.98" cy="23.95" r="4" style="fill:var(--text-secondary)" /><text x="61.98" y="15.95" class="fig-text-s" style="fill:var(--text-secondary)">P</text></g>
+    <text x="176.09" y="135.64" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">R</text>
+    <g><circle cx="55.46" cy="44.16" r="4" style="fill:var(--fig-accent)" /><text x="63.46" y="36.16" class="fig-text-s" style="fill:var(--fig-accent)">0</text></g>
+    <g><circle cx="92.32" cy="63.97" r="4" style="fill:var(--fig-accent)" /><text x="100.32" y="55.97" class="fig-text-s" style="fill:var(--fig-accent)">1</text></g>
+    <g><circle cx="129.77" cy="89.31" r="4" style="fill:var(--fig-accent)" /><text x="137.77" y="81.31" class="fig-text-s" style="fill:var(--fig-accent)">2</text></g>
+    <text x="33.53" y="68.51" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">밝기</text>
+    <text x="184.24" y="139.83" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">채도 →</text>
+    
+  </svg><div class="panel-title">(a) 벽돌</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 159" role="img" aria-label="콘크리트" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="36.22,133.1 36.22,14.69" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="36.22,133.1 184.24,133.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <circle cx="49.25" cy="72.5" r="3.77" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="36.22,31.91 184.24,31.91 184.24,23.3 36.22,23.3" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="132.43,133.1 132.43,14.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="48.06,33.74 48.21,43.65 48.95,55.42" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="135.12" y="16.84" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">상한</text>
+    <g><polyline points="53.98,23.95 49.25,72.5" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="55.29,62.04 49.25,72.5 45.34,61.07" style="fill:var(--text-muted)" /></g>
+    <g><circle cx="53.98" cy="23.95" r="4" style="fill:var(--text-secondary)" /><text x="61.98" y="15.95" class="fig-text-s" style="fill:var(--text-secondary)">P</text></g>
+    <text x="49.25" y="83.8" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">R</text>
+    <g><circle cx="48.06" cy="33.74" r="4" style="fill:var(--fig-accent)" /><text x="56.06" y="25.74" class="fig-text-s" style="fill:var(--fig-accent)">0</text></g>
+    <g><circle cx="48.21" cy="43.65" r="4" style="fill:var(--fig-accent)" /><text x="56.21" y="35.65" class="fig-text-s" style="fill:var(--fig-accent)">1</text></g>
+    <g><circle cx="48.95" cy="55.42" r="4" style="fill:var(--fig-accent)" /><text x="56.95" y="47.42" class="fig-text-s" style="fill:var(--fig-accent)">2</text></g>
+    <text x="33.53" y="68.51" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">밝기</text>
+    <text x="184.24" y="139.83" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">채도 →</text>
+    
+  </svg><div class="panel-title">(b) 콘크리트</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 159" role="img" aria-label="금속 판" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="36.22,133.1 36.22,14.69" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="36.22,133.1 184.24,133.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <circle cx="53.24" cy="95" r="3.77" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="36.22,31.91 184.24,31.91 184.24,23.3 36.22,23.3" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="132.43,133.1 132.43,14.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="46.58,38.29 37.85,52.54 42.88,70.11" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="135.12" y="16.84" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">상한</text>
+    <g><polyline points="53.98,23.95 53.24,95" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="58.35,84.05 53.24,95 48.35,83.95" style="fill:var(--text-muted)" /></g>
+    <g><circle cx="53.98" cy="23.95" r="4" style="fill:var(--text-secondary)" /><text x="61.98" y="15.95" class="fig-text-s" style="fill:var(--text-secondary)">P</text></g>
+    <text x="53.24" y="106.3" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">R</text>
+    <g><circle cx="46.58" cy="38.29" r="4" style="fill:var(--fig-accent)" /><text x="54.58" y="30.29" class="fig-text-s" style="fill:var(--fig-accent)">0</text></g>
+    <g><circle cx="37.85" cy="52.54" r="4" style="fill:var(--fig-accent)" /><text x="45.85" y="44.54" class="fig-text-s" style="fill:var(--fig-accent)">1</text></g>
+    <g><circle cx="42.88" cy="70.11" r="4" style="fill:var(--fig-accent)" /><text x="50.88" y="62.11" class="fig-text-s" style="fill:var(--fig-accent)">2</text></g>
+    <text x="33.53" y="68.51" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">밝기</text>
+    <text x="184.24" y="139.83" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">채도 →</text>
+    
+  </svg><div class="panel-title">(c) 금속 판</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 159" role="img" aria-label="나무" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="36.22,133.1 36.22,14.69" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="36.22,133.1 184.24,133.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <circle cx="159.96" cy="86.3" r="3.77" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke"><title>매스</title></circle>
+    <polygon points="36.22,31.91 184.24,31.91 184.24,23.3 36.22,23.3" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="132.43,133.1 132.43,14.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="54.28,36.63 86.99,48.88 120.89,64.45" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="135.12" y="16.84" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">상한</text>
+    <g><polyline points="53.98,23.95 159.96,86.3" style="fill:none;stroke:var(--text-muted);stroke-width:1.4" /><polygon points="153.01,76.41 159.96,86.3 147.94,85.03" style="fill:var(--text-muted)" /></g>
+    <g><circle cx="53.98" cy="23.95" r="4" style="fill:var(--text-secondary)" /><text x="61.98" y="15.95" class="fig-text-s" style="fill:var(--text-secondary)">P</text></g>
+    <text x="159.96" y="97.6" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text-secondary)">R</text>
+    <g><circle cx="54.28" cy="36.63" r="4" style="fill:var(--fig-accent)" /><text x="62.28" y="28.63" class="fig-text-s" style="fill:var(--fig-accent)">0</text></g>
+    <g><circle cx="86.99" cy="48.88" r="4" style="fill:var(--fig-accent)" /><text x="94.99" y="40.88" class="fig-text-s" style="fill:var(--fig-accent)">1</text></g>
+    <g><circle cx="120.89" cy="64.45" r="4" style="fill:var(--fig-accent)" /><text x="128.89" y="56.45" class="fig-text-s" style="fill:var(--fig-accent)">2</text></g>
+    <text x="33.53" y="68.51" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">밝기</text>
+    <text x="184.24" y="139.83" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">채도 →</text>
+    
+  </svg><div class="panel-title">(d) 나무</div></div></div>
+<figcaption><b>F1</b> 색을 뽑는 규칙. 칸마다 세로가 밝기(OKLCH L, 0.45~1.0), 가로가 채도(C, 0~0.10)다. 왼쪽 위의 점 P 는 연못의 벽(종이) 색이고, 아래의 큰 점 R 은 재료의 실제 색(추정)이다. 정도 0·1·2 의 화면 색은 P 와 R 사이에 놓이되 밝기는 R 쪽으로 20·40·65%, 채도는 6·35·65% 만 옮긴다. 세로 점선은 채도 상한 0.065, 회색 띠는 연못의 볕 드는 면(밝기 0.92~0.96)이다. 정도 3 은 2 와 같은 색에 줄눈을 더한 것이라 점이 같다. 근거 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C9">C9~C13</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>규칙의 결과로 정도 2 의 벽은 벽돌이 가장 어둡고 진하고, 나무가 따뜻하고 밝으며, 콘크리트와 금속은 거의 무채색으로 밝기와 색 기운만 조금 다르다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 정도 0 은 넷이 거의 같은 종이 색이다. 이름 그대로 &quot;거의 흑백&quot;이고, 재료는 밝기의 기미로만 남는다.</p>
+<p><strong>질감 약간</strong>은 색을 더하지 않고 줄눈과 결의 기미만 긋는다 (<a class="fref" href="#C14">C14</a>, <a class="fref" href="#F2">F2</a>). 벽돌은 켜마다 밝은 모르타르 선, 콘크리트는 거푸집 판 이음과 폼타이 구멍, 금속은 판 폭마다 세로 줄눈, 나무는 판마다 겹친 그늘 선이다. 건물 전체를 볼 때처럼 줄 간격이 화면에서 3 px 보다 촘촘해지면 몇 줄에 하나만 옅게 그어 면이 회색으로 뭉개지지 않게 했다. 사진 질감, 반사, 번짐은 쓰지 않았다.</p>
+<figure id="F2" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 177" role="img" aria-label="벽돌 · 창 깊이 0.19" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="12,162.2 195,162.2" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,159.13 195,159.13" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,156.07 195,156.07" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,153 195,153" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,149.94 195,149.94" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,146.87 195,146.87" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,143.81 195,143.81" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,140.74 195,140.74" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,137.68 195,137.68" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,134.61 195,134.61" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,131.54 195,131.54" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,128.48 195,128.48" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,125.41 195,125.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,122.35 57.75,122.35" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,122.35 195,122.35" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,119.28 57.75,119.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,119.28 195,119.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,116.22 57.75,116.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,116.22 195,116.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,113.15 57.75,113.15" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,113.15 195,113.15" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,110.09 57.75,110.09" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,110.09 195,110.09" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,107.02 57.75,107.02" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,107.02 195,107.02" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,103.96 57.75,103.96" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,103.96 195,103.96" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,100.89 57.75,100.89" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,100.89 195,100.89" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,97.83 57.75,97.83" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,97.83 195,97.83" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,94.76 57.75,94.76" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,94.76 195,94.76" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,91.7 57.75,91.7" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,91.7 195,91.7" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,88.63 57.75,88.63" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,88.63 195,88.63" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,85.57 57.75,85.57" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,85.57 195,85.57" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,82.5 57.75,82.5" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,82.5 195,82.5" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,79.44 57.75,79.44" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,79.44 195,79.44" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,76.37 57.75,76.37" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,76.37 195,76.37" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,73.31 57.75,73.31" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,73.31 195,73.31" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,70.24 57.75,70.24" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,70.24 195,70.24" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,67.17 57.75,67.17" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,67.17 195,67.17" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,64.11 57.75,64.11" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,64.11 195,64.11" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,61.04 57.75,61.04" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,61.04 195,61.04" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,57.98 57.75,57.98" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,57.98 195,57.98" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,54.91 57.75,54.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,54.91 195,54.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,51.85 53.18,51.85" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="153.83,51.85 195,51.85" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,48.78 53.18,48.78" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="153.83,48.78 195,48.78" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,45.72 195,45.72" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,42.65 195,42.65" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,39.59 195,39.59" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,36.52 195,36.52" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,33.46 195,33.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,30.39 195,30.39" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,27.33 195,27.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,24.26 195,24.26" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,21.2 195,21.2" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,18.13 195,18.13" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,15.07 195,15.07" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="53.18,54.91 153.83,54.91 153.83,45.76 53.18,45.76" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="57.75,54.91 149.25,54.91 149.25,72.3 57.75,72.3" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 그늘</title></polygon>
+    <polygon points="12,165.26 195,165.26 195,12 12,12" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.75,125.41 149.25,125.41 149.25,54.91 57.75,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polyline points="103.5,125.41 103.5,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="2.85,165.26 204.15,165.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="103.5" y="64.06" text-anchor="middle" dominant-baseline="central" class="fig-label">그늘</text>
+    
+  </svg><div class="panel-title">(a) 벽돌 · 창 깊이 0.19</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 177" role="img" aria-label="콘크리트 · 창 깊이 0.15" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="12,124.09 57.75,124.09" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,124.09 195,124.09" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,82.91 57.75,82.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,82.91 195,82.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,41.74 195,41.74" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="94.35,165.26 94.35,125.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="94.35,54.91 94.35,12" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="176.7,165.26 176.7,12" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="57.75,54.91 149.25,54.91 149.25,68.64 57.75,68.64" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 그늘</title></polygon>
+    <circle cx="25.73" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="80.63" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="108.08" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="135.53" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="154.97" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="25.73" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="80.63" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="108.08" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="135.53" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="134.38" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="25.73" cy="113.79" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="113.79" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="113.79" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="113.79" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="25.73" cy="93.21" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="93.21" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="93.21" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="93.21" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="25.73" cy="72.62" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="72.62" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="72.62" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="72.62" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="25.73" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="80.63" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="108.08" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="135.53" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="52.03" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="25.73" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="53.17" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="80.63" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="108.08" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="135.53" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="162.98" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <circle cx="190.43" cy="31.44" r="1.37" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke"><title>너머</title></circle>
+    <polygon points="12,165.26 195,165.26 195,12 12,12" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.75,125.41 149.25,125.41 149.25,54.91 57.75,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polyline points="103.5,125.41 103.5,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="2.85,165.26 204.15,165.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="103.5" y="64.06" text-anchor="middle" dominant-baseline="central" class="fig-label">그늘</text>
+    
+  </svg><div class="panel-title">(b) 콘크리트 · 창 깊이 0.15</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 177" role="img" aria-label="금속 판 · 창 깊이 0.12" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="57.75,165.26 57.75,125.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="57.75,54.91 57.75,12" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="103.5,165.26 103.5,125.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="103.5,54.91 103.5,12" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,165.26 149.25,125.41" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,54.91 149.25,12" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,88.86 57.75,88.86" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,88.86 195,88.86" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="57.75,54.91 149.25,54.91 149.25,65.89 57.75,65.89" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 그늘</title></polygon>
+    <polygon points="12,165.26 195,165.26 195,12 12,12" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.75,125.41 149.25,125.41 149.25,54.91 57.75,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polyline points="103.5,125.41 103.5,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="2.85,165.26 204.15,165.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="103.5" y="64.06" text-anchor="middle" dominant-baseline="central" class="fig-label">그늘</text>
+    
+  </svg><div class="panel-title">(c) 금속 판 · 창 깊이 0.12</div></div><div class="panel" style="flex:0 1 207px"><svg viewBox="0 0 207 177" role="img" aria-label="나무 · 창 깊이 0.07" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="12,158.4 195,158.4" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,151.54 195,151.54" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,144.68 195,144.68" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,137.81 195,137.81" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,130.95 195,130.95" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,124.09 57.75,124.09" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,124.09 195,124.09" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,117.22 57.75,117.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,117.22 195,117.22" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,110.36 57.75,110.36" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,110.36 195,110.36" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,103.5 57.75,103.5" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,103.5 195,103.5" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,96.64 57.75,96.64" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,96.64 195,96.64" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,89.78 57.75,89.78" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,89.78 195,89.78" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,82.91 57.75,82.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,82.91 195,82.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,76.05 57.75,76.05" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,76.05 195,76.05" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,69.19 57.75,69.19" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,69.19 195,69.19" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,62.33 57.75,62.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,62.33 195,62.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,55.46 57.75,55.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="149.25,55.46 195,55.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,48.6 195,48.6" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,41.74 195,41.74" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,34.88 195,34.88" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,28.01 195,28.01" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,21.15 195,21.15" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="12,14.29 195,14.29" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="57.75,54.91 149.25,54.91 149.25,61.32 57.75,61.32" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역: 그늘</title></polygon>
+    <polygon points="12,165.26 195,165.26 195,12 12,12" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.75,125.41 149.25,125.41 149.25,54.91 57.75,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polyline points="103.5,125.41 103.5,54.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="2.85,165.26 204.15,165.26" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <text x="103.5" y="64.06" text-anchor="middle" dominant-baseline="central" class="fig-label">그늘</text>
+    <g class="fig-scale"><line x1="12" y1="169" x2="57.75" y2="169" /><text x="63.75" y="169" dominant-baseline="central">1m</text></g>
+  </svg><div class="panel-title">(d) 나무 · 창 깊이 0.07</div></div></div>
+<figcaption><b>F2</b> 질감 약간 단계의 줄눈과 결. 같은 창 한 칸(폭 4, 층높이 3.35, 창 2.0 × 1.54)을 재료마다 그렸다. (a) 벽돌: 켜 0.067 과 창 머리 인방, (b) 콘크리트: 거푸집 판 0.9 × 1.8 의 이음과 폼타이 구멍, (c) 금속 판: 판 폭 1.0 의 세로 줄눈과 층 가운데 가로 이음, (d) 나무: 판 노출 0.15 의 겹친 판 선. 창 머리 아래의 칠한 띠는 해 높이 약 27도에서 창 깊이가 만드는 그늘이라 재료마다 폭이 다르다. 화면에서 줄 간격이 3 px 보다 촘촘해지면 몇 줄에 하나만 옅게 긋는다. 근거 <sup class="refs"><a class="ref" href="#C2">C2~C5</a>, <a class="ref" href="#C14">C14</a></sup>. (입면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span></div>
+</figure>
+</section>
+<section id="s3"><h2>3. 얼마나 덜어 내야 알아보이나</h2>
+<p>같은 시점의 두 그림을 화소마다 견주면, 재료 여섯 짝의 평균 차이는 정도 0·1·2 에서 9·17·26 으로 정도와 함께 커진다 (<a class="fref" href="#C16">C16</a>, <a class="fref" href="#F4">F4</a>). 바탕이 같아 차이는 건물 몫만큼만 나온다.</p>
+<p>가장 늦게 갈라지는 짝은 콘크리트와 금속이다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 둘 다 실제 색이 거의 무채색이라, 색을 아무리 옮겨도 밝기와 아주 옅은 온도 차이만 남는다. 정도 3 에서 평균 차이는 오히려 조금 줄지만(26 → 23), 이름을 가리고 볼 때 둘을 가르는 것은 줄눈의 꼴이다: 거푸집 판의 네모와 타이 구멍, 판 줄눈의 세로선 (<a class="fref" href="#F2">F2</a>). 우리 해석으로는 무채색 재료는 색이 아니라 단위의 꼴로 알아본다. 이 판단은 답을 알고 본 것이라 비교 도판 2절의 가린 그림으로 책임자가 다시 확인해야 한다.</p>
+<figure id="F4">
+<svg viewBox="0 0 640 437" role="img" aria-label="정도가 오르면 재료가 서로 얼마나 달라 보이나. 가로는 정도 0~3, 세로는 같은 시점의 두 그림(560 × 470 px)을 화소마다 견준 OKLab 차이의 평균(×1000)이다. 굵은 선은 재료 여섯 짝의 평균, 가는 선은 가장 덜 다른 짝이다. 땅·나무·하늘이 같아 숫자는 건물 몫만큼 작다. 정도 3 은 줄눈이 벽의 평균 색을 종이 쪽으로 당겨 2 보다 조금 내려간다. 근거 [C16, C17]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="57.83,379.2 582.17,379.2" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="57.83,379.2 57.83,40.91" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="57.83,260.8 582.17,260.8" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="57.83,142.4 582.17,142.4" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="108.57,308.16 252.34,250.14 396.11,176.74 539.89,180.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="108.57,269.09 252.34,183.84 396.11,76.1 539.89,104.51" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="49.37" y="260.8" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">10</text>
+    <text x="49.37" y="142.4" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">20</text>
+    <g><circle cx="108.57" cy="269.09" r="4" style="fill:var(--fig-accent)" /><text x="116.57" y="261.09" class="fig-text-s" style="fill:var(--fig-accent)">9</text></g>
+    <g><circle cx="252.34" cy="183.84" r="4" style="fill:var(--fig-accent)" /><text x="260.34" y="175.84" class="fig-text-s" style="fill:var(--fig-accent)">17</text></g>
+    <g><circle cx="396.11" cy="76.1" r="4" style="fill:var(--fig-accent)" /><text x="404.11" y="68.1" class="fig-text-s" style="fill:var(--fig-accent)">26</text></g>
+    <g><circle cx="539.89" cy="104.51" r="4" style="fill:var(--fig-accent)" /><text x="547.89" y="96.51" class="fig-text-s" style="fill:var(--fig-accent)">23</text></g>
+    <g><circle cx="108.57" cy="308.16" r="4" style="fill:var(--text-secondary)" /><text x="116.57" y="300.16" class="fig-text-s" style="fill:var(--text-secondary)">6 금속 판·나무</text></g>
+    <g><circle cx="252.34" cy="250.14" r="4" style="fill:var(--text-secondary)" /><text x="260.34" y="242.14" class="fig-text-s" style="fill:var(--text-secondary)">11 콘크리트·금속 판</text></g>
+    <g><circle cx="396.11" cy="176.74" r="4" style="fill:var(--text-secondary)" /><text x="404.11" y="168.74" class="fig-text-s" style="fill:var(--text-secondary)">17 콘크리트·금속 판</text></g>
+    <g><circle cx="539.89" cy="180.29" r="4" style="fill:var(--text-secondary)" /><text x="547.89" y="172.29" class="fig-text-s" style="fill:var(--text-secondary)">17 콘크리트·금속 판</text></g>
+    <text x="108.57" y="400.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0 거의 흑백</text>
+    <text x="252.34" y="400.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">1 옅은 재료색</text>
+    <text x="396.11" y="400.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2 또렷한 재료색</text>
+    <text x="539.89" y="400.34" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">3 질감 약간</text>
+    
+  </svg>
+<figcaption><b>F4</b> 정도가 오르면 재료가 서로 얼마나 달라 보이나. 가로는 정도 0~3, 세로는 같은 시점의 두 그림(560 × 470 px)을 화소마다 견준 OKLab 차이의 평균(×1000)이다. 굵은 선은 재료 여섯 짝의 평균, 가는 선은 가장 덜 다른 짝이다. 땅·나무·하늘이 같아 숫자는 건물 몫만큼 작다. 정도 3 은 줄눈이 벽의 평균 색을 종이 쪽으로 당겨 2 보다 조금 내려간다. 근거 <sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>그래서 첫 질문의 답은 둘로 나뉜다. 벽돌과 나무는 &#39;옅은 재료색&#39;에서 이미 알아보이고, &#39;또렷한 재료색&#39;에서 벽이 꽤 무거워진다. 콘크리트와 금속은 색만으로는 끝까지 애매하고 &#39;질감 약간&#39;이 있어야 갈린다.</p>
+</section>
+<section id="s4"><h2>4. 온도를 한결같이: 종이의 따뜻함이 물러난다</h2>
+<p>화면 전체의 평균 채도는 재료 넷 × 정도 넷에서 0.018~0.029, 평균 밝기는 0.78~0.84 로 좁은 띠 안에 있다 (<a class="fref" href="#C21">C21</a>, <a class="fref" href="#F6">F6</a>). 땅·하늘·나무가 화면의 대부분이고 벽의 채도에 상한을 둔 덕이다.</p>
+<p>따뜻함(b)은 재료를 따라 갈린다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 정도 0 에서 넷은 같은 따뜻한 종이이고, 정도 2 에서 나무와 벽돌은 더 따뜻해지고 금속은 0 아래로 조금 내려간다. 처음에는 볕의 따뜻함을 모든 재료에 같은 양 더했는데, 그러면 금속의 푸른 기운이 지워져 콘크리트와 구별되지 않았다. 그래서 종이의 따뜻함을 (1 − kC) 만큼만 더해 재료색이 진해질수록 물러나게 했다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 우리 말로 바꾸면, 화면의 온도는 바탕이 지키고 벽은 자기 온도를 조금 가져도 된다.</p>
+<figure id="F6">
+<svg viewBox="0 0 640 358" role="img" aria-label="재료를 바꿔도 화면의 온도는 한결같은가. 가로는 화면 전체의 평균 채도, 세로는 평균 b(노랑 쪽 +, 파랑 쪽 −)다. 재료마다 정도 0 에서 3 으로 선을 이었다. 정도 0 은 넷이 한 점에 모이고, 정도 2 에서 나무와 벽돌은 따뜻한 쪽, 금속은 0 아래로 조금 내려간다. 평균 채도는 0.018~0.029 로 연못 바탕(전체 평균 0.048 보다 낮은 띠) 안에 있다. 근거 [C21, C22]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="52.19,305.9 52.19,31.05" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="52.19,259.39 601.9,259.39" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>축</title></polyline>
+    <polyline points="198.78,215.62 376.38,162.13 592.04,103.78 553.98,111.88" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="169.18,226.97 164.95,225.35 160.72,220.49 160.72,218.87" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="169.18,231.83 135.35,251.29 164.95,264.25 164.95,264.25" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="186.1,212.38 308.72,132.96 503.24,51.91 503.24,50.29" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="601.9" y="245.3" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">b = 0</text>
+    <g><circle cx="592.04" cy="103.78" r="4" style="fill:var(--text-secondary)" /><text x="600.04" y="95.78" class="fig-text-s" style="fill:var(--text-secondary)">벽돌</text></g>
+    <g><circle cx="160.72" cy="220.49" r="4" style="fill:var(--text-secondary)" /><text x="168.72" y="212.49" class="fig-text-s" style="fill:var(--text-secondary)">콘크리트</text></g>
+    <g><circle cx="164.95" cy="264.25" r="4" style="fill:var(--text-secondary)" /><text x="172.95" y="256.25" class="fig-text-s" style="fill:var(--text-secondary)">금속 판</text></g>
+    <g><circle cx="503.24" cy="51.91" r="4" style="fill:var(--text-secondary)" /><text x="511.24" y="43.91" class="fig-text-s" style="fill:var(--text-secondary)">나무</text></g>
+    <text x="188.21" y="183.91" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">정도 0 (넷이 모임)</text>
+    <text x="601.9" y="320" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">평균 채도 →</text>
+    
+  </svg>
+<figcaption><b>F6</b> 재료를 바꿔도 화면의 온도는 한결같은가. 가로는 화면 전체의 평균 채도, 세로는 평균 b(노랑 쪽 +, 파랑 쪽 −)다. 재료마다 정도 0 에서 3 으로 선을 이었다. 정도 0 은 넷이 한 점에 모이고, 정도 2 에서 나무와 벽돌은 따뜻한 쪽, 금속은 0 아래로 조금 내려간다. 평균 채도는 0.018~0.029 로 연못 바탕(전체 평균 0.048 보다 낮은 띠) 안에 있다. 근거 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-muted);stroke-width:0.8;stroke-dasharray:10 3 2 3" /></svg>축</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>지붕은 연못의 분홍빛 지붕 대신 옅은 중성 회색으로 바꿨다. 분홍 지붕은 콘크리트와 금속 위에서 따로 놀았다(비교 도판 첫 판). 이것은 눈으로 보고 버린 안이다.</p>
+</section>
+<section id="s5"><h2>5. 무엇이 실제 느낌을 내나</h2>
+<p>축측 전체 그림에서 셋 다 켠 것과 하나씩 뺀 것을 견주면, 재료색을 뺄 때 23~49, 볕과 그늘을 뺄 때 25~27, 선을 뺄 때 6~7 이 바뀐다 (<a class="fref" href="#C18">C18</a>, <a class="fref" href="#F5">F5</a>). 벽돌처럼 진한 재료는 재료색이, 콘크리트처럼 옅은 재료는 볕과 그늘이 더 크다.</p>
+<p>재료끼리의 차이로 보아도 같다. 선만 남기면 재료 짝의 차이가 9, 볕과 그늘을 더해도 9 이지만 재료색을 더하면 26 로 뛴다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>. 재료를 알아보게 하는 것은 재료색이고, 볕과 그늘은 덩어리와 깊이를 준다.</p>
+<figure id="F5" class="wide">
+<svg viewBox="0 0 640 319" role="img" aria-label="선, 볕과 그늘, 재료색 가운데 무엇이 그림을 가장 많이 바꾸나. 축측 전체 그림(셋 다 켠 것)에서 하나씩 뺀 그림과의 화소 차이(OKLab 평균, ×1000)를 재료마다 막대로 그렸다. 재료색을 빼면 23~49, 볕과 그늘을 빼면 25~27, 선을 빼면 6~7 이 바뀐다. 벽돌은 재료색이, 콘크리트는 볕과 그늘이 조금 더 크다. 큰 수가 곧 &quot;실제 느낌&quot;인지는 눈으로 보아야 하고, 비교 도판 3절에 그림이 있다. 근거 [C18~C20]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="42.5,264.5 603.67,264.5" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="54.83,264.5 84.43,264.5 84.43,52.55 54.83,52.55" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="193.58,264.5 223.18,264.5 223.18,165.22 193.58,165.22" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="332.33,264.5 361.93,264.5 361.93,117.3 332.33,117.3" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="471.08,264.5 500.68,264.5 500.68,127.23 471.08,127.23" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="91.83,264.5 121.43,264.5 121.43,157.02 91.83,157.02" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="230.58,264.5 260.18,264.5 260.18,149.25 230.58,149.25" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="369.33,264.5 398.93,264.5 398.93,155.72 369.33,155.72" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="508.08,264.5 537.68,264.5 537.68,154.43 508.08,154.43" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="128.83,264.5 158.43,264.5 158.43,237.74 128.83,237.74" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="267.58,264.5 297.18,264.5 297.18,232.56 267.58,232.56" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="406.33,264.5 435.93,264.5 435.93,236.01 406.33,236.01" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="545.08,264.5 574.68,264.5 574.68,234.28 545.08,234.28" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="69.63" y="43.3" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">49</text>
+    <text x="106.63" y="147.77" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">25</text>
+    <text x="143.63" y="228.49" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">6</text>
+    <text x="91.83" y="283" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">벽돌</text>
+    <text x="208.38" y="155.97" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">23</text>
+    <text x="245.38" y="140" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">27</text>
+    <text x="282.38" y="223.31" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">7</text>
+    <text x="230.58" y="283" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">콘크리트</text>
+    <text x="347.13" y="108.05" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">34</text>
+    <text x="384.13" y="146.47" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">25</text>
+    <text x="421.13" y="226.76" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">7</text>
+    <text x="369.33" y="283" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">금속 판</text>
+    <text x="485.88" y="117.98" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">32</text>
+    <text x="522.88" y="145.18" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">26</text>
+    <text x="559.88" y="225.03" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">7</text>
+    <text x="508.08" y="283" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">나무</text>
+    <text x="603.67" y="36.33" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">회색: 재료색을 뺌</text>
+    <text x="603.67" y="57.92" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">파랑: 볕과 그늘을 뺌</text>
+    <text x="603.67" y="79.5" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">빈 칸: 선을 뺌</text>
+    
+  </svg>
+<figcaption><b>F5</b> 선, 볕과 그늘, 재료색 가운데 무엇이 그림을 가장 많이 바꾸나. 축측 전체 그림(셋 다 켠 것)에서 하나씩 뺀 그림과의 화소 차이(OKLab 평균, ×1000)를 재료마다 막대로 그렸다. 재료색을 빼면 23~49, 볕과 그늘을 빼면 25~27, 선을 빼면 6~7 이 바뀐다. 벽돌은 재료색이, 콘크리트는 볕과 그늘이 조금 더 크다. 큰 수가 곧 &quot;실제 느낌&quot;인지는 눈으로 보아야 하고, 비교 도판 3절에 그림이 있다. 근거 <sup class="refs"><a class="ref" href="#C18">C18~C20</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>선은 숫자로는 가장 작다. 그러나 선을 뺀 그림은 창과 층 줄이 색 덩어리로 뭉쳐 렌더처럼 보이고, 책임자가 말한 &quot;도면처럼 단정한&quot; 느낌이 사라진다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 우리 해석으로는 실제 느낌은 재료색과 그늘이 내고, 단정함은 선이 지킨다. 셋 중 하나를 버리는 것이 아니라 역할이 다르다.</p>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>추천은 &#39;질감 약간&#39;이다. 색의 세기는 &#39;또렷한 재료색&#39;과 같고 줄눈과 결의 기미를 더한다. 벽돌·나무는 색으로, 콘크리트·금속은 줄눈의 꼴로 갈리고, 넓게 볼 때는 줄눈이 저절로 옅어진다 <sup class="refs"><a class="ref" href="#C16">C16</a>, <a class="ref" href="#C17">C17</a></sup>. 우리에게는 메인 뷰의 &quot;컨셉 색&quot; 기본값 후보다. 벽돌이 무겁게 느껴지면 &#39;옅은 재료색&#39;의 세기에 줄눈만 더하는 중간 안도 같은 규칙으로 바로 만들 수 있다.</p>
+<p>색은 한 줄의 규칙(종이 → 재료, 밝기는 많이·채도는 적게·상한 0.065)으로 뽑을 수 있고, 재료를 바꾸면 색과 두께와 줄눈이 함께 바뀐다 <sup class="refs"><a class="ref" href="#C13">C13</a>, <a class="ref" href="#C14">C14</a></sup>. 우리에게는 #138 의 외피 구법 모듈에 &#39;대표 색&#39; 칸 하나만 더하면 화면이 따라온다는 뜻이다.</p>
+<p>실제 느낌은 재료색과 볕·그늘이 내고, 선은 단정함을 지킨다 <sup class="refs"><a class="ref" href="#C18">C18</a>, <a class="ref" href="#C20">C20</a></sup>. 그래서 셋을 모두 켜 두되, 선은 가늘게 그대로 두는 것이 연못의 그림체와 맞다.</p>
+<p>남은 일: 재료의 실제 색을 제조사 견본과 측색 값으로 갈아 끼우기, 이름을 가린 확인을 책임자가 하기, 지붕·바닥·유리와 섞인 재료, 날씨에 든 재료(은회색 나무, 아연 파티나).</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>연못 팔레트는 볕 드는 면을 밝기 0.92~0.96, 채도 0.010~0.012 의 따뜻한 쪽(색상 60~82)으로, 그늘·유리·선을 차가운 쪽(색상 274~277)으로 고정한다.</td><td><a href="#src-S1">S1</a></td><td>&quot;기준은 연못의 온도감&quot; 표</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>#138 은 치장 벽돌 공간쌓기(M2)를 두께 0.44 m, 단위 0.2 × 0.067, 줄눈 0.01, 창 깊이 0.19 m 로 적었다.</td><td><a href="#src-S2">S2</a></td><td>표 1, M2 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>#138 은 노출 콘크리트(M1)를 두께 0.31 m, 거푸집 판 0.6 × 1.2(유로폼) 또는 0.9 × 1.8(일본식), 판 이음 선과 폼타이 구멍 격자, 창 깊이 0.15 m 로 적었다.</td><td><a href="#src-S2">S2</a></td><td>표 1, M1 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>#138 은 금속 판(M4)을 두께 0.36 m, 판 폭 1.0~2.0, 줄눈 0.008~0.01, 창 깊이 0.12 m 로 적었다.</td><td><a href="#src-S2">S2</a></td><td>표 1, M4 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>#138 은 목재 사이딩(M8)을 두께 0.20 m, 판 노출 0.15, 겹친 판의 그늘 선, 창 깊이 0.07 m 로 적었다.</td><td><a href="#src-S2">S2</a></td><td>표 1, M8 행</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>책임자는 흑백에 강조색이 아니라 &quot;실제로 어떨지 간단하게만 느낄&quot; 컨셉 색을 원했고, 시각을 예쁘게 만드는 것이 먼저라고 했다.<br><q>보이는 게 좋아야 돼</q></td><td><a href="#src-S4">S4</a></td><td>논의 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>나무와 초화류 그림체는 확정(D-249)이고 배색은 열려 있다.</td><td><a href="#src-S4">S4</a></td><td>결정 목록 D-249, 논의 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>건축 도면의 배색이 채도를 누르고 파스텔로 가는 흐름이 있다는 글이 있다.<br><q>suppressed or mute coloration</q></td><td><a href="#src-S5">S5</a></td><td>#148 README &quot;연못의 출처&quot; 절이 인용</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>붉은 치장 벽돌의 대표 색으로 #8e4b3b(OKLCH 밝기 0.49, 채도 0.095, 색상 34)을 골랐다.</td><td><a href="#src-S7">S7</a></td><td>분광 측색 값은 열지 못함, 기억과 사진 인상</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>노출 콘크리트의 대표 색으로 #aaa8a2(밝기 0.73, 채도 0.009, 약간 노란 회색)을 골랐다.</td><td><a href="#src-S9">S9</a></td><td>열지 못함</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>금속 판의 대표 색으로 미리 풍화한 아연 판에 가까운 푸른 회색 #83898f(밝기 0.63, 채도 0.011)을 골랐다.</td><td><a href="#src-S6">S6</a></td><td>열지 못함</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>나무의 대표 색으로 새로 붙인 낙엽송·시더 사이딩에 가까운 꿀색 #b88a5c(밝기 0.67, 채도 0.084, 색상 66)을 골랐다.</td><td><a href="#src-S8">S8</a></td><td>열지 못함</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>규칙: 화면 밝기 = 종이 밝기 + (재료 밝기 − 종이 밝기) × kL, 화면 a·b = 재료 a·b × kC + 종이의 따뜻함 0.008(색상 70) × (1 − kC), 채도 상한 0.065. 정도 0~2 의 kL 은 0.20·0.40·0.65, kC 는 0.06·0.35·0.65 이고 정도 3 은 2 에 줄눈을 더한다.</td><td><a href="#src-S3">S3</a></td><td>viewer/materials.js 의 RULE, LEVELS, screenColor</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>질감 약간의 줄눈은 #138 의 단위로 긋는다: 벽돌 켜 0.067(모르타르는 벽보다 밝게), 거푸집 0.9 × 1.8 과 타이 구멍 0.6 × 0.45, 금속 판 폭 1.0, 나무 판 0.15.</td><td><a href="#src-S3">S3</a></td><td>viewer/main.js 의 joints()</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>정도 2 의 화면 벽 색은 벽돌 #b38375(밝기 0.65, 채도 0.063), 콘크리트 #c3c1bb(0.81, 0.009), 금속 #a9acae(0.74, 0.004), 나무 #cead8e(0.77, 0.057)이다.</td><td><a href="#src-S3">S3</a></td><td>results.json screen</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>축측 전체 그림에서 재료 여섯 짝의 화소 차이 평균(×1000)은 정도 0·1·2·3 에서 9·17·26·23 이다.</td><td><a href="#src-S3">S3</a></td><td>results.json levelPairs</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>가장 덜 다른 짝은 정도 0 에서 금속 판·나무(6), 정도 1~3 에서 콘크리트·금속(11·17·17)이다.</td><td><a href="#src-S3">S3</a></td><td>results.json levelPairs</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>셋 다 켠 그림에서 재료색을 빼면 그림이 49·23·34·32(벽돌·콘크리트·금속·나무), 볕과 그늘을 빼면 25·27·25·26, 선을 빼면 6·7·7·7 바뀐다(×1000).</td><td><a href="#src-S3">S3</a></td><td>results.json ablate</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>선만 남긴 그림에서 재료 짝의 차이 평균은 9, 볕과 그늘을 더하면 9, 재료색만 더하면 26, 셋 다 26 이다(×1000).</td><td><a href="#src-S3">S3</a></td><td>results.json pairs</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>선이 그림을 바꾸는 양은 작지만, 선이 없으면 창과 층이 색 덩어리로 뭉쳐 도면처럼 단정한 느낌이 사라진다.</td><td><a href="#src-S3">S3</a></td><td>비교 도판 3절을 보고 판단</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>화면 전체의 평균 채도는 0.018~0.029, 평균 밝기는 0.78~0.84 이다(재료 넷 × 정도 넷).</td><td><a href="#src-S3">S3</a></td><td>results.json grid</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>평균 b(따뜻함, ×1000)는 정도 0 에서 3·2·2·3, 정도 2 에서 10·2·0·13(벽돌·콘크리트·금속·나무)이다.</td><td><a href="#src-S3">S3</a></td><td>results.json grid</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>색연필 계획안, 옅은 채색 축측, 색지 모형은 재료를 채도보다 밝기와 옅은 색 기미로 말하고, 그늘은 회색이 아닌 푸른 기운으로 칠하는 일이 많다.</td><td><a href="#src-S10">S10</a></td><td>기억, 이번에 열지 못함</td><td><span class="badge g-추정">추정</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드 #152 의 질문 셋을 그대로 썼다. 출발 파일은 #148 브랜치(claude/research-148-one-building-merge)의 color-viewer 로, 건물 치수(model.js)와 나무·초화류(tree.js, plant.js), 그림자·선 따기(core.js, ink.js)는 고치지 않고 복사했다. 바꾼 것은 벽 두께와 창 깊이를 재료가 정하게 한 것(core.js 의 setThick), 재료와 정도를 고르는 화면(main.js), 색 규칙(materials.js), 줄눈(main.js 의 joints)이다. 재료의 겹과 단위는 #138 표 1 을 읽었다. 재료의 실제 색은 웹 검색으로 제조사·측색 자료를 찾았지만 이 세션에는 웹 열람 도구가 없어 열지 못했고, 기억과 사진 인상으로 고른 대표값을 썼다(추정). 비교 도판(viewer/plate.html)은 같은 그림 그리기 코드로 16장과 가린 8장, 끄고 켠 10장을 그린다. 같은 그림을 measure.mjs 가 헤드리스 Chromium 에서 560 × 470 px 로 그려 화소 셋에 하나씩 OKLab 로 바꾸고, 평균 밝기·채도·b 와 두 그림의 평균 차이를 results.json 에 적었다. gen.mjs 가 그 값으로 이 보고서의 data.json 과 도판을 만든다. 데스크톱 1300 px 와 휴대폰 390 × 844 에서 뷰어와 비교 도판을 스크린샷으로 확인했다.</p>
+<h3>한계</h3><ul><li>재료의 실제 색 넷은 출처를 열지 못한 추정이다(S6~S9 는 검색 결과로만 찾음). 규칙은 값과 따로 있어 값만 갈아 끼우면 된다.</li><li>참고 그림(색연필 계획안, 색지 모형, 현상설계 이미지)을 이번에 열어 재지 못했다. 목록은 기억에 기댄 것이다(C23, 추정).</li><li>화소 차이는 &quot;실제 느낌&quot;의 대용값이다. 느낌은 책임자가 비교 도판을 보고 정한다. 이름을 가린 확인도 답을 아는 우리가 본 것이라 시험이 아니다.</li><li>창의 자리는 #148(벽돌 켜에 맞춘 창)을 모든 재료에 그대로 썼다. #138 은 콘크리트·금속에서 창이 격자에 맞춰 바뀐다고 했지만 이번에는 고치지 않았다.</li><li>지붕·바닥·유리는 재료와 무관하게 한 값이다. 한 건물에 재료가 섞이는 경우는 다루지 않았다.</li><li>화단의 풀과 꽃에는 건물 그림자가 덮이지 않는다(#148 그대로).</li></ul>
+<h3>다음 질문</h3><ul><li>GUI 후보 ①: 재료 색을 견본 값으로 바꾸고 &quot;날씨에 든&quot; 상태 하나 더하기(은회색 나무, 아연 파티나, 때 탄 콘크리트) — 같은 규칙에 값만 더한다.</li><li>GUI 후보 ②: 지붕·바닥·유리와 두 재료가 섞인 입면(기단 벽돌 + 위층 금속처럼)의 색 규칙과 경계 줄눈 — #148 기록의 재료 줄과 잇는다.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://github.com/lvnovrthts/archlang/blob/claude/research-148-one-building-merge/research/reports/2026-12-27-one-building-merge/color-viewer/README.md" rel="noopener">#148 색 뷰어 README(연못 팔레트의 규칙과 잰 값), 브랜치 claude/research-148-one-building-merge</a> · 원전</li><li id="src-S2">S2. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-26-facade-constructions/data.json" rel="noopener">#138 재료·구법 v0 보고서 표 1(재료·구법 짝 아홉)</a> · 원전</li><li id="src-S3">S3. <a href="https://github.com/lvnovrthts/archlang/tree/claude/research-152-semi-real-color/research/reports/2026-12-28-semi-real-color" rel="noopener">이 카드의 계산: viewer/materials.js(규칙), measure.mjs → results.json(잰 값)</a> · 원전</li><li id="src-S4">S4. <a href="https://github.com/lvnovrthts/archlang/blob/claude/secretary-meeting-20261227/meetings/2026-12-27-planning.md" rel="noopener">12-27 계획 회의록(#152 배경, D-249)</a> · 원전</li><li id="src-S5">S5. <a href="https://metropolismag.com/viewpoints/postdigital-drawing-aesthetic/" rel="noopener">Metropolis, &quot;The Postdigital Drawing Aesthetic&quot;(#148 README 가 인용)</a> · 해설</li><li id="src-S6">S6. <a href="https://www.vmzinc.com/en-gb/surface-finishes/quartz-zinc" rel="noopener">VMZINC, QUARTZ-ZINC 표면 마감(검색 결과로만 찾음, 열지 못함)</a> · 해설</li><li id="src-S7">S7. <a href="https://hunterlab.com/blog/spectrophotometry-ensures-color-consistency-in-brick-production" rel="noopener">HunterLab, 벽돌 생산의 색 일관성과 분광 측색(검색 결과로만 찾음, 열지 못함)</a> · 해설</li><li id="src-S8">S8. <a href="https://www.business.qld.gov.au/industries/farms-fishing-forestry/forests-wood/properties-timbers/western-red-cedar" rel="noopener">Queensland 정부, 웨스턴 레드 시더 목재 성질(검색 결과로만 찾음, 열지 못함)</a> · 해설</li><li id="src-S9">S9. <a href="https://www.enterpriseprecast.com/uploads/Image/PCI-Color-and-Texture-Guide_web.pdf" rel="noopener">PCI, Color and Texture Guide(건축 프리캐스트 콘크리트 색·질감 안내, 검색 결과로만 찾음, 열지 못함)</a> · 해설</li><li id="src-S10">S10. 기억에 기댄 참고 그림(Atelier Bow-Wow 의 옅은 채색 축측, 포스트디지털 콜라주, 색지·색연필 계획안). 이번에 열지 못함 · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
