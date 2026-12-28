@@ -326,3 +326,11 @@ updated: 2026-12-27
 - #142(`research/reports/2026-12-27-parking-ramp/`): 완화구간, 내변반경, 차로 높이, 회전 궤적 검사, 들어갈 차.
 - #143(`research/reports/2026-12-27-basement-first/`): 진입 둘, 보차 교차, 나란히 걷는 길이, 구멍 자리.
 - #126(`research/reports/2026-12-27-shading-devices/`): 차양(종속 원자), 차양판, 세로 핀, 브리즈솔레이유, 해 조건.
+- 12-28 회의(ADR-0075·0076): 액션의 까닭, 쓸 수 있다 / 쓰면 좋다, 비킴 세 겹(잠금·차례·가중치), 건물다움.
+- #152(`research/reports/2026-12-28-semi-real-color/`): 대표 색, 사실적인 정도.
+- #153(`research/reports/2026-12-28-twisted-mass-variants/`): 거는 자리, 골격(치수를 뺀 액션의 줄), 꼬기.
+- #154(`research/reports/2026-12-28-wall-window-structure-ranges/`): 모음(한 토막), 피함(여러 토막), 잠금.
+- #155(`research/reports/2026-12-28-ramp-basement/`): 반원 호형, 코어 기준 차로 / 램프 기준 차로, 램프 머리, 끝 이음.
+- #156(`research/reports/2026-12-28-essential-defaults/`): 거는 자리(전체 / 일부), 푸는 사다리.
+- #141(`research/reports/2026-12-28-apartment-stairhall-case/`): 확장 전 넓이, 쓰는 넓이, 칠한 콘크리트(내단열).
+- #140(`research/reports/2026-12-28-kunsthal-case/`): 특징 목록, 기억 판, 지나는 길(범위 구멍), 의도한 어긋남, 면 안 가로 구간.

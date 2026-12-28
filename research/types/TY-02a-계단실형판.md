@@ -1,9 +1,9 @@
 ---
 id: TY-02a-계단실형판
-version: 0.1.0
+version: 0.2.0
 status: draft
 owner: research
-updated: 2026-12-22
+updated: 2026-12-28
 readiness: 1   # 카드 작성. 사례 다섯 중 치수를 원문에서 읽은 것이 없어 2로 올리지 않는다
 ---
 
@@ -12,6 +12,34 @@ readiness: 1   # 카드 작성. 사례 다섯 중 치수를 원문에서 읽은 
 파일 경로: `research/types/TY-02a-계단실형판.md`
 근거 보고서: `research/reports/2026-12-22-stairhall-slab-type-card/` (R-2026-12-22-stairhall-slab-type-card, #93). 아래 "근거: C#" 는 이 보고서의 주장 ID 다.
 세션: https://claude.ai/code/session_012YfDuZXSvRbwY4CKShqtmM
+
+## 0. 기물 표
+
+#141 에서 맨 앞에 넣었다(책임자: "결국 유형 별로 기물을 진짜 자세하게 조사해야 해"). 근거 보고서: `research/reports/2026-12-28-apartment-stairhall-case/` (R-2026-12-28-apartment-stairhall-case). 아래 "근거: C#" 는 그 보고서의 주장 ID 다(이 카드의 다른 절은 #93 보고서의 C#).
+몸체와 쓰는 자리는 #122·#125 의 팩 값이고 국내 실측이 아니다(추정). 방의 최소는 이 표의 묶음을 **쓰는 넓이**(발코니 확장 뒤)에 놓아 검사한다(D-243, 결정 요청 #141-가 대기). 공고문의 방 넓이는 확장 전 값이라 작은 침실(4.5~6.6㎡)은 확장 전으로는 풀리지 않는다(C45, C46).
+나머지 절의 고침 제안(대표 사례, 파라미터, 기술자 칸, 하위 유형)은 같은 보고서 5절 표 5 에 있고, 회의에서 정한 뒤 옮긴다. 세션(#141): https://claude.ai/code/session_012YfDuZFxWkwkZ56Yt5eG4T
+
+| 실 | 기물 | 몸체(m) | 쓰는 자리(m) | IFC | 필수 | 근거 |
+|---|---|---|---|---|---|---|
+| 현관 | 신발장 | 0.4 깊이 × 1.2~1.7 | 앞 0.6(신 신기) | IfcFurniture USERDEFINED | 필수 | C44 추정 |
+| 거실 | 소파 | 2.2 × 0.9 | 앞 0.4~0.5(탁자 틈) | IfcFurniture SOFA | 필수 | C32 |
+| 거실 | 거실 탁자 | 1.0 × 0.5 | — | IfcFurniture TABLE | 선택 | C32 |
+| 거실 | TV 장 | 1.8 × 0.45 | 소파와 마주 봄 2.1~2.7 | IfcFurniture USERDEFINED | 필수 | C35 |
+| 주방·식당 | 조리대(개수대·가열대) | 깊이 0.6 × 길이 3.6~3.8 | 작업 통로 1.07 | IfcFurniture USERDEFINED + IfcSanitaryTerminal SINK | 필수 | C32, C33 |
+| 주방·식당 | 냉장고(양문형) | 0.9 × 0.9 | 앞 0.9 | IfcElectricAppliance REFRIGERATOR | 필수 | C32 |
+| 주방·식당 | 식탁 4인 + 의자 | 1.4 × 0.8 | 의자 뒤 0.81~1.12 | IfcFurniture TABLE, CHAIR | 필수 | C32, C33 |
+| 침실1 | 2인 침대 | 1.5 × 2.0(틀 1.6 × 2.1) | 양옆·발치 0.6 | IfcFurniture BED | 필수 | C34 |
+| 침실1 | 화장대 또는 장 | 1.0 × 0.45 / 1.2 × 0.6 | 앞 0.75~0.9 | IfcFurniture USERDEFINED | 선택(드레스룸이 있으면) | C32 |
+| 침실2·3 | 1인 침대 | 1.0~1.1 × 2.0 | 한쪽 옆 0.6 | IfcFurniture BED | 필수 | C34 |
+| 침실2·3 | 장 | 1.2 × 0.6 | 앞 0.9 | IfcFurniture USERDEFINED | 필수 | C33 |
+| 침실2·3 | 책상 + 의자 | 1.2 × 0.6 | 의자 자리 0.9 | IfcFurniture DESK | 필수 | C34 |
+| 알파룸 | 책상·책장(또는 1인 침대) | 1.2 × 0.6 / 깊이 0.3 | 0.75~0.9 | IfcFurniture DESK, SHELF | 선택 | C44 추정 |
+| 드레스룸 | 장(줄) | 깊이 0.6 | 앞 0.9 | IfcFurniture USERDEFINED | 선택 | C33 |
+| 욕실(공용) | 욕조 · 변기 · 세면기 | 1.5 × 0.75 / 0.4 × 0.7 / 0.5 × 0.45 | 변기 앞 0.6 | IfcSanitaryTerminal BATH, TOILETPAN, WASHHANDBASIN | 필수 | C32, C33 |
+| 부부욕실 | 샤워 · 변기 · 세면기 | 0.9 × 0.9 / 0.4 × 0.7 / 0.5 × 0.45 | 변기 앞 0.6 | IfcSanitaryTerminal SHOWER, TOILETPAN, WASHHANDBASIN | 필수 | C32 |
+| 다용도실(발코니) | 세탁기 · 건조기 | 0.7 × 0.75 둘 | 앞 0.9 | IfcElectricAppliance WASHINGMACHINE, TUMBLEDRYER | 필수 | C32, C33 |
+| 발코니 | 실외기(몸체만) | 0.9 × 0.35 어림 | — (사람 안 씀) | IfcUnitaryEquipment | 필수 | 추정 |
+| 거실·홀 | 회전 비움(몸체 없음) | 지름 1.5 | 휠체어 세대만 | — (D-244) | 선택 | C38 |
 
 ## 1. 분류
 - 기능 유형: 건축법 시행령 별표 1, 2. 공동주택 > 가. 아파트(주택 층수 5개 층 이상), 용도코드 `02a`. 출처: `research/types/INDEX.md`(R-2026-12-18-use-classification). 사례 다섯이 모두 5층 이상(5·6층, 그리고 15층 어림)이라 다세대(`02c`, 4개 층 이하)가 아니라 아파트로 골랐다. 근거: C3~C6, C15.
