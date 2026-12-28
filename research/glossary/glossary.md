@@ -3,7 +3,7 @@ id: GL-glossary
 version: 0.1.0
 status: draft
 owner: research
-updated: 2026-12-15
+updated: 2026-12-27
 ---
 
 # 용어집 v0
@@ -318,3 +318,11 @@ updated: 2026-12-15
 - #136(`research/reports/2026-12-26-combination-test/`): 칸, 정함 / 필요, 옮길 칸, 칸 짝 / 시험 짝, 범위 떼기.
 - #137(`research/reports/2026-12-26-interval-solving/`): 항, 묶는 끝, 빠듯함, 지렛대, 미정(끝값 확인).
 - #133(`research/reports/2026-12-26-tree-generators/`): 공간 채우기, 재귀 가지, 꼴 비율, 지지 쓸기, 잎 덩어리, 구름 그리기, 만든 뒤 맞추기.
+- 12-27 회의(ADR-0072~0074): 구조 선, 먼저 정한 쪽, 푸는 길, 꼭 필요한 것 / 기본값, 곁들인 숫자(KPI).
+- #148(`research/reports/2026-12-27-one-building-merge/`): 치수 기준선, 덮어쓰기의 까닭, 옆힘을 받는 것.
+- #139(`research/reports/2026-12-27-plan-elevation-fit/`): 방 구간, 면 자리 집합, 자리 꼴(구간·점·고정).
+- #149(`research/reports/2026-12-27-combination-v1/`): 새 빈 짝, 어긋난 칸, 층 윤곽 칸.
+- #125(`research/reports/2026-12-27-room-fit/`): 놓는 방법의 수, 남는 바닥, 문턱, 비움(몸체 없는 기물), 묶음.
+- #142(`research/reports/2026-12-27-parking-ramp/`): 완화구간, 내변반경, 차로 높이, 회전 궤적 검사, 들어갈 차.
+- #143(`research/reports/2026-12-27-basement-first/`): 진입 둘, 보차 교차, 나란히 걷는 길이, 구멍 자리.
+- #126(`research/reports/2026-12-27-shading-devices/`): 차양(종속 원자), 차양판, 세로 핀, 브리즈솔레이유, 해 조건.
