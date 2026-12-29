@@ -3,7 +3,7 @@ id: GL-glossary
 version: 0.1.0
 status: draft
 owner: research
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # 용어집 v0
@@ -334,3 +334,9 @@ updated: 2026-12-27
 - #156(`research/reports/2026-12-28-essential-defaults/`): 거는 자리(전체 / 일부), 푸는 사다리.
 - #141(`research/reports/2026-12-28-apartment-stairhall-case/`): 확장 전 넓이, 쓰는 넓이, 칠한 콘크리트(내단열).
 - #140(`research/reports/2026-12-28-kunsthal-case/`): 특징 목록, 기억 판, 지나는 길(범위 구멍), 의도한 어긋남, 면 안 가로 구간.
+- 12-29 회의(ADR-0077·0078): 받치는 것(아래·위·옆·기둥), 맞춘 선, 어긋냄의 까닭, 정돈, 조작 사전.
+- #158(`research/reports/2026-12-29-neighborhood-dims-reasons/`): 흔한 구간, 관측 구간, 드문 쪽, 사선 자르기.
+- #159(`research/reports/2026-12-29-outline-mass-v1/`): 층 조각, 주된 생각, 돕는 액션, 골격.
+- #162(`research/reports/2026-12-29-buildingness-sources/`): 붙는 것, 덧붙이는 액션, 밖의 검사, 좌표로 적는 말 / 다듬은 말.
+- #163(`research/reports/2026-12-29-unwritten-forms/`): 판 따라 높이(높이 기준), 받는 방식("의도한 어긋남"을 대신함), 가로 구간, 지나는 길.
+- #127(`research/reports/2026-12-29-finish-map/`): 실 마감표, 가장자리 마감, 안 모서리 / 밖 모서리, 나눔선.
