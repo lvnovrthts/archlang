@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마감 지도 v0: 어디까지 나뉘고 무엇부터 팔지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+<style>
+  .v3 { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
+  .v3-view { position: relative; height: min(420px, 70vh); }
+  .v3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
+  .v3-key { position: absolute; left: 12px; top: 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); pointer-events: none; }
+  .v3-key span { display: block; } .v3-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .v3-btns { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
+  .v3 button { font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); min-height: 44px; min-width: 44px; padding: 0 10px; cursor: pointer; }
+  .v3 button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .v3 button:focus-visible, .v3 input:focus-visible { outline: 2px solid var(--fig-accent, #257de0); outline-offset: 2px; }
+  .v3-info { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px 12px; font-size: 14px; line-height: 1.5; }
+  .v3-info[hidden], .v3-wait[hidden] { display: none; } .v3-info b, .v3-info span { display: block; } .v3-info span { color: var(--text-secondary); }
+  .v3-wait { position: absolute; inset: 45% 16px auto; text-align: center; margin: 0; font-size: 14px; color: var(--text-muted); }
+  .v3-ctl { padding: 4px 14px 8px; border-top: 1px solid var(--border); font-size: 14px; } .v3-ctl:empty { display: none; }
+  .v3-line { min-height: 44px; padding-top: 8px; } .v3-line b { font-weight: 500; color: var(--text-muted); margin-right: 8px; }
+  .v3-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center; margin-bottom: 6px; } .v3-row.cut { grid-template-columns: 72px minmax(0, 1fr) auto; }
+  .v3-row input { width: 100%; height: 44px; margin: 0; accent-color: #257de0; } .v3-tog { display: flex; gap: 4px; }
+  .v3.big { position: fixed; inset: 0; z-index: 50; border-radius: 0; border: 0; display: flex; flex-direction: column; } .v3.big .v3-view { flex: 1; height: auto; min-height: 0; } .v3.big canvas { touch-action: none; }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>마감 지도 v0: 어디까지 나뉘고 무엇부터 팔지</h1>
+<p class="meta">2026-12-29 · research · 이슈 #127 · R-2026-12-29-finish-map</p>
+<div class="abstract"><b>초록</b>마감은 너무 넓어서 답보다 지도를 먼저 그렸다. 이 보고서는 마감을 다섯 축으로 나눈다. 붙는 자리(바닥, 실 쪽 벽, 천장, 외벽, 지붕, 가장자리), 재료, 붙이는 공법, 성능(내화, 방수, 흡음, 미끄럼, 공기질), 감각(색, 질감, 줄눈 무늬, 촉감, 소리)이다. 가지마다 가짓수를 어림하고 자료가 어디까지 있는지 표시했다. 원문으로 선 것은 IFC 4.3 의 마감 종류 열거와 실내 마감 재료에 관한 법규 일부뿐이고, 재료와 공법은 제품과 시방의 세계라 크면서도 비어 있다. IFC 4.3 원문을 읽으니 마감은 세 깊이로 적힌다: 실에 이름만 다는 것, 실이나 요소에 딸린 마감 요소(IfcCovering), 벽·판의 재료 층 가운데 &#39;Inner finish&#39;·&#39;Outer finish&#39; 층이다. IFC 는 어느 쪽을 주로 쓸지를 쓰임새마다 정하라고 열어 두었다. 면과 면이 만나는 자리, 곧 걸레받이·몰딩·모서리·문 아래 나눔선은 IFC 에서도 가장자리 마감으로 따로 있고, 법규도 반자돌림대와 창대를 따로 뺀다. 시험 평면 두 실에서 이것들을 실 경계와 문으로부터 스크립트로 읽어내 보니 손으로 적을 것이 없었다. 결론은 셋이다. 실 쪽 마감은 실의 기술자인 실 마감표로 적고 외피는 벽의 구법(D-226)에 둔다. 가장자리는 기록하지 않고 읽어낸다. 그리고 PoC 의 최소 감각은 자리, 감각, 법규 등급의 세 가지에서 먼저 나온다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 29</span><span class="badge g-2차자료">2차자료 3</span><span class="badge g-추정">추정 6</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>마감을 가르는 축은 무엇인가: 붙는 자리(바닥·벽·천장·외벽), 재료, 붙이는 공법, 성능(방수·내화·흡음), 감각.</li><li>면과 면이 만나는 자리(모서리, 걸레받이, 재료 나눔선)는 어떤 문제인가.</li><li>무엇부터 파야 PoC 의 최소 감각이 나오나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 1. 마감은 어디에 있었나</a><a href="#s2">2. 2. 다섯 축과 스물여섯 가지</a><a href="#s3">3. 3. IFC 의 마감 요소와 재료 층의 경계</a><a href="#s4">4. 4. 면과 면이 만나는 자리</a><a href="#s5">5. 5. 무엇부터 팔지</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 1. 마감은 어디에 있었나</h2>
+<p>마감은 이미 저장소 여러 곳에 조금씩 걸쳐 있었다. #114 는 마감을 IfcCovering 에 대응시키고, 다른 요소에 완전히 딸리는 요소라는 정의를 근거로 개구부·창·문과 같은 <strong>종속 원자</strong> 후보에 넣었다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 같은 보고서는 기본설계 제출도서에 실내재료마감표가 든다는 것을 확인했다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>. 외피 쪽에서는 #138 이 외벽 구법 아홉 짝의 겹과 두께를 정리했고, 회의는 그것을 벽 한 겹의 기술자 `구법(&lt;이름&gt;)` 으로 두기로 했다 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C25">C25</a></sup>. 재료의 색은 #152 가 네 재료로 시험했다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>.</p>
+<p>벽과 판 안쪽의 층은 아직 열지 않은 상자다. ADR-0017 은 재료군을 요소 속성으로 두고 접합의 우선순위를 맞댐 관계에 두었지만, 벽을 구체·단열·마감 층으로 나누는 일은 범위 밖으로 남겼다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. 모델링 화면의 벽은 한 겹이고 겹과 접합은 따로 떼어 보는 상세에서 다룬다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 우리 말로 바꾸면, 마감은 지금 세 곳(종속 원자 후보, 외피 구법, 상세 화면)에 이름만 있고 서로 이어져 있지 않다.</p>
+<p>그래서 이 보고서는 마감을 깊이 파지 않고 지도를 그린다. 가지마다 크기와 자료 상황을 어림해 어디부터 팔지를 고르고, IFC 의 마감 요소와 재료 층의 경계를 원문으로 확인한다.</p>
+</section>
+<section id="s2"><h2>2. 2. 다섯 축과 스물여섯 가지</h2>
+<p>마감을 가르는 축은 다섯이다: <strong>자리</strong>(어느 면에 붙나), <strong>재료</strong>(무엇으로), <strong>공법</strong>(어떻게 붙이나), <strong>성능</strong>(무엇을 막거나 지키나), <strong>감각</strong>(어떻게 보이고 느껴지나). 그림 1 은 축마다 가지를 놓고, 가지마다 가짓수의 어림과 자료 상황을 칠했다 (<a class="fref" href="#F1">F1</a>).</p>
+<figure id="F1" class="wide">
+<svg viewBox="0 0 640 433" role="img" aria-label="그림 1. 마감 지도 v0. 세로줄마다 축 하나(자리, 재료, 공법, 성능, 감각), 상자마다 가지 하나다. 상자 아래 줄은 가짓수의 어림과 자료 상황이다. 파란 상자는 원문이 있는 가지, 회색 상자는 2차자료나 우리 시험만 있는 가지, 흰 상자는 어림뿐인 가지다. 굵은 파란 테와 ①②③ 은 먼저 팔 가지 셋이다(5절). 자리 축 가지의 IFC 마감 종류 값과 근거는 표 1 에 있다. 근거 [C8~C10, C21, C25~C31, C33~C36]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="144.25,164.6 255.25,164.6 255.25,122.05 144.25,122.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="144.25,214.55 255.25,214.55 255.25,172 144.25,172" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="264.5,164.6 375.5,164.6 375.5,122.05 264.5,122.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="505,114.65 616,114.65 616,72.1 505,72.1" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="505,164.6 616,164.6 616,122.05 505,122.05" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="98,405.1 116.5,405.1 116.5,390.3 98,390.3" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,114.65 135,114.65 135,72.1 24,72.1" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,164.6 135,164.6 135,122.05 24,122.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,214.55 135,214.55 135,172 24,172" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,264.5 135,264.5 135,221.95 24,221.95" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,314.45 135,314.45 135,271.9 24,271.9" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,364.4 135,364.4 135,321.85 24,321.85" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="384.75,114.65 495.75,114.65 495.75,72.1 384.75,72.1" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="384.75,164.6 495.75,164.6 495.75,122.05 384.75,122.05" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,405.1 42.5,405.1 42.5,390.3 24,390.3" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="144.25,114.65 255.25,114.65 255.25,72.1 144.25,72.1" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="144.25,264.5 255.25,264.5 255.25,221.95 144.25,221.95" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="144.25,314.45 255.25,314.45 255.25,271.9 144.25,271.9" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="264.5,114.65 375.5,114.65 375.5,72.1 264.5,72.1" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="264.5,214.55 375.5,214.55 375.5,172 264.5,172" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="264.5,264.5 375.5,264.5 375.5,221.95 264.5,221.95" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="264.5,314.45 375.5,314.45 375.5,271.9 264.5,271.9" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="384.75,214.55 495.75,214.55 495.75,172 384.75,172" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="384.75,264.5 495.75,264.5 495.75,221.95 384.75,221.95" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="384.75,314.45 495.75,314.45 495.75,271.9 384.75,271.9" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="505,214.55 616,214.55 616,172 505,172" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="505,264.5 616,264.5 616,221.95 505,221.95" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="505,314.45 616,314.45 616,271.9 505,271.9" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="231.2,405.1 249.7,405.1 249.7,390.3 231.2,390.3" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="24,61 135,61 135,24 24,24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="144.25,61 255.25,61 255.25,24 144.25,24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="264.5,61 375.5,61 375.5,24 264.5,24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="384.75,61 495.75,61 495.75,24 384.75,24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="505,61 616,61 616,24 505,24" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="21.04,117.61 137.96,117.61 137.96,69.14 21.04,69.14 21.04,117.61" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="21.04,167.56 137.96,167.56 137.96,119.09 21.04,119.09 21.04,167.56" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="21.04,217.51 137.96,217.51 137.96,169.04 21.04,169.04 21.04,217.51" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="21.04,367.36 137.96,367.36 137.96,318.89 21.04,318.89 21.04,367.36" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="381.79,117.61 498.71,117.61 498.71,69.14 381.79,69.14 381.79,117.61" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="381.79,167.56 498.71,167.56 498.71,119.09 381.79,119.09 381.79,167.56" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="502.04,117.61 618.96,117.61 618.96,69.14 502.04,69.14 502.04,117.61" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="502.04,167.56 618.96,167.56 618.96,119.09 502.04,119.09 502.04,167.56" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="502.04,217.51 618.96,217.51 618.96,169.04 502.04,169.04 502.04,217.51" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="327.4,405.1 345.9,405.1 345.9,390.3 327.4,390.3 327.4,405.1" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    
+    <text x="79.5" y="42.5" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">자리</text>
+    <text x="29.55" y="85.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">① 바닥</text>
+    <text x="29.55" y="103.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~8 · 원문</text>
+    <text x="29.55" y="135" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">① 실 쪽 벽</text>
+    <text x="29.55" y="153.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~8 · 원문</text>
+    <text x="29.55" y="184.95" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">① 천장</text>
+    <text x="29.55" y="203.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">2꼴 × ~5 · 원문</text>
+    <text x="29.55" y="234.9" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">외벽(구법)</text>
+    <text x="29.55" y="253.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">9짝 · 원문</text>
+    <text x="29.55" y="284.85" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">지붕</text>
+    <text x="29.55" y="303.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~5 · 원문</text>
+    <text x="29.55" y="334.8" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">① 가장자리</text>
+    <text x="29.55" y="353.3" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~6 · 원문</text>
+    <text x="199.75" y="42.5" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">재료</text>
+    <text x="149.8" y="85.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">돌·타일</text>
+    <text x="149.8" y="103.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">수백 제품 · 어림</text>
+    <text x="149.8" y="135" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">나무·마루</text>
+    <text x="149.8" y="153.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">수백 제품 · 2차</text>
+    <text x="149.8" y="184.95" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">칠·벽지</text>
+    <text x="149.8" y="203.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">수천 제품 · 2차</text>
+    <text x="149.8" y="234.9" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">판재</text>
+    <text x="149.8" y="253.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">수백 제품 · 어림</text>
+    <text x="149.8" y="284.85" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">바름·노출</text>
+    <text x="149.8" y="303.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~5 · 어림</text>
+    <text x="320" y="42.5" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">공법</text>
+    <text x="270.05" y="85.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">붙이기</text>
+    <text x="270.05" y="103.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~3 · 어림</text>
+    <text x="270.05" y="135" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">걸기</text>
+    <text x="270.05" y="153.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~4 · 2차</text>
+    <text x="270.05" y="184.95" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">칠·바르기</text>
+    <text x="270.05" y="203.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~3 · 어림</text>
+    <text x="270.05" y="234.9" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">깔기</text>
+    <text x="270.05" y="253.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~3 · 어림</text>
+    <text x="270.05" y="284.85" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">띄우기</text>
+    <text x="270.05" y="303.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~2 · 어림</text>
+    <text x="440.25" y="42.5" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">성능</text>
+    <text x="390.3" y="85.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">③ 내화 등급</text>
+    <text x="390.3" y="103.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">3등급 · 원문</text>
+    <text x="390.3" y="135" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">③ 공기질</text>
+    <text x="390.3" y="153.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">1 · 원문</text>
+    <text x="390.3" y="184.95" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">방수</text>
+    <text x="390.3" y="203.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">2 · 어림</text>
+    <text x="390.3" y="234.9" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">흡음·차음</text>
+    <text x="390.3" y="253.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~4 · 어림</text>
+    <text x="390.3" y="284.85" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">미끄럼</text>
+    <text x="390.3" y="303.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~3 · 어림</text>
+    <text x="560.5" y="42.5" text-anchor="middle" dominant-baseline="central" class="fig-text-l" style="fill:var(--text)">감각</text>
+    <text x="510.55" y="85.05" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">② 색</text>
+    <text x="510.55" y="103.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">4재료 × 4정도 · 2차</text>
+    <text x="510.55" y="135" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">② 줄눈 무늬</text>
+    <text x="510.55" y="153.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">9짝(외피) · 2차</text>
+    <text x="510.55" y="184.95" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">② 질감·광택</text>
+    <text x="510.55" y="203.45" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~4 · 어림</text>
+    <text x="510.55" y="234.9" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">촉감</text>
+    <text x="510.55" y="253.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~3 · 어림</text>
+    <text x="510.55" y="284.85" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">소리</text>
+    <text x="510.55" y="303.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">~2 · 어림</text>
+    <text x="48.05" y="397.7" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">원문</text>
+    <text x="122.05" y="397.7" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">2차·우리 시험</text>
+    <text x="255.25" y="397.7" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">어림뿐</text>
+    <text x="351.45" y="397.7" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">먼저 팔 가지 ①②③</text>
+    
+  </svg>
+<figcaption><b>F1</b> 그림 1. 마감 지도 v0. 세로줄마다 축 하나(자리, 재료, 공법, 성능, 감각), 상자마다 가지 하나다. 상자 아래 줄은 가짓수의 어림과 자료 상황이다. 파란 상자는 원문이 있는 가지, 회색 상자는 2차자료나 우리 시험만 있는 가지, 흰 상자는 어림뿐인 가지다. 굵은 파란 테와 ①②③ 은 먼저 팔 가지 셋이다(5절). 자리 축 가지의 IFC 마감 종류 값과 근거는 표 1 에 있다. 근거 <sup class="refs"><a class="ref" href="#C8">C8~C10</a>, <a class="ref" href="#C21">C21</a>, <a class="ref" href="#C25">C25~C31</a>, <a class="ref" href="#C33">C33~C36</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>자리 축은 원문이 뼈대를 준다. IFC 4.3 의 마감 종류 열거는 천장, 바닥, 외장(cladding), 지붕, 몰딩, 걸레받이, 단열, 막, 슬리브, 바탕(topping), 감싸기, 두겁(coping)을 둔다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>. 이 가운데 바닥·벽·천장·지붕은 면 마감이고, 몰딩·걸레받이·두겁은 면이 끝나거나 만나는 가장자리 마감이다 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C10">C10</a></sup>. 단열·슬리브·감싸기는 설비나 성능 쪽이라 지도에서는 성능 축과 범위 밖으로 돌렸다.</p>
+<p>재료와 공법 축은 크고 비어 있다. 재료는 집안으로 보면 열 남짓이지만 제품으로 보면 수천이다 <sup class="refs"><a class="ref" href="#C33">C33</a></sup>. 공동주택 실내 표면은 벽지가 대부분이고 마루와 칠이 그 뒤라는 실태 조사가 있다 <sup class="refs"><a class="ref" href="#C31">C31</a></sup>. 공법은 붙이기·걸기·칠하기·바르기·깔기·띄우기 여섯 갈래로 어림했는데, 국내 표준시방서 원문은 이번에 열지 못했다 <sup class="refs"><a class="ref" href="#C34">C34</a></sup>. 이 두 축은 형식 언어의 칸보다 지식 모듈의 값과 프리셋에 가깝다(ADR-0058 의 나눔).</p>
+<p>성능 축은 법규가 일부를 정한다. 실내에 접하는 벽과 반자의 마감은 불연·준불연·난연 재료로 해야 하고, 이때 반자돌림대와 창대 같은 것은 빼며, 반자 없는 천장도 같은 대상이다 <sup class="refs"><a class="ref" href="#C27">C27</a>, <a class="ref" href="#C28">C28</a></sup>. 2026-10-06 에 공포된 개정은 외벽 마감 재료를 불연 또는 준불연으로 하게 하고, 공동주택에는 오염물질을 기준 넘게 내지 않는 자재를 쓰게 한다 <sup class="refs"><a class="ref" href="#C29">C29</a>, <a class="ref" href="#C30">C30</a></sup>. 방수·흡음·미끄럼은 실 용도에 따라 갈리는 것으로 보이지만 이번에 원문을 확인하지 못했다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>.</p>
+<p>감각 축은 우리가 이미 시험한 것이 가장 많다. 재료 넷의 색과 줄눈은 #152 가, 외피의 줄눈 격자는 #138 이 다뤘다 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C26">C26</a></sup>. 질감·광택, 촉감, 소리는 아직 어림뿐이다 <sup class="refs"><a class="ref" href="#C36">C36</a></sup>.</p>
+<div class="table-wrap"><table><caption>표 1. 마감 지도의 가지(그림 1 과 같은 데이터). 가짓수는 어림, 자료 상황은 이번 보고서가 확인한 것. ①②③ 은 먼저 팔 가지</caption><thead><tr><th>축</th><th>가지</th><th>가짓수 어림</th><th>자료 상황</th><th>근거</th></tr></thead><tbody><tr><td>자리</td><td>① 바닥 FLOORING</td><td>~8</td><td>원문 있음</td><td>C8</td></tr><tr><td>자리</td><td>① 실 쪽 벽 CLADDING</td><td>~8</td><td>원문 있음</td><td>C8</td></tr><tr><td>자리</td><td>① 천장 CEILING</td><td>2꼴 × ~5</td><td>원문 있음</td><td>C3, C8</td></tr><tr><td>자리</td><td>외벽 CLADDING (구법)</td><td>9짝</td><td>원문 있음</td><td>C21, C25</td></tr><tr><td>자리</td><td>지붕 ROOFING·MEMBRANE</td><td>~5</td><td>원문 있음</td><td>C8, C10</td></tr><tr><td>자리</td><td>① 가장자리 SKIRTINGBOARD·MOLDING·COPING (걸레받이·몰딩·두겁·나눔선)</td><td>~6</td><td>원문 있음</td><td>C9, C10</td></tr><tr><td>재료</td><td>돌·타일</td><td>수백 제품</td><td>어림뿐</td><td>C33</td></tr><tr><td>재료</td><td>나무·마루</td><td>수백 제품</td><td>2차·우리 시험</td><td>C31, C33</td></tr><tr><td>재료</td><td>칠·벽지</td><td>수천 제품</td><td>2차·우리 시험</td><td>C31, C33</td></tr><tr><td>재료</td><td>판(석고·금속·유리)</td><td>수백 제품</td><td>어림뿐</td><td>C33</td></tr><tr><td>재료</td><td>바름·노출</td><td>~5</td><td>어림뿐</td><td>C33</td></tr><tr><td>공법</td><td>붙이기(습식)</td><td>~3</td><td>어림뿐</td><td>C34</td></tr><tr><td>공법</td><td>걸기(건식)</td><td>~4</td><td>2차·우리 시험</td><td>C25, C34</td></tr><tr><td>공법</td><td>칠하기·바르기</td><td>~3</td><td>어림뿐</td><td>C34</td></tr><tr><td>공법</td><td>깔기</td><td>~3</td><td>어림뿐</td><td>C34</td></tr><tr><td>공법</td><td>띄우기 (이중 바닥·달대 천장)</td><td>~2</td><td>어림뿐</td><td>C34</td></tr><tr><td>성능</td><td>③ 내화 등급 (불연·준불연·난연)</td><td>3등급</td><td>원문 있음</td><td>C27~C29</td></tr><tr><td>성능</td><td>③ 공기질(방출)</td><td>1</td><td>원문 있음</td><td>C30</td></tr><tr><td>성능</td><td>방수</td><td>2</td><td>어림뿐</td><td>C35</td></tr><tr><td>성능</td><td>흡음·차음</td><td>~4</td><td>어림뿐</td><td>C35</td></tr><tr><td>성능</td><td>미끄럼</td><td>~3</td><td>어림뿐</td><td>C35</td></tr><tr><td>감각</td><td>② 색</td><td>4재료 × 4정도</td><td>2차·우리 시험</td><td>C26</td></tr><tr><td>감각</td><td>② 줄눈 무늬</td><td>9짝(외피)</td><td>2차·우리 시험</td><td>C25, C26</td></tr><tr><td>감각</td><td>② 질감·광택</td><td>~4</td><td>어림뿐</td><td>C36</td></tr><tr><td>감각</td><td>촉감(따뜻함)</td><td>~3</td><td>어림뿐</td><td>C36</td></tr><tr><td>감각</td><td>소리(울림)</td><td>~2</td><td>어림뿐</td><td>C36</td></tr></tbody></table></div>
+</section>
+<section id="s3"><h2>3. 3. IFC 의 마감 요소와 재료 층의 경계</h2>
+<p>IFC 4.3 에서 마감은 세 깊이로 적힌다. 가장 얕은 것은 실에 마감 이름만 다는 것이다: 실의 공통 속성에 바닥·벽·천장 마감의 이름만 주고 면적은 실의 수량에서 읽는다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 중간은 <strong>마감 요소</strong>(IfcCovering), 곧 다른 요소의 일부를 덮고 그 요소에 완전히 딸리는 요소다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a></sup>. 가장 깊은 것은 벽·판의 <strong>재료 층</strong>(IfcMaterialLayerSet) 가운데 마감 층이다. 재료 층의 분류 낱말에는 &#39;Inner finish&#39;와 &#39;Outer finish&#39;가 있다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 그림 2 는 같은 벽·바닥 한 자리를 세 깊이로 그렸다 (<a class="fref" href="#F2">F2</a>).</p>
+<figure id="F2" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 279" role="img" aria-label="이름만: 실 마감표" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="100.27,242.48 267,242.48 267,36.52 100.27,36.52" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="12,267 267,267 267,242.48 12,242.48" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,36.52 267,36.52 267,12 12,12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.85,242.48 100.27,242.48 100.27,36.52 70.85,36.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="114.98" y="75.75" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">실: 침실</text>
+    <text x="114.98" y="110.08" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">바닥 = 강마루</text>
+    <text x="114.98" y="139.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">벽 = 벽지</text>
+    <text x="114.98" y="168.92" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">천장 = 도장</text>
+    <text x="114.98" y="198.35" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">걸레받이 = 목재</text>
+    
+  </svg><div class="panel-title">(a) 이름만: 실 마감표</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 279" role="img" aria-label="마감 요소: IfcCovering" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="100.27,242.48 267,242.48 267,226.79 100.27,226.79" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="111.06,226.79 267,226.79 267,219.92 111.06,219.92" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="100.27,226.79 107.13,226.79 107.13,75.75 100.27,75.75" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="107.13,75.75 267,75.75 267,68.88 107.13,68.88" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="12,267 267,267 267,242.48 12,242.48" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,36.52 267,36.52 267,12 12,12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.85,242.48 100.27,242.48 100.27,36.52 70.85,36.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="107.13,219.92 112.04,219.92 112.04,198.35 107.13,198.35" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polyline points="113.02,178.73 112.04,205.21" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="159.12,68.88 159.12,36.52" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="237.58,68.88 237.58,36.52" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="178.73" y="234.63" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">TOPPING</text>
+    <text x="178.73" y="205.21" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">FLOORING</text>
+    <text x="114.98" y="124.79" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">CLADDING</text>
+    <text x="114.98" y="173.83" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">SKIRTINGBOARD</text>
+    <text x="139.5" y="93.4" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">CEILING</text>
+    
+  </svg><div class="panel-title">(b) 마감 요소: IfcCovering</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 279" role="img" aria-label="재료 층: IfcMaterialLayerSet" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="35.54,242.48 70.85,242.48 70.85,36.52 35.54,36.52" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="107.13,242.48 267,242.48 267,226.79 107.13,226.79" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="29.65,242.48 35.54,242.48 35.54,36.52 29.65,36.52" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="100.27,242.48 107.13,242.48 107.13,36.52 100.27,36.52" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="107.13,226.79 267,226.79 267,219.92 107.13,219.92" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="12,267 267,267 267,242.48 12,242.48" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,36.52 267,36.52 267,12 12,12" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="70.85,242.48 100.27,242.48 100.27,36.52 70.85,36.52" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="117.92,65.94 32.6,75.75" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="117.92,95.37 53.19,105.17" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="117.92,124.79 85.56,129.69" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="117.92,154.21 103.7,159.12" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="119.88" y="65.94" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">Outer finish</text>
+    <text x="119.88" y="95.37" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">Insulation</text>
+    <text x="119.88" y="124.79" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">LoadBearing</text>
+    <text x="119.88" y="154.21" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">Inner finish</text>
+    <text x="119.88" y="193.44" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">판의 층: 바탕 + 마감</text>
+    
+  </svg><div class="panel-title">(c) 재료 층: IfcMaterialLayerSet</div></div></div>
+<figcaption><b>F2</b> 그림 2. 같은 벽·바닥 한 자리(실 쪽이 오른쪽)를 마감의 세 깊이로 적은 것. (a) 이름만: 벽과 판은 한 덩어리이고 실에 마감 이름만 달린다(실 마감표, Pset_SpaceCommon) <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. (b) 마감 요소: 바닥 바탕(TOPPING)과 바닥(FLOORING), 벽(CLADDING), 달대 천장(CEILING), 걸레받이(SKIRTINGBOARD)가 벽·판 밖에 따로 선다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C3">C3</a>, <a class="ref" href="#C6">C6~C10</a></sup>. (c) 재료 층: 같은 마감이 벽과 판의 두께 안 층(Outer finish, Insulation, LoadBearing, Inner finish)이 된다. 벽은 두께 방향, 판은 높이 방향으로 쌓는다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C17">C17</a></sup>. 얇은 층이 보이게 두께를 키운 개념도다(축척 없음).</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>마감 요소는 실에도, 요소에도 붙을 수 있다. IFC 는 마감을 실, 실 경계, 요소 셋 중 하나에 붙이게 하고, 기본값으로 자기 형상이 없고 요소와의 관계가 없는 마감은 실에 붙이라고 쓴다 <sup class="refs"><a class="ref" href="#C5">C5</a>, <a class="ref" href="#C6">C6</a></sup>. 바닥·천장·벽 마감은 벽이나 판의 마감이기보다 실의 마감으로 여기는 경우가 많고, 운영 단계에서는 늘 실에 붙인다고도 적었다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. 다만 어느 쪽을 주로 쓸지는 쓰임새(모델 뷰 정의)가 정하라고 열어 두었다 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 요소에 붙이던 관계와 실에 붙이던 관계는 IFC4 부터 폐지 예정이고 각각 묶음(IfcRelAggregates)과 담김(IfcRelContainedInSpatialStructure)으로 바뀐다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>.</p>
+<p>재료 층은 요소의 형상 안에 들어가야 한다. 재료 층 사용은 층이 요소 형상 안에 맞아야 하고, 벽은 두께 방향(AXIS2), 판은 높이 방향(AXIS3)으로 층을 쌓는다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 층의 우선순위는 모서리와 접합에서 어느 층이 다른 층을 밀고 들어가는지를 정한다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>. 그러니 마감을 재료 층으로 적으면 벽 두께에 마감이 들어가고, 마감 요소로 적으면 벽 밖에 따로 선다. 마감 요소 자신도 면 마감이면 층으로, 가장자리 마감이면 단면(profile)으로 재료를 가진다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. 마감 유형(IfcCoveringType)은 재료 층 묶음을 가질 수 있지만 위치를 정하는 재료 층 사용은 가질 수 없다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>.</p>
+<p>우리 분류에서는 경계를 이렇게 긋자고 제안한다. 실 쪽 마감(바닥, 실 쪽 벽, 천장)은 실에 붙는다. 같은 벽이 양쪽 실에서 다른 마감을 가지고, 실마다 마감표가 도서로 나오기 때문이다 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>. 외피 마감은 벽의 구법에 들어간다. 이미 D-226 이 겹의 차례와 두께를 구법 프리셋에 두고 출력할 때 재료 층으로 펼치기로 했기 때문이다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 모델에서 마감 두께는 0 으로 두고(D-208), IFC 로 낼 때 실 쪽은 IfcCovering 으로, 외피는 &#39;Outer finish&#39; 층으로 펼친다. 이 선택은 결정 요청 (가)로 올린다.</p>
+<div class="table-wrap"><table><caption>표 2. 마감을 적는 세 깊이와 우리 쪽 자리(제안)</caption><thead><tr><th>깊이</th><th>IFC</th><th>무엇을 아나</th><th>우리 쪽 자리(제안)</th><th>근거</th></tr></thead><tbody><tr><td>이름만</td><td>실의 공통 속성(마감 이름)</td><td>자리마다 이름. 면적은 실에서</td><td>실 마감표: 실의 기술자 (모델의 기본)</td><td>C4, C24</td></tr><tr><td>마감 요소</td><td>IfcCovering (실에 담김 / 요소에 묶임)</td><td>형상, 두께, 재료 층·단면, 열린 구멍</td><td>출력 때 실 경계에서 펼침. 가장자리(걸레받이·몰딩)도 여기</td><td>C1, C5~C7, C11</td></tr><tr><td>재료 층</td><td>IfcMaterialLayerSet 의 &#39;Inner/Outer finish&#39; 층</td><td>요소 두께 안의 순서, 우선순위</td><td>외피 구법 프리셋(D-226)을 출력 때 펼침</td><td>C15~C17, C21</td></tr></tbody></table></div>
+</section>
+<section id="s4"><h2>4. 4. 면과 면이 만나는 자리</h2>
+<p>면과 면이 만나는 자리는 마감의 정의 안에 들어 있다. IFC 가 인용한 ISO 6707-1 의 정의는 마감을 면의 최종 덮개와 처리, 그리고 그 면들이 만나는 자리의 처리라고 쓴다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>. 그래서 IFC 에는 면 마감과 따로 가장자리 마감이 있다: 몰딩은 면의 이행, 흔히 벽과 천장 사이를 덮는 띠이고, 걸레받이는 벽 마감과 바닥 사이를 덮는 띠이며, 두겁은 벽이나 난간벽의 윗머리를 덮는다 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C10">C10</a></sup>. 법규도 내부 마감의 대상에서 반자돌림대와 창대를 따로 뺀다 <sup class="refs"><a class="ref" href="#C27">C27</a></sup>.</p>
+<p>만나는 자리는 세 가지 문제를 품는다. 첫째는 두께가 어긋나는 것이다. 바닥 마감은 바탕까지 합하면 0.1 m 남짓이고 벽 마감은 0.01~0.03 m 라서, 어느 쪽이 먼저 깔리고 어느 쪽이 덮는지에 따라 틈이 생기고 걸레받이가 그 틈을 덮는다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>. 둘째는 높이가 어긋나는 것이다. 물 쓰는 실은 방수층 때문에 바닥을 낮추고 문 아래에 턱이나 문턱을 둔다 <sup class="refs"><a class="ref" href="#C35">C35</a></sup>. 셋째는 이름이 바뀌는 것이다. 두 실의 바닥 마감이 다르면 어디에서 나누는지를 정해야 한다. 그림 3 은 세 자리를 단면으로 그렸다 (<a class="fref" href="#F3">F3</a>).</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 215px"><svg viewBox="0 0 215 183" role="img" aria-label="벽–바닥: 걸레받이" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="54.5,128.88 203.25,128.88 203.25,124.63 54.5,124.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="54.5,124.63 203.25,124.63 203.25,116.13 54.5,116.13" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="54.5,116.13 203.25,116.13 203.25,106.56 54.5,106.56" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="54.5,106.56 57.26,106.56 57.26,22.63 54.5,22.63" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="58.96,106.56 203.25,106.56 203.25,104.01 58.96,104.01" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="12,171.38 203.25,171.38 203.25,128.88 12,128.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,128.88 54.5,128.88 54.5,22.63 12,22.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="57.26,106.14 59.81,106.14 59.81,89.14 57.26,89.14" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polyline points="94.88,43.88 56.63,54.5" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="94.88,75.75 59.81,95.94" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="97" y="43.88" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">석고보드·벽지</text>
+    <text x="97" y="75.75" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">걸레받이 0.08</text>
+    <text x="118.25" y="93.81" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">마루</text>
+    <g class="fig-dim"><line x1="203.25" y1="128.88" x2="243.63" y2="128.88" /><line x1="203.25" y1="104.01" x2="243.63" y2="104.01" /><line x1="211.75" y1="128.88" x2="211.75" y2="104.01" /><line x1="206.75" y1="133.88" x2="216.75" y2="123.88" /><line x1="206.75" y1="109.01" x2="216.75" y2="99.01" /><text x="286.13" y="116.44" text-anchor="middle" dominant-baseline="central">0.117</text></g>
+    
+  </svg><div class="panel-title">(a) 벽–바닥: 걸레받이</div></div><div class="panel" style="flex:0 1 215px"><svg viewBox="0 0 215 183" role="img" aria-label="벽–천장: 몰딩" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="54.5,171.38 57.26,171.38 57.26,124.63 54.5,124.63" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="57.26,124.63 203.25,124.63 203.25,121.86 57.26,121.86" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="12,65.13 203.25,65.13 203.25,22.63 12,22.63" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,171.38 54.5,171.38 54.5,65.13 12,65.13" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="57.26,135.25 60.88,135.25 67.89,125.69 67.89,124.63 57.26,124.63" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polyline points="107.63,121.86 107.63,65.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="182,121.86 182,65.13" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    <polyline points="73.63,145.88 63,131" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="75.75" y="150.13" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">몰딩(반자돌림)</text>
+    <text x="118.25" y="109.75" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">천장 판</text>
+    <text x="118.25" y="86.38" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">달대</text>
+    
+  </svg><div class="panel-title">(b) 벽–천장: 몰딩</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 183" role="img" aria-label="문 아래: 높이 차와 나눔선" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,128.88 118.25,128.88 118.25,106.56 12,106.56" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="160.75,128.88 267,128.88 267,113.15 160.75,113.15" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="12,106.56 118.25,106.56 118.25,104.01 12,104.01" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="160.75,112.51 267,112.51 267,110.39 160.75,110.39" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="124.63,101.89 133.13,101.89 133.13,33.89 124.63,33.89" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="12,171.38 267,171.38 267,128.88 12,128.88" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="118.25,128.88 160.75,128.88 160.75,101.89 118.25,101.89" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="160.75,113.15 267,113.15 267,112.51 160.75,112.51" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polyline points="139.5,40.26 139.5,99.76" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="203.25,118.25 213.88,112.94" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="22.63" y="91.26" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">방: 마루</text>
+    <text x="171.38" y="99.76" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">욕실: 타일</text>
+    <text x="171.38" y="124.63" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">방수층</text>
+    <text x="143.75" y="40.26" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">문턱 = 나눔선</text>
+    <g class="fig-dim"><line x1="267" y1="110.39" x2="309.5" y2="110.39" /><line x1="267" y1="104.01" x2="309.5" y2="104.01" /><line x1="277.63" y1="110.39" x2="277.63" y2="104.01" /><line x1="272.63" y1="115.39" x2="282.63" y2="105.39" /><line x1="272.63" y1="109.01" x2="282.63" y2="99.01" /><text x="352" y="107.2" text-anchor="middle" dominant-baseline="central">0.03</text></g>
+    <g class="fig-scale"><line x1="12" y1="175" x2="224.50" y2="175" /><text x="230.50" y="175" dominant-baseline="central">1m</text></g>
+  </svg><div class="panel-title">(c) 문 아래: 높이 차와 나눔선</div></div></div>
+<figcaption><b>F3</b> 그림 3. 면과 면이 만나는 세 자리의 단면(같은 축척). (a) 벽–바닥: 벽 마감(석고보드)은 바닥 바탕 위에서 서고, 마루는 벽에서 조금 떨어져 끝나며 걸레받이가 그 틈을 덮는다. (b) 벽–천장: 달대 천장 판과 벽 마감이 만나는 안 모서리를 몰딩(반자돌림)이 덮는다. 몰딩 없이 틈(그림자 줄눈)을 두기도 한다. (c) 문 아래: 마루를 깐 방과 방수층 위에 타일을 깐 욕실이 높이 0.03 차이로 만나고 문턱이 나눔선이 된다. 근거 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C27">C27</a>, <a class="ref" href="#C35">C35</a>, <a class="ref" href="#C37">C37</a>, <a class="ref" href="#C38">C38</a></sup>. 원본 도판을 옮기지 않고 어림 치수로 다시 그렸다. (단면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>우리 말로 바꾸면 가장자리는 두 면의 관계다. 걸레받이는 &#39;벽 면 × 바닥 면&#39; 경계를 따라 놓이고, 몰딩은 &#39;벽 면 × 천장 면&#39;, 나눔선은 &#39;실 A 의 바닥 × 실 B 의 바닥&#39; 경계, 곧 문 아래에 놓인다. 모서리는 두 벽 면이 만나는 꼭짓점이고, 실 안에서 보아 오목한 <strong>안 모서리</strong>와 볼록하게 튀어나온 <strong>밖 모서리</strong>가 있다. 밖 모서리는 마감 끝이 드러나 부딪히는 자리다(코너비드나 마감 꺾음이 붙는다, 추정 <sup class="refs"><a class="ref" href="#C38">C38</a></sup>). 어느 층이 이어지고 어느 층이 끊기는지는 IFC 에서도 재료 층의 우선순위로 적는 문제다 <sup class="refs"><a class="ref" href="#C16">C16</a></sup>.</p>
+<p>관계라면 기록하지 않고 읽어낼 수 있다. 시험 평면(실 둘, 문 둘, L 자 방 하나)에 실 마감표만 주고 스크립트로 가장자리를 읽어냈다 (<a class="fref" href="#F4">F4</a>). 방의 걸레받이는 둘레 14.4 m 에서 문 폭 0.9 + 0.7 을 빼 12.8 m 이고, 욕실은 벽 타일이 바닥까지 내려와 걸레받이가 없다. 모서리는 방에 안 5 · 밖 1, 욕실에 안 4 가 나왔다. 나눔선은 바닥 마감이 다른 문(방–욕실) 한 곳에만 생기고, 같은 마루끼리 이어지는 복도 문에는 생기지 않는다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 실 마감표에 없는 정보는 &#39;문 아래 나눔선을 문짝 면에 둘지 벽 가운데에 둘지&#39; 하나였다. 이것은 결정 요청 (다)로 올린다.</p>
+<figure id="F4" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 406px"><svg viewBox="0 0 406 380" role="img" aria-label="기록한 것: 실 둘, 문 둘, 실 마감표" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="29.36,350.59 376.64,350.59 376.64,176.95 255.09,176.95 255.09,72.77 29.36,72.77" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="272.45,159.59 376.64,159.59 376.64,72.77 272.45,72.77" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="81.45,350.59 81.45,272.45" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="255.09,142.23 194.32,142.23" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,367.95 81.45,367.95 81.45,350.59 12,350.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.59,367.95 394,367.95 394,350.59 159.59,350.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,72.77 394,72.77 394,55.41 12,55.41" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,350.59 29.36,350.59 29.36,72.77 12,72.77" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="376.64,350.59 394,350.59 394,72.77 376.64,72.77" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="255.09,176.95 376.64,176.95 376.64,159.59 255.09,159.59" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="255.09,159.59 272.45,159.59 272.45,142.23 255.09,142.23" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="255.09,81.45 272.45,81.45 272.45,72.77 255.09,72.77" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    
+    <text x="55.41" y="142.23" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">방</text>
+    <text x="55.41" y="172.61" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">바닥 마루 · 벽 벽지</text>
+    <text x="55.41" y="203" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">걸레받이 목재</text>
+    <text x="285.48" y="107.5" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">욕실</text>
+    <text x="285.48" y="133.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">타일</text>
+    <text x="176.95" y="324.55" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">문 너머 복도: 마루</text>
+    
+  </svg><div class="panel-title">(a) 기록한 것: 실 둘, 문 둘, 실 마감표</div></div><div class="panel-arrow" aria-hidden="true">→</div><div class="panel" style="flex:0 1 406px"><svg viewBox="0 0 406 371" role="img" aria-label="읽어낸 것: 걸레받이, 모서리, 나눔선" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="29.36,341.91 376.64,341.91 376.64,168.27 255.09,168.27 255.09,64.09 29.36,64.09" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="272.45,150.91 376.64,150.91 376.64,64.09 272.45,64.09" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polyline points="81.45,341.91 81.45,263.77" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polyline points="255.09,133.55 194.32,133.55" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polyline>
+    <polygon points="12,359.27 81.45,359.27 81.45,341.91 12,341.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="159.59,359.27 394,359.27 394,341.91 159.59,341.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,64.09 394,64.09 394,46.73 12,46.73" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="12,341.91 29.36,341.91 29.36,64.09 12,64.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="376.64,341.91 394,341.91 394,64.09 376.64,64.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="255.09,168.27 376.64,168.27 376.64,150.91 255.09,150.91" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="255.09,150.91 272.45,150.91 272.45,133.55 255.09,133.55" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polygon points="255.09,72.77 272.45,72.77 272.45,64.09 255.09,64.09" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>절단</title></polygon>
+    <polyline points="34.57,336.7 81.45,336.7" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="159.59,336.7 371.43,336.7" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="371.43,336.7 371.43,173.48" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="371.43,173.48 249.88,173.48" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="249.88,173.48 249.88,133.55" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="249.88,72.77 249.88,69.3" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="249.88,69.3 34.57,69.3" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polyline points="34.57,69.3 34.57,336.7" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polyline>
+    <polygon points="261.17,133.55 266.38,133.55 266.38,72.77 261.17,72.77" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polyline points="229.05,33.7 263.77,72.77" style="fill:none;stroke:var(--text-muted);stroke-width:0.8" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>주석</title></polyline>
+    
+    <text x="176.95" y="315.86" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">복도 문: 같은 마루, 선 없음</text>
+    <g><circle cx="29.36" cy="341.91" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="376.64" cy="341.91" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="376.64" cy="168.27" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="255.09" cy="168.27" r="4" style="fill:var(--fig-accent)" /></g>
+    <g><circle cx="255.09" cy="64.09" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="29.36" cy="64.09" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="272.45" cy="150.91" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="376.64" cy="150.91" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="376.64" cy="64.09" r="4" style="fill:var(--text-secondary)" /></g>
+    <g><circle cx="272.45" cy="64.09" r="4" style="fill:var(--text-secondary)" /></g>
+    <text x="272.45" y="198.66" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">밖 모서리</text>
+    <text x="64.09" y="246.41" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">걸레받이 12.8 m</text>
+    <text x="133.55" y="29.36" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">나눔선(문턱)</text>
+    <g class="fig-scale"><line x1="12" y1="363" x2="98.82" y2="363" /><text x="104.82" y="363" dominant-baseline="central">1m</text></g>
+  </svg><div class="panel-title">(b) 읽어낸 것: 걸레받이, 모서리, 나눔선</div></div></div>
+<figcaption><b>F4</b> 그림 4. 실 마감표만으로 가장자리를 읽어낸 시험 평면. (a) 기록한 것: 실 둘(L 자 방, 욕실)과 문 둘, 실마다 바닥·벽 마감 이름. (b) 읽어낸 것: 걸레받이(파란 선, 방 둘레에서 문 폭을 뺀 12.8 m, 욕실은 벽 타일이라 없음), 안 모서리(점), 밖 모서리(파란 점, 방 안으로 튀어나온 욕실 벽 모서리), 바닥 마감이 다른 방–욕실 문의 나눔선(문턱). 아래 복도 문은 양쪽이 같은 마루라 나눔선이 없다. 근거 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-cut-fill);stroke:var(--text);stroke-width:2.2" /></svg>절단</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+</section>
+<section id="s5"><h2>5. 5. 무엇부터 팔지</h2>
+<p>PoC 의 최소 감각은 &#39;방마다 바닥·벽·천장이 다르게 보이고, 만나는 자리가 깨끗하게 닫힌다&#39;는 것으로 잡았다. 이 기준이면 먼저 팔 가지는 셋이다 (<a class="fref" href="#F5">F5</a>).</p>
+<ul><li>① 자리와 가장자리. 실 마감표(실마다 바닥·걸레받이·벽·천장의 마감 이름)와 거기서 읽어내는 가장자리. 원문 뼈대가 있고 <sup class="refs"><a class="ref" href="#C8">C8</a>, <a class="ref" href="#C9">C9</a></sup>, 기본설계 도서와 같은 꼴이며 <sup class="refs"><a class="ref" href="#C24">C24</a></sup>, 가장자리는 스크립트로 읽힌다 <sup class="refs"><a class="ref" href="#C32">C32</a></sup>. 이것이 없으면 다른 축이 붙을 자리가 없다.</li><li>② 감각 중 색·질감·줄눈. 사람이 PoC 화면에서 가장 먼저 느끼는 차이다. #152 의 재료색 규칙과 #138 의 줄눈 격자가 이미 있어 실 안쪽 면으로 넓히기만 하면 된다 <sup class="refs"><a class="ref" href="#C25">C25</a>, <a class="ref" href="#C26">C26</a></sup>.</li><li>③ 성능 중 법규 등급. 내부 마감 재료의 불연·준불연·난연, 외벽 마감 재료, 공동주택 자재 방출 기준은 원문이 있고 고를 수 있는 마감을 막는 검사가 된다 <sup class="refs"><a class="ref" href="#C27">C27~C30</a></sup>. 카드로 따로 열기보다 실 마감표에 등급 칸을 두는 것으로 시작하고, 방수는 물 쓰는 실의 기본값으로 붙인다.</li></ul>
+<figure id="F5" class="wide">
+<svg viewBox="0 0 640 243" role="img" aria-label="그림 5. 먼저 팔 가지 셋과 카드 후보. 왼쪽은 지도에서 고른 가지, 가운데는 카드 후보, 오른쪽은 이어지는 저장소의 일(이미 있는 카드와 결정)이다. 아래 옅은 줄은 뒤로 미룬 가지다. 근거 [C21, C22, C24~C30]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="24,74.63 195.37,74.63 195.37,39.58 24,39.58" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="444.63,74.63 616,74.63 616,39.58 444.63,39.58" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,129.16 195.37,129.16 195.37,94.11 24,94.11" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="444.63,129.16 616,129.16 616,94.11 444.63,94.11" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="24,183.68 195.37,183.68 195.37,148.63 24,148.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="444.63,183.68 616,183.68 616,148.63 444.63,148.63" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스</title></polygon>
+    <polygon points="234.32,74.63 405.68,74.63 405.68,39.58 234.32,39.58" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="234.32,129.16 405.68,129.16 405.68,94.11 234.32,94.11" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="234.32,183.68 405.68,183.68 405.68,148.63 234.32,148.63" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="24,218.74 616,218.74 616,191.47 24,191.47" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    <text x="33.74" y="57.11" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">③ 법규 등급</text>
+    <text x="244.05" y="57.11" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">A 실 마감표 v0</text>
+    <text x="454.37" y="57.11" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">#141 · 마감표 도서</text>
+    <g><polyline points="195.37,57.11 234.32,57.11" style="fill:none;stroke:var(--fig-accent);stroke-width:2" /><polygon points="223.32,52.11 234.32,57.11 223.32,62.11" style="fill:var(--fig-accent)" /></g>
+    <g><polyline points="405.68,57.11 444.63,57.11" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="433.63,52.11 444.63,57.11 433.63,62.11" style="fill:var(--text-secondary)" /></g>
+    <text x="33.74" y="111.63" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">① 자리·가장자리</text>
+    <text x="244.05" y="111.63" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">B 가장자리 v0</text>
+    <text x="454.37" y="111.63" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">#148 · IfcCovering</text>
+    <g><polyline points="195.37,111.63 234.32,111.63" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="223.32,106.63 234.32,111.63 223.32,116.63" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="405.68,111.63 444.63,111.63" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="433.63,106.63 444.63,111.63 433.63,116.63" style="fill:var(--text-secondary)" /></g>
+    <text x="33.74" y="166.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">② 감각</text>
+    <text x="244.05" y="166.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">C 실 안 감각 v0</text>
+    <text x="454.37" y="166.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">#152 · #161 뷰어</text>
+    <g><polyline points="195.37,166.16 234.32,166.16" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="223.32,161.16 234.32,166.16 223.32,171.16" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="405.68,166.16 444.63,166.16" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="433.63,161.16 444.63,166.16 433.63,171.16" style="fill:var(--text-secondary)" /></g>
+    <g><polyline points="195.37,103.84 234.32,66.84" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="222.9,70.79 234.32,66.84 229.79,78.04" style="fill:var(--text-secondary)" /></g>
+    <text x="197.32" y="31.79" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">검사 칸</text>
+    <text x="33.74" y="205.11" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text)">뒤로: 재료 목록 · 공법 · 흡음·미끄럼·촉감·소리</text>
+    
+  </svg>
+<figcaption><b>F5</b> 그림 5. 먼저 팔 가지 셋과 카드 후보. 왼쪽은 지도에서 고른 가지, 가운데는 카드 후보, 오른쪽은 이어지는 저장소의 일(이미 있는 카드와 결정)이다. 아래 옅은 줄은 뒤로 미룬 가지다. 근거 <sup class="refs"><a class="ref" href="#C21">C21</a>, <a class="ref" href="#C22">C22</a>, <a class="ref" href="#C24">C24~C30</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span></div>
+</figure>
+<p>카드 후보는 셋이다. A 실 마감표 v0 은 실 용도 일곱 × 자리 넷의 기본 마감과 바닥 높이 차, 내부 마감 등급 칸을 #141 계단실형 아파트에 채운다. B 가장자리 읽어내기 v0 은 그림 4 의 규칙을 #148 건물 한 층에 돌리고 걸레받이·몰딩을 IfcCovering 으로 펼친다 <sup class="refs"><a class="ref" href="#C7">C7</a>, <a class="ref" href="#C32">C32</a></sup>. C 실 안 감각 v0 은 #152 의 재료색 규칙을 실 안쪽 면으로 넓혀 컬러 뷰어에서 본다 <sup class="refs"><a class="ref" href="#C26">C26</a></sup>.</p>
+<p>재료 목록과 공법은 뒤로 미룬다. 둘 다 제품과 시방의 값이라 형식 언어의 칸이 아니라 지식 모듈의 프리셋이고, 공법은 상세 화면(D-208)이 열릴 때 필요하다 <sup class="refs"><a class="ref" href="#C22">C22</a>, <a class="ref" href="#C33">C33</a>, <a class="ref" href="#C34">C34</a></sup>. 흡음·미끄럼·촉감·소리도 지금은 어림뿐이라 뒤로 둔다 <sup class="refs"><a class="ref" href="#C35">C35</a>, <a class="ref" href="#C36">C36</a></sup>.</p>
+<p>마감 층이 실제로 어떤 차례로 쌓이는지는 3D 도판으로 본다 (<a class="fref" href="#F6">F6</a>). 위 막대를 처음으로 당기면 구체만 남고, 한 줄씩 밀면 바탕, 벽 마감, 바닥 마감, 걸레받이, 천장, 몰딩이 차례로 붙는다. 바닥 바탕 0.105 위에 마루 0.012 가 얹히고, 걸레받이가 벽 마감과 마루 사이의 틈을 덮는 자리가 보인다 <sup class="refs"><a class="ref" href="#C37">C37</a></sup>.</p>
+<figure id="F6" class="wide">
+<div class="v3" data-v3>
+<div class="v3-view"><canvas role="img" aria-label="F6 3D 모델. 옆으로 밀면 돌아간다"></canvas><div class="v3-key"></div><div class="v3-btns"></div><div class="v3-info" aria-live="polite" hidden></div><p class="v3-wait">3D를 불러오는 중</p></div>
+<div class="v3-ctl"></div>
+<script type="application/json">{"view":[2.35,0.45],"steps":[{"n":1,"text":"구체: 바닥판과 벽 두 장"},{"n":2,"text":"바닥 바탕(TOPPING) 0.105"},{"n":3,"text":"벽 마감(CLADDING): 석고보드 + 벽지"},{"n":4,"text":"바닥 마감(FLOORING): 마루 0.012"},{"n":5,"text":"걸레받이(SKIRTINGBOARD)"},{"n":6,"text":"천장(CEILING): 달대와 판"},{"n":7,"text":"몰딩(MOLDING)"}],"legend":[{"tone":"wall","label":"구체"},{"tone":"d","label":"바탕"},{"tone":"c","label":"벽 마감"},{"tone":"a","label":"바닥 마감"},{"tone":"b","label":"천장"},{"tone":"accent","label":"가장자리"}],"parts":[{"id":"S","label":"바닥판(구체)","info":"철근콘크리트 0.21. 마감이 아니다","outline":[[-0.2,-0.2],[2.4,-0.2],[2.4,2.4],[-0.2,2.4]],"z":[-0.25,0],"tone":"slab","from":1},{"id":"W","label":"벽(구체)","info":"철근콘크리트 0.2. 모델에서는 한 겹(D-208)","outline":[[-0.2,-0.2],[2.4,-0.2],[2.4,0],[-0.2,0]],"z":[0,2.6],"tone":"wall","from":1},{"id":"W","label":"벽(구체)","info":"철근콘크리트 0.2. 모델에서는 한 겹(D-208)","outline":[[-0.2,0],[0,0],[0,2.4],[-0.2,2.4]],"z":[0,2.6],"tone":"wall","from":1},{"id":"TOP","label":"바닥 바탕 TOPPING","info":"완충재 0.02 + 경량기포 0.04 + 모르타르 0.045 = 0.105","outline":[[0,0],[2.4,0],[2.4,2.4],[0,2.4]],"z":[0,0.105],"tone":"d","from":2},{"id":"CL","label":"벽 마감 CLADDING","info":"석고보드 0.0125 + 벽지. 바닥 바탕 위에서 천장까지","outline":[[0,0],[2.4,0],[2.4,0.013],[0,0.013]],"z":[0.105,2.3],"tone":"c","from":3},{"id":"CL","label":"벽 마감 CLADDING","info":"석고보드 0.0125 + 벽지. 바닥 바탕 위에서 천장까지","outline":[[0,0.013],[0.013,0.013],[0.013,2.4],[0,2.4]],"z":[0.105,2.3],"tone":"c","from":3},{"id":"FL","label":"바닥 마감 FLOORING","info":"마루 0.012. 벽 마감에서 0.008 띄워 깐다","outline":[[0.021,0.021],[2.4,0.021],[2.4,2.4],[0.021,2.4]],"z":[0.105,0.117],"tone":"a","from":4},{"id":"SK","label":"걸레받이 SKIRTINGBOARD","info":"높이 0.08, 두께 0.012. 벽 마감과 마루 사이 틈을 덮는다","outline":[[0.013,0.013],[2.4,0.013],[2.4,0.025],[0.013,0.025]],"z":[0.107,0.187],"tone":"accent","from":5},{"id":"SK","label":"걸레받이 SKIRTINGBOARD","info":"높이 0.08, 두께 0.012. 벽 마감과 마루 사이 틈을 덮는다","outline":[[0.013,0.025],[0.025,0.025],[0.025,2.4],[0.013,2.4]],"z":[0.107,0.187],"tone":"accent","from":5},{"id":"CE","label":"천장 CEILING","info":"달대 천장 판 0.0125, 천장 높이(마루 위) 2.183","outline":[[0.013,0.013],[2.4,0.013],[2.4,2.4],[0.013,2.4]],"z":[2.3,2.313],"tone":"b","from":6},{"id":"HG","label":"달대","info":"천장 판을 위층 바닥판에 매단다","outline":[[0.785,0.785],[0.815,0.785],[0.815,0.815],[0.785,0.815]],"z":[2.313,2.6],"tone":"column","from":6},{"id":"HG","label":"달대","info":"천장 판을 위층 바닥판에 매단다","outline":[[1.785,0.785],[1.815,0.785],[1.815,0.815],[1.785,0.815]],"z":[2.313,2.6],"tone":"column","from":6},{"id":"HG","label":"달대","info":"천장 판을 위층 바닥판에 매단다","outline":[[0.785,1.785],[0.815,1.785],[0.815,1.815],[0.785,1.815]],"z":[2.313,2.6],"tone":"column","from":6},{"id":"HG","label":"달대","info":"천장 판을 위층 바닥판에 매단다","outline":[[1.785,1.785],[1.815,1.785],[1.815,1.815],[1.785,1.815]],"z":[2.313,2.6],"tone":"column","from":6},{"id":"MO","label":"몰딩 MOLDING","info":"반자돌림 0.05 × 0.05. 벽 마감과 천장 판의 안 모서리를 덮는다","outline":[[0.013,0.013],[2.4,0.013],[2.4,0.063],[0.013,0.063]],"z":[2.25,2.3],"tone":"accent","from":7},{"id":"MO","label":"몰딩 MOLDING","info":"반자돌림 0.05 × 0.05. 벽 마감과 천장 판의 안 모서리를 덮는다","outline":[[0.013,0.063],[0.063,0.063],[0.063,2.4],[0.013,2.4]],"z":[2.25,2.3],"tone":"accent","from":7},{"id":"UP","label":"위층 바닥판","info":"옅게 그렸다","outline":[[-0.2,-0.2],[2.4,-0.2],[2.4,2.4],[-0.2,2.4]],"z":[2.6,2.81],"tone":"ghost","from":1}]}</script>
+</div>
+<figcaption><b>F6</b> 그림 6(3D). 방 한쪽 구석의 마감 층을 한 겹씩 쌓은 모델. 위 막대를 처음으로 당기면 구체(바닥판과 두 벽)만 남고, 밀 때마다 바닥 바탕, 벽 마감, 바닥 마감, 걸레받이, 천장, 몰딩이 붙는다. 부재를 누르면 IFC 마감 종류와 두께가 나온다. 위층 판은 옅게 그렸다. 치수는 그리기용 시험값이다 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C37">C37</a></sup>. (3D, 치수는 예시. 옆으로 밀면 돌아가고, 누르면 이름이 나온다)</figcaption>
+</figure>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>마감은 다섯 축 스물여섯 가지로 나뉘고, 원문 뼈대가 있는 것은 자리 축과 법규 일부뿐이다. 그래서 우리에게는 자리 축을 형식 언어의 칸(실 마감표의 자리 넷)으로 두고, 재료·공법은 지식 모듈의 값과 프리셋으로 미루는 나눔이 맞다.</p>
+<p>IFC 는 마감을 이름, 마감 요소, 재료 층의 세 깊이로 적게 하고 어느 쪽을 주로 쓸지는 열어 두었다. 그래서 우리에게는 실 쪽 마감을 실의 기술자(실 마감표)로, 외피를 벽의 구법(D-226)으로 두고, 마감 요소와 재료 층은 출력할 때 펼치는 경계를 추천한다(결정 요청 (가)). #114 의 &#39;마감 = 종속 원자&#39; 후보는 기록이 아니라 출력 쪽 요소가 된다.</p>
+<p>면과 면이 만나는 자리는 두 면의 관계라서 실 경계와 문에서 읽어낼 수 있다. 시험 평면에서 걸레받이·모서리·나눔선을 손으로 적을 것이 없었다. 그래서 우리에게는 가장자리를 기록하지 않고 읽어내는 규칙과 그 기본값(나눔선 자리)이 필요하다(결정 요청 (나)·(다)).</p>
+<p>남은 일은 카드 후보 셋(실 마감표 v0, 가장자리 읽어내기 v0, 실 안 감각 v0)으로 먼저 팔 가지 셋을 여는 것, 그리고 국내 표준시방서와 피난·방화 규칙 현행 전문을 원문으로 다시 여는 것이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>IfcCovering 은 다른 요소의 일부를 덮고 그 요소에 완전히 딸리는 요소다.<br><q>covers some part of another element and is fully dependent on that other element</q></td><td><a href="#src-S1">S1</a></td><td>첫 문단(짧은 정의)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>IfcCovering 은 ISO 6707-1 의 정의로 마감을 면의 최종 덮개와 처리, 그리고 그 만나는 자리의 처리라고 인용한다.<br><q>final coverings and treatments of surfaces and their intersections</q></td><td><a href="#src-S1">S1</a></td><td>NOTE, ISO 6707-1 정의</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>IfcCovering 의 예로 벽 외장, 바닥 마감, 달대 천장, 몰딩, 걸레받이를 든다.</td><td><a href="#src-S1">S1</a></td><td>EXAMPLE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>실의 외장·바닥·천장에 관한 기본 정보는 Pset_SpaceCommon 속성으로 실에 달 수 있고, 그때는 이름만 주고 마감 수량은 실의 수량에서 해석한다.</td><td><a href="#src-S1">S1</a></td><td>NOTE, Pset_SpaceCommon</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>마감은 실(IfcRelCoversSpaces), 실 경계(IfcRelSpaceBoundary), 요소(IfcRelCoversBldgElements) 셋 중 하나에 붙일 수 있다.</td><td><a href="#src-S1">S1</a></td><td>Coverings can be assigned to 목록</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>지침: 자기 형상이 없고 요소와의 관계가 없는 마감은 기본으로 실에 붙이고, 형상이 있고 실 경계가 있으면 실에 담고, 실과 관계없는 마감은 요소에 붙인다.</td><td><a href="#src-S1">S1</a></td><td>The following guideline shall apply 세 항목</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>면 마감(CEILING, FLOORING, CLADDING, ROOFING)은 재료를 층으로, 가장자리 마감(MOLDING, SKIRTINGBOARD)은 단면(profile)으로 가질 수 있다.</td><td><a href="#src-S1">S1</a></td><td>Concepts, Material Set</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>IfcCoveringTypeEnum 의 값은 CEILING, FLOORING, CLADDING, ROOFING, MOLDING, SKIRTINGBOARD, INSULATION, MEMBRANE, SLEEVING, TOPPING, WRAPPING, COPING 과 USERDEFINED, NOTDEFINED 다.</td><td><a href="#src-S2">S2</a></td><td>Items</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>MOLDING 은 면의 이행(흔히 벽 외장과 천장 사이)을 덮는 띠, SKIRTINGBOARD 는 벽 외장과 바닥 사이의 이행을 덮는 띠다. 둘은 IFC4 에서 더해졌다.<br><q>a strip of material to cover the transition between the wall cladding and the flooring</q></td><td><a href="#src-S2">S2</a></td><td>Items MOLDING, SKIRTINGBOARD; IFC4 CHANGE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>COPING 은 벽이나 난간벽의 보호 덮개, TOPPING 은 면을 고르는 층, MEMBRANE 은 지붕 아래나 방습층으로 쓰는 불투수 층이다.</td><td><a href="#src-S2">S2</a></td><td>Items COPING, TOPPING, MEMBRANE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>IfcRelCoversBldgElements 는 IFC4 부터 쓰지 않고 IfcRelAggregates 로, IfcRelCoversSpaces 는 IfcRelContainedInSpatialStructure 로 바꾼다.</td><td><a href="#src-S3">S3</a></td><td>NOTE 둘, IFC4 DEPRECATION (S4 에도 같은 NOTE)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>바닥·천장·벽 외장과 타일은 흔히 벽이나 판보다 실의 마감으로 여기며, 운영 단계 같은 생애 단계에서는 늘 실에 붙인다.</td><td><a href="#src-S4">S4</a></td><td>NOTE (첫 문단 다음)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>마감과 실의 관계와 마감과 요소의 관계 중 어느 것을 주로 볼지는 모델 뷰 정의의 맥락에서 정한다.</td><td><a href="#src-S3">S3</a></td><td>Whether the relationship ... 문단</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>IfcCoveringType 은 재료 층 묶음을 가질 수 있지만 재료 층 사용(IfcMaterialLayerSetUsage)을 가리켜서는 안 된다.</td><td><a href="#src-S5">S5</a></td><td>Informal Propositions 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>IfcMaterialLayer 의 Category 에는 일반 낱말로 &#39;LoadBearing&#39;, &#39;Insulation&#39;, &#39;Inner finish&#39;, &#39;Outer finish&#39; 가 있다.</td><td><a href="#src-S7">S7</a></td><td>Attributes, Category</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>IfcMaterialLayer.Priority(0~100)는 접합과 모서리에서 어느 층이 다른 요소의 층을 밀고 들어가는지 정하고, IfcRelConnectsPathElements 의 우선순위가 이를 덮어쓸 수 있다.<br><q>Controls how layers intersect in connections and corners of building elements</q></td><td><a href="#src-S7">S7</a></td><td>Attributes, Priority 와 NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>재료 층 사용은 층이 요소 형상 안에 맞아야 하고, 벽의 층 방향은 AXIS2, 판은 AXIS3 이다.</td><td><a href="#src-S8">S8</a></td><td>짧은 정의, LayerSetDirection NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>재료 층 두께는 막처럼 아주 얇으면 0 일 수 있고 그런 층은 형상에 그려지지 않을 수 있다.</td><td><a href="#src-S7">S7</a></td><td>Attributes, LayerThickness NOTE</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>재료 층 묶음을 요소에 바로 붙이면 층은 차례만 있고 형상과의 위치 관계가 없으며, 재료 층 사용을 거치면 요소의 기준선·기준면을 따라 놓인다.</td><td><a href="#src-S6">S6</a></td><td>짧은 정의 다음 두 항목</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>ADR-0017 은 재료군을 요소 속성, 우선순위를 맞댐 관계의 매개변수로 두고, 벽을 층으로 나누면 우선순위를 층 단위로 내려야 한다는 것을 범위 밖으로 남겼다.</td><td><a href="#src-S9">S9</a></td><td>결정 1·2, 결과의 감수할 점</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>D-226 은 외피 구법을 벽 한 겹의 기술자 구법(&lt;이름&gt;) 으로 두고, 겹의 차례와 두께는 지식 모듈 프리셋이 채우며 겹은 출력할 때 펼친다.</td><td><a href="#src-S10">S10</a></td><td>결정 7</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>D-208 은 모델링 화면의 벽을 한 겹으로 두고, 겹과 접합은 따로 떼어 보는 상세에서 다루기로 했다.</td><td><a href="#src-S11">S11</a></td><td>결정 2</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>D-184 는 마감을 개구부·창·문처럼 다른 요소에 딸린 종속 원자 후보로 올리고, 확정은 정의서 카드의 판정 시험 뒤로 미뤘다.</td><td><a href="#src-S12">S12</a></td><td>결정 1</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>#114 보고서는 기본설계 과업지시서의 제출도서에 실내재료마감표가 든다는 것을 확인했다.</td><td><a href="#src-S13">S13</a></td><td>주장 C58</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>#138 은 외피 구법 아홉 짝의 겹·두께(0.20~0.44 m)·줄눈·창 깊이를 정리했다.</td><td><a href="#src-S14">S14</a></td><td>summary 1~2줄</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C26"><td class="id">C26</td><td>#152 는 벽돌·콘크리트·금속 판·나무의 재료색을 네 정도로 시험했고, 콘크리트와 금속은 색보다 줄눈이 가른다고 적었다.</td><td><a href="#src-S15">S15</a></td><td>summary 1·3줄</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C27"><td class="id">C27</td><td>피난·방화구조 규칙 제24조 제1항은 벽 및 반자의 실내에 접하는 부분(반자돌림대·창대 등 제외)의 마감을 불연·준불연·난연 재료로 하게 한다.</td><td><a href="#src-S16">S16</a></td><td>규칙 제24조제1항 인용 부분(2006 해석 당시 문구)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C28"><td class="id">C28</td><td>법제처 해석 06-0247 은 반자가 없는 천장의 마감도 &#39;벽 및 반자의 실내에 접하는 부분&#39;에 든다고 회답했다.</td><td><a href="#src-S16">S16</a></td><td>질의요지와 회답</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C29"><td class="id">C29</td><td>2026-10-06 공포된 개정은 제24조 제6항에서 외벽 마감 재료를 불연재료(일부 건축물) 또는 불연·준불연 재료로 하게 하고, 이 항은 공포 6개월 뒤 시행한다.</td><td><a href="#src-S17">S17</a></td><td>개정문 제24조제6항, 부칙 제1조</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C30"><td class="id">C30</td><td>같은 개정의 제24조 제5항은 공동주택에 실내공기질 관리법의 오염물질 방출 기준을 넘지 않는 건축자재를 쓰게 한다.</td><td><a href="#src-S17">S17</a></td><td>개정문 제24조제5항</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C31"><td class="id">C31</td><td>최근 계획된 고층 공동주택 여덟 세대의 실태 조사에서 실내 표면 마감은 벽지가 대부분이고 마루와 칠이 그 다음이다.</td><td><a href="#src-S18">S18</a></td><td>초록</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C32"><td class="id">C32</td><td>계산 결과: 시험 평면(L 자 방 + 욕실, 문 둘)에서 방의 걸레받이 12.8 m(둘레 14.4 − 문 1.6), 욕실 0, 모서리 방 안 5·밖 1, 욕실 안 4, 나눔선은 문 둘 중 하나(방–욕실)다.</td><td><a href="#src-S19">S19</a></td><td>results.json edges</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C33"><td class="id">C33</td><td>마감 재료는 집안으로 열 남짓(돌·타일, 나무, 칠·벽지, 판, 바름 등)이지만 제품으로는 수천에 이른다.</td><td><a href="#src-S20">S20</a></td><td>어림</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C34"><td class="id">C34</td><td>마감 공법은 붙이기(습식), 걸기(건식), 칠하기, 바르기, 깔기, 띄우기(이중 바닥·달대 천장) 여섯 갈래로 나눌 수 있다. 국내 표준시방서 원문은 열지 못했다.</td><td><a href="#src-S20">S20</a></td><td>어림</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C35"><td class="id">C35</td><td>물 쓰는 실은 방수층 때문에 바닥을 이웃 실보다 낮추고 문 아래에 턱이나 문턱을 두며, 흡음·미끄럼 요구도 실 용도에 따라 갈린다.</td><td><a href="#src-S20">S20</a></td><td>기억</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C36"><td class="id">C36</td><td>질감·광택, 촉감(따뜻함), 소리(울림)는 마감 선택의 감각 기준이지만 이번에 자료를 찾지 않았다.</td><td><a href="#src-S20">S20</a></td><td>어림</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C37"><td class="id">C37</td><td>국내 공동주택 바닥은 슬래브 위에 완충재 약 0.02, 경량기포 약 0.04, 마감 모르타르 약 0.045 를 깔고 마루 약 0.012 를 얹어 0.1 m 남짓이 되며, 걸레받이는 높이 0.06~0.10 이 흔하다.</td><td><a href="#src-S20">S20</a></td><td>기억(그리기용 시험값)</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C38"><td class="id">C38</td><td>밖 모서리에는 마감 끝을 보호하는 코너비드나 마감 꺾음을 두고, 안 모서리는 한쪽 마감이 다른 쪽에 맞대어 끝난다.</td><td><a href="#src-S20">S20</a></td><td>기억</td><td><span class="badge g-추정">추정</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드의 질문 셋을 그대로 썼다. 선행 #114 의 산출물은 main 에 들어와 있어(research/reports/2026-12-24-site-elements/) main 판을 읽었다. buildingSMART IFC 4.3 문서 원본 저장소(IFC4.3.x-development, master)에서 IfcCovering, IfcCoveringTypeEnum, IfcCoveringType, IfcRelCoversBldgElements, IfcRelCoversSpaces, IfcMaterialLayerSet, IfcMaterialLayer, IfcMaterialLayerSetUsage 의 마크다운 원문을 내려받아 읽었다. 렌더된 문서 사이트(ifc43-docs)는 이 세션의 네트워크 설정으로 막혀 속성 집합의 속성 목록은 보지 못했다. 국내 법규는 국가법령정보센터의 2026-10-06 개정문 페이지를 웹 열람(요약 모델 경유)으로 읽었고, 제24조 제1항의 문구와 법제처 해석은 해설 사이트를 거쳐 읽었다(2차자료). 공동주택 마감 실태는 논문 초록만 읽었다. 저장소의 ADR-0017·0058·0063·0064·0067·0070, 벽·판 정의서, #138·#152 보고서를 읽었다. 도판과 표 1 은 gen.mjs 가 지도 데이터와 시험 평면에서 만들었고, 같은 스크립트가 가장자리를 읽어내 results.json 에 적었다. 바닥 바탕 두께 등 치수는 그리기용 시험값이다.</p>
+<h3>한계</h3><ul><li>IFC 4.3 의 렌더된 문서 사이트(ifc43-docs.standards.buildingsmart.org)는 이 세션의 네트워크 설정으로 막혀(접속 불가) 속성 집합(Pset_CoveringCommon, Pset_SpaceCoveringRequirements)의 속성 목록을 보지 못했다. 원본 저장소의 마크다운에는 속성 목록이 없었다.</li><li>피난·방화구조 규칙 현행 전문(국가법령정보센터 본문)은 메뉴만 돌아와 제24조 제1~3항을 원문으로 읽지 못했다. 제1항 문구와 해석은 해설 사이트를 거친 2006 년 당시 문구(2차자료)이고, 개정문(C29·C30)도 요약 모델을 거쳐 읽었다. 내부 마감 재료의 용도·규모별 적용 대상(시행령 제61조)은 보지 않았다.</li><li>국내 표준시방서(KCS 41 계열 타일·미장·수장 공사), KS 마감 재료 규격, 바닥충격음 기준 원문을 열지 않았다. 공법·바닥 구성·걸레받이 치수는 추정이다.</li><li>지도의 가짓수는 어림이고 자료 상황은 이번 카드가 확인한 범위만 칠했다. 재료 축은 제품 목록을 하나도 조사하지 않았다.</li><li>가장자리 읽어내기는 직교 평면 두 실에서만 시험했다. 곡면 벽, 기둥 둘레, 창대·창 둘레, 계단 옆 걸레받이, 천장 높이가 다른 실은 다루지 않았다.</li><li>3D 도판은 뷰어가 윤곽을 위로 올린 꼴만 그려 달대와 몰딩 단면을 상자로 대신했다. CDN 이 막혀 three.js 0.158.0 을 npm 에서 받아 넣고 스크린샷으로 확인했다.</li></ul>
+<h3>다음 질문</h3><ul><li>실 마감표 v0: 실 용도 일곱 × 자리 넷(바닥·걸레받이·벽·천장)의 기본 마감과 바닥 높이 차를 #141 계단실형 아파트에 채운다.</li><li>가장자리 읽어내기 v0: 걸레받이·몰딩·모서리·나눔선을 실 경계와 문에서 읽어내는 규칙을 #148 건물 한 층에 돌리고 IfcCovering(SKIRTINGBOARD, MOLDING)으로 펼친다.</li><li>실 안 감각 v0: #152 재료색 규칙을 실 안쪽 면(바닥·벽·천장) 재료 여섯으로 넓혀 컬러 뷰어(#161)에서 본다.</li><li>내부 마감 법규 팩: 시행령 제61조의 적용 대상과 규칙 제24조 현행 전문을 원문으로 열어 불연·준불연·난연 검사를 만든다.</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/shared/IfcSharedBldgElements/Entities/IfcCovering.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소(IFC4.3.x-development, master) IfcCovering.md</a> · 표준</li><li id="src-S2">S2. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/shared/IfcSharedBldgElements/Types/IfcCoveringTypeEnum.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcCoveringTypeEnum.md</a> · 표준</li><li id="src-S3">S3. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/shared/IfcSharedBldgElements/Entities/IfcRelCoversBldgElements.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcRelCoversBldgElements.md</a> · 표준</li><li id="src-S4">S4. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/shared/IfcSharedBldgElements/Entities/IfcRelCoversSpaces.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcRelCoversSpaces.md</a> · 표준</li><li id="src-S5">S5. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/shared/IfcSharedBldgElements/Entities/IfcCoveringType.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcCoveringType.md</a> · 표준</li><li id="src-S6">S6. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcMaterialResource/Entities/IfcMaterialLayerSet.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcMaterialLayerSet.md</a> · 표준</li><li id="src-S7">S7. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcMaterialResource/Entities/IfcMaterialLayer.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcMaterialLayer.md</a> · 표준</li><li id="src-S8">S8. <a href="https://raw.githubusercontent.com/buildingSMART/IFC4.3.x-development/master/docs/schemas/resource/IfcMaterialResource/Entities/IfcMaterialLayerSetUsage.md" rel="noopener">buildingSMART, IFC 4.3 문서 원본 저장소 IfcMaterialLayerSetUsage.md</a> · 표준</li><li id="src-S9">S9. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0017-junction-cleanup-and-material-group.md" rel="noopener">저장소: ADR-0017 접합부 정리: 재료군은 요소 속성, 우선순위는 맞댐 관계의 매개변수</a> · 원전</li><li id="src-S10">S10. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0070-facade-structure-construction-notation.md" rel="noopener">저장소: ADR-0070 입면·구조·재료는 이름과 범위로 적고, 숫자는 지식 모듈에 둔다</a> · 원전</li><li id="src-S11">S11. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0067-viewport-drawing-style.md" rel="noopener">저장소: ADR-0067 뷰포트 그리기 방식</a> · 원전</li><li id="src-S12">S12. <a href="https://github.com/lvnovrthts/archlang/blob/main/docs/adr/ADR-0063-site-element-candidates.md" rel="noopener">저장소: ADR-0063 필지 요소 후보</a> · 원전</li><li id="src-S13">S13. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-24-site-elements/data.json" rel="noopener">저장소 보고서 R-2026-12-24-site-elements (#114 필지 요소 1차 목록 v0)</a> · 원전</li><li id="src-S14">S14. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-26-facade-constructions/data.json" rel="noopener">저장소 보고서 R-2026-12-26-facade-constructions (#138 재료·구법 v0)</a> · 원전</li><li id="src-S15">S15. <a href="https://github.com/lvnovrthts/archlang/blob/main/research/reports/2026-12-28-semi-real-color/data.json" rel="noopener">저장소 보고서 R-2026-12-28-semi-real-color (#152 반쯤 사실적인 색 v0)</a> · 원전</li><li id="src-S16">S16. <a href="https://www.nepla.ai/wiki/국토와-건설-부동산/건설-건축-주거환경/-법제처-유권해석-건축물의-피난-방화구조-등의-기준에-관한-규칙-제24조제1항-및-제2항-벽-및-반자의-실내에-접하는-부분의-의미-zr592wgro96k" rel="noopener">네플라 위키, 법제처 유권해석 06-0247 요약: 건축물의 피난·방화구조 등의 기준에 관한 규칙 제24조제1항 및 제2항 &#39;벽 및 반자의 실내에 접하는 부분&#39;의 의미</a> · 해설</li><li id="src-S17">S17. <a href="https://www.law.go.kr/LSW/lsRvsDocInfoR.do?lsiSeq=291033" rel="noopener">국가법령정보센터, 건축물의 피난·방화구조 등의 기준에 관한 규칙 일부개정령(국토교통부령 제1631호, 2026-10-06 공포) 개정문</a> · 원전</li><li id="src-S18">S18. <a href="https://koreascience.or.kr/article/JAKO201030360544745.page?lang=en" rel="noopener">이지순, 공동주택의 실내부 표면적 및 사용 마감재 구성 실태분석, KIEAE Journal 10(6), 2010, 115-121 (초록)</a> · 논문</li><li id="src-S19">S19. 이 보고서의 생성 스크립트 gen.mjs 와 결과 results.json (우리 계산) · 도면</li><li id="src-S20">S20. 작성자 기억과 추론(출처 미확인 경험값) · 해설</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+<script>(function client(TONES, CLEAR, SRC, SRI) {
+  let lib;
+  const load = () => (lib ||= new Promise((ok, no) => {
+    const s = document.createElement('script');
+    Object.assign(s, { src: SRC, integrity: SRI, crossOrigin: 'anonymous', onload: ok, onerror: no });
+    document.head.append(s);
+  }));
+  const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  function start(root) {
+    const T = window.THREE, q = (s) => root.querySelector(s), cv = q('canvas'), info = q('.v3-info');
+    const M = JSON.parse(q('script').textContent), steps = M.steps || [], top = Math.max(1, ...M.parts.map((p) => p.floor || 1));
+    let si = steps.length - 1, cut = top, sel = null;
+    const on = Object.fromEntries((M.groups || []).map((g) => [g.id, g.on !== false]));
+    const R = new T.WebGLRenderer({ canvas: cv, antialias: true }), S = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, 0.5, 4000);
+    R.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const sun = new T.DirectionalLight(0xffffff, 1.9); sun.position.set(-3, 6, 4); S.add(new T.HemisphereLight(0xffffff, 0x9aa3ad, 2.1), sun);
+    // 평면 (x, y), 높이 z → 장면 (x, z, -y). 남쪽(y 작은 쪽)이 앞이다.
+    const items = M.parts.map((p) => {
+      const g = new T.ExtrudeGeometry(new T.Shape(p.outline.map(([x, y]) => new T.Vector2(x, y))), { depth: p.z[1] - p.z[0], bevelEnabled: false });
+      g.rotateX(-Math.PI / 2); g.translate(0, p.z[0], 0);
+      const o = CLEAR[p.tone] || p.alpha || 1, m = new T.Mesh(g, new T.MeshLambertMaterial({ transparent: o < 1, opacity: o, depthWrite: o >= 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+      m.add(new T.LineSegments(new T.EdgesGeometry(g, 20), new T.LineBasicMaterial({ transparent: true, opacity: o < 1 ? 0.25 : 0.55 })));
+      m.userData = p; S.add(m); return m;
+    });
+    const box = new T.Box3(); items.forEach((m) => box.expandByObject(m));
+    const mid = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length();
+    const V = { 입체: M.view || [-0.62, 0.5], 위: [0, 1.5607], 정면: [0, 0.06] };
+    let [az, tilt] = V.입체, far = size * 1.75; const at = mid.clone();
+    const seen = (p) => (!p.floor || p.floor <= cut) && (!p.group || on[p.group]) && (!steps.length || (steps[si].n >= (p.from ?? -Infinity) && steps[si].n <= (p.to ?? Infinity)));
+    function draw() {
+      const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      const k = far * Math.max(1, 1.1 / cam.aspect);
+      cam.position.set(at.x + k * Math.cos(tilt) * Math.sin(az), at.y + k * Math.sin(tilt), at.z + k * Math.cos(tilt) * Math.cos(az)); cam.lookAt(at); R.render(S, cam);
+    }
+    let raf = 0; const later = () => { raf ||= requestAnimationFrame(() => { raf = 0; draw(); }); };
+    function paint() {
+      const d = dark() ? 1 : 0; S.background = new T.Color(d ? 0x1d2024 : 0xffffff);
+      for (const m of items) { const p = m.userData; m.visible = seen(p); m.material.color.set(sel === p.id ? 0x257de0 : TONES[p.tone][d]); m.children[0].material.color.set(d ? 0x0e1013 : 0x3a3f47); }
+      const s = items.find((m) => m.visible && m.userData.id === sel)?.userData; info.hidden = !s; info.replaceChildren(...(s ? [el('b', { textContent: s.label }), el('span', { textContent: s.info || '' })] : []));
+      if (steps.length) { line.replaceChildren(el('b', { textContent: steps[si].n }), steps[si].text); range.value = si; }
+      if (top > 1) cutText.textContent = cut === top ? '전체 층' : cut + '층까지';
+      later();
+    }
+    q('.v3-key').replaceChildren(...(M.legend || []).map((l) => { const i = el('i'); i.style.background = '#' + TONES[l.tone][0].toString(16).padStart(6, '0'); return el('span', {}, i, l.label); }));
+    const big = el('button', { type: 'button', textContent: '크게', onclick: () => { const b = root.classList.toggle('big'); big.textContent = b ? '닫기' : '크게'; document.body.style.overflow = b ? 'hidden' : ''; later(); } });
+    q('.v3-btns').append(...Object.keys(V).map((k) => el('button', { type: 'button', textContent: k, onclick: () => { [az, tilt] = V[k]; far = size * 1.75; at.copy(mid); later(); } })), big);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('big')) big.click(); });
+    const ctl = q('.v3-ctl'), line = el('div', { className: 'v3-line' }), cutText = el('span');
+    const go = (n) => { si = Math.min(steps.length - 1, Math.max(0, n)); sel = null; paint(); };
+    const range = el('input', { type: 'range', min: 0, max: Math.max(0, steps.length - 1), ariaLabel: '기록 줄', oninput: () => go(+range.value) });
+    if (steps.length) ctl.append(line, el('div', { className: 'v3-row' }, el('button', { type: 'button', textContent: '‹', ariaLabel: '앞 줄', onclick: () => go(si - 1) }), range, el('button', { type: 'button', textContent: '›', ariaLabel: '다음 줄', onclick: () => go(si + 1) })));
+    const togs = el('div', { className: 'v3-tog' }, ...(M.groups || []).map((g) => { const b = el('button', { type: 'button', textContent: g.label, onclick: () => { on[g.id] = !on[g.id]; b.setAttribute('aria-pressed', on[g.id]); paint(); } }); b.setAttribute('aria-pressed', on[g.id]); return b; }));
+    if (top > 1) { const c = el('input', { type: 'range', min: 1, max: top, value: top, ariaLabel: '몇 층까지 볼지', oninput: () => { cut = +c.value; paint(); } }); c.value = top; ctl.append(el('div', { className: 'v3-row cut' }, cutText, c, togs)); } else if (togs.children.length) ctl.append(togs);
+
+    const P = new Map(); let moved = 0, pin = 0; const zoom = (k) => { far = Math.min(size * 5, Math.max(size * 0.3, far * k)); };
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) moved = 0; pin = 0; });
+    cv.addEventListener('pointermove', (e) => {
+      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; P.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+      if (P.size === 1) { az -= dx * 0.008; if (e.pointerType === 'mouse' || root.classList.contains('big')) tilt = Math.min(1.5607, Math.max(-0.1, tilt + dy * 0.008)); }
+      else { const [a, b] = [...P.values()], r = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) zoom(pin / r); pin = r; const f = (far / cv.clientHeight) * 0.32; at.x -= dx * Math.cos(az) * f; at.z += dx * Math.sin(az) * f; at.y += dy * f; }
+      later();
+    });
+    const ray = new T.Raycaster();
+    const up = (e) => {
+      const tap = P.size === 1 && moved < 8 && e.type === 'pointerup'; P.delete(e.pointerId); pin = 0; if (!tap) return;
+      const r = cv.getBoundingClientRect(); ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), cam);
+      const hit = ray.intersectObjects(items.filter((m) => m.visible), false).find((h) => h.object.material.opacity >= 1 || h.object.userData.group); sel = hit && hit.object.userData.id !== sel ? hit.object.userData.id : null; paint();
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { if (!e.ctrlKey && !root.classList.contains('big')) return; e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); later(); }, { passive: false });
+    const ro = new ResizeObserver(later); ro.observe(q('.v3-view'));
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); new MutationObserver(paint).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    q('.v3-wait').hidden = true; paint();
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return; io.unobserve(e.target); const w = e.target.querySelector('.v3-wait');
+    load().then(() => start(e.target)).catch(() => { w.textContent = '3D를 불러오지 못했습니다. 이 기기에서는 다른 그림으로 보세요.'; w.hidden = false; });
+  }), { rootMargin: '400px' });
+  document.querySelectorAll('[data-v3]').forEach((r) => io.observe(r));
+})({"a":[15902298,15902298],"b":[7315416,7315416],"c":[11128731,9747846],"d":[14268640,12096450],"slab":[11844547,9278880],"wall":[12831184,11186876],"column":[4936026,14015200],"core":[8094348,9147294],"glass":[10274792,10274792],"service":[13208505,13208505],"accent":[14174270,14902620],"ghost":[14607336,3817287],"ground":[15133164,2369324]},{"glass":0.3,"ghost":0.25},"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js","sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq")</script>
+</body>
+</html>
