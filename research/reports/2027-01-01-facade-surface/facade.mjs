@@ -2,7 +2,7 @@
 // 더한 것: 구멍(창)이 물린 벽, 그늘(해에서 가린 자리를 가는 빗금으로), 유리·비치는 겹, 줄눈 선.
 // 좌표 m. x 동쪽, y 북쪽, z 위. 남서쪽 위에서 보는 등각이라 보이는 면은 남쪽(-y, 화면 오른쪽), 서쪽(-x, 화면 왼쪽), 윗면이다.
 // tone: mass(회색) zone(이 칸에서 바뀐 것, 파랑) glass(어두운 창: 역빗금) clear(투명: 테두리 선만, 뒤가 보임) veil(비치는 겹: 세로 살, 뒤가 보임)
-const r2 = (x) => +x.toFixed(3);
+const r2 = (x) => +x.toFixed(2);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
@@ -110,7 +110,7 @@ export function render(solids, { hatch, shade = true, ground = null, eps = 0.012
     const D = dir === '|' ? [0, 1] : dir === '/' ? [Math.SQRT1_2, Math.SQRT1_2] : [-Math.SQRT1_2, Math.SQRT1_2], Nn = [D[1], -D[0]], cs = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], a = cs.map((c) => c[0] * Nn[0] + c[1] * Nn[1]), b = cs.map((c) => c[0] * D[0] + c[1] * D[1]);
     for (let s = Math.ceil(Math.min(...a) / gap) * gap; s < Math.max(...a); s += gap) { let on = null; const at = (t) => [Nn[0] * s + D[0] * t, Nn[1] * s + D[1] * t], T0 = Math.min(...b), T1 = Math.max(...b) + st;
       const fine = (t, want) => { let lo = t - st, hi = t; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2, p = at(m); if (test(...p) === want) hi = m; else lo = m; } return hi; };
-      for (let t = T0; t <= T1; t += st) { const p = at(t), ok = p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1 && test(...p); if (ok && on === null) on = fine(t, true); if (!ok && on !== null) { const e = fine(t, false); if (e - on > h * 0.25) pl([at(on), at(e)], 'note'); on = null; } } }
+      for (let t = T0; t <= T1; t += st) { const p = at(t), ok = p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1 && test(...p); if (ok && on === null) on = fine(t, true); if (!ok && on !== null) { const e = fine(t, false); if (e - on > h * 0.5) pl([at(on), at(e)], 'note'); on = null; } } }
   };
   if (shade) sweep((u, w) => { const f = look(u, w); return !!f && dark(f, u, w); }, '/', h);
   if (V.some((f) => f.tone === 'glass')) sweep((u, w) => look(u, w)?.tone === 'glass', '\\', h * 0.8);
@@ -163,6 +163,7 @@ function tidy(p) { let q = p; for (let go = true; go;) { go = false; for (let i 
 export function stepFigure(id, caption, steps, opt = {}) {
   const pre = steps.map(([, s]) => s.flatMap((q) => [...q.faces.flatMap((f) => f.pts), ...(q.lines ?? []).flat()]).map(to2)), all = [...pre.flat(), ...(opt.ground ?? []).map(([x, y]) => to2([x, y, 0]))];
   const x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])), y0 = Math.min(...all.map((p) => p[1])), y1 = Math.max(...all.map((p) => p[1])), m = 0.03 * Math.max(x1 - x0, y1 - y0), W = x1 - x0;
-  const panels = steps.map(([title, s, o]) => ({ title, width: r2(W + 2 * m), height: r2(y1 - y0 + 2 * m), shapes: render(s, { hatch: W / (steps.length > 2 ? 75 : 110), ...opt, ...o }).map((q) => ({ ...q, points: q.points.map(([x, y]) => [r2(x - x0 + m), r2(y - y0 + m)]) })) }));
+  const fit = (l) => { const E = new Map(), out = [], K = (p) => p.join(','); for (const q of l) { if (q.kind !== 'polyline' || q.points.length !== 2) { out.push(q); continue; } const e = E.get(`${q.role}|${K(q.points[0])}`); if (e) { E.delete(`${q.role}|${K(q.points[0])}`); e.points.push(q.points[1]); E.set(`${q.role}|${K(q.points[1])}`, e); } else { const n = { ...q, points: [...q.points] }; out.push(n); E.set(`${q.role}|${K(n.points[1])}`, n); } } return out; }; // 끝이 이어지는 선은 한 줄로(파일을 줄인다)
+  const panels = steps.map(([title, s, o]) => ({ title, width: r2(W + 2 * m), height: r2(y1 - y0 + 2 * m), shapes: fit(render(s, { hatch: W / (steps.length > 2 ? 44 : 90), ...opt, ...o }).map((q) => ({ ...q, points: q.points.map(([x, y]) => [r2(x - x0 + m), r2(y - y0 + m)]) }))) }));
   return { id, view: 'axon', units: 'm', wide: true, flow: true, caption, panels };
 }
