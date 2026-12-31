@@ -31,12 +31,12 @@ const F2 = stepFigure('F2', '헤더윅 스튜디오, 랜턴 하우스(뉴욕, 20
 const PM = 4.6, PNx = 6, PNy = 5, PNz = 7, PZ0 = 5.4;
 const rr = (u, z, w, h, r) => [...arc(u + w - r, z + r, r, -90, 0, 2), ...arc(u + w - r, z + h - r, r, 0, 90, 2), ...arc(u + r, z + h - r, r, 90, 180, 2), ...arc(u + r, z + r, r, 180, 270, 2)];
 const pd = (i, k) => [0.5, 1.3, 0.9, 1.7, 0.7][(i * 2 + k * 3) % 5];
-const mod = (at, i, k, tone) => { const d = pd(i, k), m = PM - 0.16, z0 = PZ0 + k * PM + 0.08; const A = at(0, d), B = at(m, d), w = wall(A, B, z0, z0 + m, [{ poly: rr(0.75, z0 + 0.75, m - 1.5, m - 1.5, 0.75), depth: d + 0.5 }]); const c = [at(0, 0), at(m, 0)]; w.faces.push({ pts: [[...c[0], z0], [...A, z0], [...A, z0 + m], [...c[0], z0 + m]] }, { pts: [[...B, z0], [...c[1], z0], [...c[1], z0 + m], [...B, z0 + m]] }, { pts: [[...A, z0 + m], [...B, z0 + m], [...c[1], z0 + m], [...c[0], z0 + m]] }); return { ...w, tone, sep: true }; };
+const mod = (at, i, k, tone) => { const d = pd(i, k), m = PM - 0.16, z0 = PZ0 + k * PM + 0.08; const A = at(0, d), B = at(m, d), w = wall(A, B, z0, z0 + m, [{ poly: rr(0.75, z0 + 0.75, m - 1.5, m - 1.5, 0.75), depth: d + 0.5 }]); const c = [at(0, 0), at(m, 0)]; w.faces.push({ pts: [[...c[0], z0], [...A, z0], [...A, z0 + m], [...c[0], z0 + m]] }, { pts: [[...B, z0], [...c[1], z0], [...c[1], z0 + m], [...B, z0 + m]] }, { pts: [[...A, z0 + m], [...B, z0 + m], [...c[1], z0 + m], [...c[0], z0 + m]] }); if ((i + k * 2) % 3 === 0) { const r = 1.05, dd = d + 0.12 - d - 0.22 + d; w.faces.push({ pts: Array.from({ length: 16 }, (_, j) => { const a = (j * Math.PI) / 8, p = at(m / 2 + r * Math.cos(a), dd); return [...p, z0 + m / 2 + r * Math.sin(a)]; }), tone: 'mass' }); } return { ...w, tone, sep: true }; };
 const plMods = (tone) => Array.from({ length: PNz }, (_, k) => k).flatMap((k) => [...Array.from({ length: PNx }, (_, i) => mod((u, d) => [i * PM + 0.08 + u, -d], i, k, tone)), ...Array.from({ length: PNy }, (_, i) => mod((u, d) => [-d, PNy * PM - (i * PM + 0.08 + u)], i + 2, k, tone))]);
 const PX = PNx * PM, PY = PNy * PM, PH = PZ0 + PNz * PM;
 const plCore = () => [box(0, 0, PX, PY, PZ0, PH), openBox(1.2, 1.2, PX - 1.4, PY - 1.4, 0, PZ0, { S: grid(6, 0.6, 4.3, 3.5, [0.3], 4.4, { depth: 0.1 }), W: grid(5, 0.6, 4.2, 3.4, [0.3], 4.4, { depth: 0.1 }) })];
 const plOld = [box(0, 0, PX, PY, 0, PH), lines(Array.from({ length: 8 }, (_, k) => PZ0 + k * PM).flatMap((z) => [[[0, 0, z], [PX, 0, z]], [[0, 0, z], [0, PY, z]]]))];
-const F3 = stepFigure('F3', '더시스템랩, 플레이스 원(서울, 2017)을 만드는 차례. (a) 고쳐 짓기 전의 사무소 상자. (b) 층과 칸에 맞춰 공장에서 찍은 콘크리트 덩어리를 겉에 붙인다. 덩어리마다 나온 깊이가 다르다. (c) 결과. 구멍의 모서리는 둥글고 유리는 덩어리 속으로 물러난다. 고쳐 지은 것과 초고성능 콘크리트 덩어리는 자료에 있다. 덩어리의 꼴, 6 × 5칸 × 7단, 내민 깊이 0.5~1.7 m, 아래층 유리는 기억에 기댄 어림이고, 사이에 끼운 작가들의 원판은 뺐다 [C14, C51].', [
+const F3 = stepFigure('F3', '더시스템랩, 플레이스 원(서울, 2017)을 만드는 차례. (a) 고쳐 짓기 전의 사무소 상자. (b) 층과 칸에 맞춰 공장에서 찍은 콘크리트 덩어리를 겉에 붙인다. 덩어리마다 나온 깊이가 다르다. (c) 결과. 구멍의 모서리는 둥글고 유리는 덩어리 속으로 물러난다. 덩어리 셋에 하나꼴로 도는 원판을 넣었다. 고쳐 지은 것, 초고성능 콘크리트 덩어리, 원판 138개는 자료에 있다. 덩어리의 꼴, 6 × 5칸 × 7단, 내민 깊이 0.5~1.7 m, 아래층 유리, 원판의 크기와 자리는 기억에 기댄 어림이다 [C14, C44, C51].', [
   ['있던 상자', plOld], ['깊이가 다른 덩어리 붙이기', [...plCore(), ...plMods('zone')]], ['결과', [...plCore(), ...plMods()]]], { hatch: 0.9 });
 
 // ── F4 홀, 시몬스 홀: 100 × 16 × 30(10층). 덩어리는 5 × 3 m 칸의 모음이라 큰 구멍을 칸으로 덜어 낸다
@@ -48,15 +48,15 @@ const F4 = stepFigure('F4', '스티븐 홀, 시몬스 홀(MIT, 2002)을 만드�
   ['100 m 판', simSolid(0)], ['큰 구멍 다섯', simSolid(1, 'zone')], ['결과: 작은 창 채우기', [...simSolid(1), simWin()]]], { hatch: 2.2 });
 
 // ── F5 르 코르뷔지에, 유니테: 137 × 24 × 56, 필로티 7, 집 14켜 + 상가 두 층
-const UL = 137, UD = 24, UZ = 7, UB = 17, UP = UL / UB, UR = 5.44; const uRow = (k) => UZ + 0.6 + k * UR;
-const pil = (tone) => Array.from({ length: 15 }, (_, i) => 5 + i * 9.07).flatMap((x) => [5, 15.5].map((y) => prism(rect(x + 0.7, y + 0.6, x + 2.1, y + 2.6), 0, UZ, { top: rect(x, y, x + 2.8, y + 3.4), tone, sep: true })));
+const UL = 137, UD = 24, UZ = 8, UB = 17, UP = UL / UB, UR = 5.44; const uRow = (k) => UZ + 0.4 + k * UR;
+const pil = (tone) => Array.from({ length: 15 }, (_, i) => 2.5 + i * 9.17).flatMap((x) => [1.4, 18].map((y) => prism(rect(x + 0.5, y + 0.7, x + 3.1, y + 4), 0, UZ, { top: rect(x - 0.4, y, x + 4, y + 4.6), tone, sep: true })));
 const uH = (n, L, p, skip = () => 0) => Array.from({ length: 8 }, (_, k) => k).filter((k) => k !== 3).flatMap((k) => Array.from({ length: n }, (_, i) => ({ u: (L - n * p) / 2 + i * p + 0.45, z: uRow(k) + 0.35, w: p - 0.9, h: UR - 1.1, depth: 1.6, i, k })).filter((h) => !skip(h.i, h.k)));
 const shop = [{ u: 1, z: uRow(3) + 0.35, w: UL - 2, h: UR - 1.1, depth: 0.5 }];
-const uBox = (s, tone) => openBox(0, 0, UL, UD, UZ, 7 + 44.6, { S: s ? [...uH(UB, UL, UP), ...(s > 1 ? shop : [])] : [], W: s ? uH(3, UD, 7.6, (i) => i === 1) : [], tone });
+const uBox = (s, tone) => openBox(0, 0, UL, UD, UZ, 52, { S: s ? [...uH(UB, UL, UP), ...(s > 1 ? shop : [])] : [], W: s ? uH(3, UD, 7.6, (i) => i === 1) : [], tone });
 const uFin = lines(Array.from({ length: 44 }, (_, i) => [[3 + i * 3.05, -0.02, uRow(3) + 0.35], [3 + i * 3.05, -0.02, uRow(4) - 0.75]]), 'opening');
-const uRoof = (tone) => [box(24, 6, 26, 11, 51.6, 56, { tone }), prism(rect(66, 9, 69, 12), 51.6, 61, { top: rect(65, 8, 70, 13), tone }), box(84, 8, 8, 9, 51.6, 58, { tone }), prism(rect(108, 9, 111, 12), 51.6, 61, { top: rect(107, 8, 112, 13), tone })];
-const F5 = stepFigure('F5', '르 코르뷔지에, 유니테 다비타시옹(마르세유, 1952)을 만드는 차례. (a) 길이 137 m, 폭 24 m 의 판. (b) 판을 필로티 위로 올린다. (c) 집마다 로지아를 한 칸씩 깊이 판다. 벽이 사라지고 칸막이와 바닥의 끝만 남는다. (d) 가운데 상가 두 층만 촘촘한 세로 살로 바꾸고 옥상에 굴뚝과 체육관을 얹는다. 길이, 폭, 전체 높이 56 m, 필로티, 7·8층 상가는 자료에 있다. 로지아 깊이 1.6 m, 필로티 수와 옥상 꼴은 어림이다. 칸은 가로 둘 세로 둘을 하나로 묶어 그렸고, 한 칸의 꼴은 F14 에서 본다. 긴 면을 화면 오른쪽에 놓았다 [C23, C51].', [
-  ['긴 판', [box(0, 0, UL, UD, 0, 44.6)]], ['필로티 위로', [...pil('zone'), box(0, 0, UL, UD, UZ, 51.6, { tone: 'zone' })]], ['집마다 깊이 파기', [...pil(), uBox(1, 'zone')]], ['결과', [...pil(), uBox(2), uFin, ...uRoof()]]], { hatch: 4 });
+const uRoof = (tone) => [box(24, 6, 26, 11, 52, 56, { tone }), prism(rect(66, 9, 69, 12), 52, 61, { top: rect(65, 8, 70, 13), tone }), box(84, 8, 8, 9, 52, 58, { tone }), prism(rect(108, 9, 111, 12), 52, 61, { top: rect(107, 8, 112, 13), tone })];
+const F5 = stepFigure('F5', '르 코르뷔지에, 유니테 다비타시옹(마르세유, 1952)을 만드는 차례. (a) 길이 137 m, 폭 24 m 의 판. (b) 판을 굵은 필로티 줄 위로 8 m 들어 올린다. 바닥 밑이 비고 그늘이 땅에 떨어진다. (c) 집마다 로지아를 한 칸씩 깊이 파면 벽이 사라지고 칸막이와 바닥의 끝만 남는다. 가운데 상가 두 층만 촘촘한 세로 살이고, 옥상에 굴뚝과 체육관을 얹는다. 길이, 폭, 전체 높이 56 m, 필로티, 7·8층 상가는 자료에 있다. 필로티 높이 8 m 와 굵기, 수(한 줄 15), 로지아 깊이 1.6 m, 옥상 꼴은 어림이다. 칸은 가로 둘 세로 둘을 하나로 묶어 그렸고, 한 칸의 꼴은 F14 에서 본다. 긴 면을 화면 오른쪽에 놓았다 [C23, C51].', [
+  ['긴 판', [box(0, 0, UL, UD, 0, 44)]], ['필로티 위로', [...pil('zone'), box(0, 0, UL, UD, UZ, 52, { tone: 'zone' })]], ['결과: 집마다 파고 상가 띠 두르기', [...pil(), uBox(2), uFin, ...uRoof()]]], { hatch: 3, ground: rect(-10, -2, UL + 1, UD + 4) });
 
 // ── F6 게리, 8 스프루스: 265 m, 76층. 아래 다섯 층 벽돌. 남쪽(오른쪽)은 평평, 서쪽(왼쪽)은 주름
 const GT = 24, GZ0 = 22, GDZ = (265 - GZ0) / GT; const gW = (z) => (z < 120 ? 34 : z < 205 ? 29 : 24), gD = (z) => (z < 120 ? 46 : z < 205 ? 40 : 33);
@@ -81,16 +81,16 @@ const gs = [[0, 7.5, 15, 25], [7.5, 6, 15, 23], [13.5, 6.5, 15, 27], [20, 5.5, 1
 const gables = (tone) => gs.map(([x, w, e, r]) => ({ ...extrude([[x, 0, 0], [x + w, 0, 0], [x + w, 0, e], [x + w / 2, 0, r], [x, 0, e]], [0, SD, 0], { tone }), sep: true }));
 const ribs = lines([...gs.flatMap(([x, w, e, r]) => Array.from({ length: Math.floor(w / 1.5) }, (_, i) => { const u = (i + 0.5) * (w / Math.floor(w / 1.5)), z = e + (r - e) * (1 - Math.abs(u - w / 2) / (w / 2)); return [[x + u, -0.01, 0], [x + u, -0.01, z]]; })), ...Array.from({ length: 23 }, (_, i) => [[-0.01, i * 1.6 + 1.4, 0], [-0.01, i * 1.6 + 1.4, 15]]), ...gs.flatMap(([x, w, e, r]) => Array.from({ length: 23 }, (_, i) => [[x - 0.02, i * 1.6 + 1.4, e], [x + w / 2 - 0.02, i * 1.6 + 1.4, r]]))], 'opening');
 const sDoor = { faces: [q3([[20.6, -0.03, 0.05], [30, -0.03, 0.05], [30, -0.03, 3.4], [20.6, -0.03, 3.4]], 'glass'), q3([[40.5, -0.03, 9], [45.5, -0.03, 9], [45.5, -0.03, 13], [40.5, -0.03, 13]], 'glass')], sep: true };
-const F8 = stepFigure('F8', '바로치 베이가, 슈체친 필하모닉(2014)을 만드는 차례. (a) 대지를 채운 상자. (b) 상자를 집 한 채 폭의 띠로 나눈다. (c) 띠마다 가파른 박공을 세운다. 폭과 높이가 조금씩 다르다. (d) 벽과 지붕을 같은 세로 살로 덮는다. 벽이 끝나고 지붕이 시작되는 선이 사라져 전체가 한 덩어리가 된다. 이 그림은 해와 자리만 자료로 확인했고 박공 일곱, 높이 22~31 m, 48 × 38 m, 살 간격, 창 자리는 모두 기억에 기댄 어림이다 [C35, C50, C51].', [
-  ['상자', [box(0, 0, SW, SD, 0, 15)]], ['집 폭으로 나누기', gs.map(([x, w]) => box(x, 0, w, SD, 0, 15, { sep: true, tone: 'zone' }))], ['가파른 박공 세우기', gables('zone')], ['결과: 세로 살로 덮기', [...gables(), ribs, sDoor]]]);
+const F8 = stepFigure('F8', '바로치 베이가, 슈체친 필하모닉(2014)을 만드는 차례. (a) 대지를 채운 상자. (b) 상자를 집 한 채 폭의 띠로 나눈다. (c) 띠마다 가파른 박공을 세운다. 폭과 높이가 조금씩 다르다. (d) 겉을 비치는 유리로 온통 두른다. 세로선이 벽에서 지붕까지 이어져 한 덩어리로 보인다. 가파른 지붕을 따른 것, 비치는 유리, 고른 겉과 세로 꼴은 자료에 있다. 박공 일곱, 높이 22~31 m, 48 × 38 m, 세로선 간격, 창 자리는 기억에 기댄 어림이다 [C39, C40, C50, C51].', [
+  ['상자', [box(0, 0, SW, SD, 0, 15)]], ['집 폭으로 나누기', gs.map(([x, w]) => box(x, 0, w, SD, 0, 15, { sep: true, tone: 'zone' }))], ['가파른 박공 세우기', gables('zone')], ['결과: 유리로 두르기', [...gables(), ribs, sDoor]]]);
 
 // ── F9 조병수, 트윈트리 타워: 밑동 꼴 둘. 17층 × 3.5
 const TZ = 17 * 3.5; const stump = (cx, cy, R, seed, sx = 1) => { const lob = seed === 1 ? [[20, 1], [75, 0.8], [128, 1.05], [180, 0.9], [232, 1.1], [283, 0.95], [330, 0.9]] : [[10, 0.95], [66, 1.1], [120, 0.85], [172, 1.05], [226, 0.95], [276, 1.1], [322, 0.85]]; return Array.from({ length: 84 }, (_, i) => { const a = (i * 360) / 84; let best = 0; for (const [c, k] of lob) { const d = Math.abs(((a - c + 540) % 360) - 180); best = Math.max(best, k * Math.cos(Math.min(90, d * 2.6) * Math.PI / 180) ** 1.0 * 0.24); } const r = R * (0.84 + best), t = (a * Math.PI) / 180; return [cx + r * Math.cos(t) * sx, cy + r * Math.sin(t)]; }); };
 const A9 = stump(15, 15, 15, 1, 1.05), B9 = stump(48, 13, 13.5, 2, 1.1);
 const tw = (tone) => [prism(A9, 0, TZ, { smooth: true, tone, sep: true }), prism(B9, 0, TZ, { smooth: true, tone, sep: true })];
 const band = lines([A9, B9].flatMap((f) => Array.from({ length: 17 }, (_, k) => k * 3.5 + 3.5).flatMap((z) => f.flatMap((p, i) => { const q = f[(i + 1) % f.length], n = [q[1] - p[1], p[0] - q[0]]; return n[0] < 0 || n[1] < 0 ? [[[...p, z], [...q, z]]] : []; }))), 'opening');
-const F9 = stepFigure('F9', '조병수, 트윈트리 타워(서울, 2010)를 만드는 차례. (a) 대지를 채운 사무소 상자. (b) 둘로 갈라 사이에 길을 낸다. (c) 두 덩어리의 둘레를 나무 밑동처럼 볼록하고 오목하게 굽힌다. (d) 층마다 가로 띠를 두른다. 띠가 있어야 유리 면의 굽이가 읽힌다. 자료로 확인한 것은 해와 자리, 면적이고, 밑동의 꼴과 볼록한 수, 17층, 층 높이 3.5 m 는 모두 기억에 기댄 어림이다 [C36, C50, C51].', [
-  ['사무소 상자', [box(0, 0, 63, 28, 0, TZ)]], ['둘로 가르기', Z([box(0, 0, 30, 29, 0, TZ), box(35, 1, 27, 25, 0, TZ)])], ['둘레를 밑동처럼 굽히기', tw('zone')], ['결과: 층 띠 두르기', [...tw(), band]]]);
+const F9 = stepFigure('F9', '조병수, 트윈트리 타워(서울, 2010)를 만드는 차례. (a) 대지를 채운 사무소 상자. (b) 둘로 갈라 사이로 사람이 지나게 한다. (c) 두 덩어리의 둘레를 늙은 자작나무 줄기처럼 볼록하고 오목하게 굽힌다. (d) 층마다 가로선을 두른다. 이 선이 굽이를 더 크게 보이게 한다. 17층, 갈라진 틈, 줄기 꼴, 가로선은 자료에 있고, 볼록한 자리와 수, 탑의 크기, 층 높이 3.5 m 는 어림이다 [C43, C51].', [
+  ['사무소 상자', [box(0, 0, 63, 28, 0, TZ)]], ['둘로 가르기', Z([box(0, 0, 30, 29, 0, TZ), box(35, 1, 27, 25, 0, TZ)])], ['둘레를 줄기처럼 굽히기', tw('zone')], ['결과: 층 띠 두르기', [...tw(), band]]]);
 // ── F14 유니테 모서리 한 토막: 칸 폭 4.15, 층 2.75(어림). 두 층이 한 짝: 아래는 높은 거실 로지아, 위는 낮은 칸
 const K = 4.15, KH = 2.75, KN = 4, KL = 6, kW = KN * K + 0.3, kD = 9, kH = KL * KH + 0.3;
 const kHole = (d) => Array.from({ length: KL }, (_, k) => k).flatMap((k) => Array.from({ length: KN }, (_, i) => ({ u: 0.3 + i * K, z: 0.3 + k * KH, w: K - 0.3, h: KH - 0.3, depth: d })));
@@ -98,6 +98,6 @@ const kBody = (d, tone) => openBox(0, 0, kW, kD, 0, kH, { S: d ? kHole(d) : [], 
 const rail = (tone) => Array.from({ length: KL }, (_, k) => k).flatMap((k) => Array.from({ length: KN }, (_, i) => box(0.3 + i * K, 0.03, K - 0.3, 0.12, 0.3 + k * KH, 1.35 + k * KH, { tone, sep: true })));
 const sides = { sep: true, tone: 'zone', faces: Array.from({ length: KL }, (_, k) => k).flatMap((k) => Array.from({ length: KN }, (_, i) => { const x = 0.3 + (i + 1) * K - 0.31, z = 0.3 + k * KH; return q3([[x, 1.6, z], [x, 0.0, z], [x, 0.0, z + KH - 0.3], [x, 1.6, z + KH - 0.3]]); })) };
 const kLine = lines([...Array.from({ length: KN - 1 }, (_, i) => [[(i + 1) * K + 0.15, 0, 0], [(i + 1) * K + 0.15, 0, kH]]), ...Array.from({ length: KL - 1 }, (_, k) => [[0, 0, (k + 1) * KH + 0.15], [kW, 0, (k + 1) * KH + 0.15]])]);
-export const F14 = stepFigure('F14', '유니테 다비타시옹의 모서리 한 토막(네 칸 × 여섯 층)을 크게 본 것. (a) 집의 폭과 층으로 나눈 판. (b) 칸마다 로지아를 깊이 판다. (c) 난간을 앞에 끼우고 로지아의 옆벽만 칠한다. 파란 면이 칠한 자리다. 정면에서는 콘크리트만 보이고 비껴 볼 때만 색이 난다. 칸 폭 4.15 m(집의 길이를 33칸으로 나눈 값), 층 높이 2.75 m, 깊이 1.6 m, 난간의 꼴, 칠한 자리는 모두 어림이고, 복층이라 높이가 다른 칸을 같게 그렸다 [C50, C51].', [
+export const F14 = stepFigure('F14', '유니테 다비타시옹의 모서리 한 토막(네 칸 × 여섯 층)을 크게 본 것. (a) 집의 폭과 층으로 나눈 판. (b) 칸마다 로지아를 깊이 판다. (c) 난간을 앞에 끼우고 로지아의 옆벽만 칠한다. 파란 면이 칠한 자리다. 정면에서는 콘크리트만 보이고 비껴 볼 때만 색이 난다. 칸 폭 4.15 m(건물 길이를 33칸으로 나눈 값), 층 높이 2.75 m, 깊이 1.6 m, 난간의 꼴, 칠한 자리는 모두 어림이고, 복층이라 높이가 다른 칸을 같게 그렸다 [C50, C51].', [
   ['칸 나누기', [kBody(0), kLine]], ['로지아 파기', [kBody(1.6, 'zone')]], ['결과: 난간과 옆벽의 색', [kBody(1.6), ...rail(), sides]]]);
 export const STEPS = [F1, F2, F3, F4, F5, F6, F7, F8, F9];

@@ -12,7 +12,7 @@ const row = (list, gap) => { let x = 1.2; const s = []; for (const [name, out, i
   else if (kind === 'roof') s.push(B(X, G, 0.3, H), B(X - out, G + H, out + 1.2, 0.2));
   s.push(L([[X, G - 0.12], [X, G + H + 0.35]], 'axis'), D(out ? [X - out, G + H + 0.3] : [X, G + H], out ? [X, G + H + 0.3] : [X + inn, G + H], out ? 0.25 : 0.55, val), T([x + (out + Math.max(inn, 0.8)) / 2, G - 0.6], name)); x = b + gap; }
   s.push(L([[0.2, G], [x - gap + 1.1, G]])); return { shapes: s, width: x - gap + 1.6, height: G + H + 1.3 }; };
-export const F12 = { id: 'F12', view: 'section', units: 'm', wide: true, caption: '일곱 채의 깊이를 같은 축척의 단면으로 나란히 놓은 것(층 높이는 3.2 m 로 맞춤). 가는 일점쇄선이 벽의 바깥 면이고, 왼쪽이 밖이다. (a) 바깥 면 안쪽으로 판 깊이. 롱샹은 벽 자체가 두껍다. (b) 바깥 면 밖으로 내민 깊이. 시몬스 홀 0.46 m(18 을 인치로 읽은 값), 롱샹 약 3 m, 사우스케이프 처마 3 m 만 자료의 숫자이고 나머지는 어림이라 견줌의 방향만 본다. 롱샹 벽은 위로 갈수록 얇아지는 꼴만 어림으로 그렸다 [C19, C20, C24, C38, C51].', panels: [
+export const F12 = { id: 'F12', view: 'section', units: 'm', wide: true, caption: '일곱 채의 깊이를 같은 축척의 단면으로 나란히 놓은 것(층 높이는 3.2 m 로 맞춤). 가는 일점쇄선이 벽의 바깥 면이고, 왼쪽이 밖이다. (a) 바깥 면 안쪽으로 판 깊이. 롱샹은 벽 자체가 두껍다. (b) 바깥 면 밖으로 내민 깊이. 시몬스 홀 0.46 m(18인치), 롱샹 약 3 m, 사우스케이프 처마 3 m 만 자료의 숫자이고 나머지는 어림이라 견줌의 방향만 본다. 롱샹 벽은 위로 갈수록 얇아지는 꼴만 어림으로 그렸다 [C19, C20, C24, C38, C51].', panels: [
   { title: '안으로 판 깊이', ...row([['시몬스', 0, 0.46, '0.46', 'small'], ['유니테', 0, 1.6, '1.6 어림', 'in'], ['롱샹', 0, 3, '3.0', 'thick']], 2.1) },
   { title: '밖으로 내민 깊이', ...row([['랜턴', 1.1, 0.4, '1.1 어림', 'bay'], ['사우스케이프', 3, 0.3, '3.0', 'roof'], ['영화의 집', 5.4, 0.4, '5.4 어림', 'eye']], 1.9) }] };
 F12.caption = F12.caption.replace('일곱 채', '여섯 채');
