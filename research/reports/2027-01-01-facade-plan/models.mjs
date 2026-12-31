@@ -20,7 +20,7 @@ const bT = (() => { const r = rnd(9), o = []; bal.forEach(({ z, S, W }, k) => { 
   for (const [u, l] of S) for (let x = u + 1.6; x < u + l - 1; x += 3.6 + r() * 1.6) o.push(tree(x, -1.9, z + 1, Math.min(room('S', x), 6 + r() * 2.6), 1.15 + r() * 0.5)); for (const [u, l] of W) if (!skipW(bal[k])(u)) { const a = Math.max(u, 0); for (let y = a + 1.6; y < a + l - 1; y += 3.6 + r() * 1.6) o.push(tree(-1.9, y, z + 1, Math.min(room('W', y), 6 + r() * 2.6), 1.15 + r() * 0.5)); } }); return o; })();
 const bTop = [box(5, 7, 11, 13, BH, BH + 4)];
 const F1 = stepFigure('F1', '스테파노 보에리, 보스코 베르티칼레의 낮은 탑(밀라노, 2014)을 만드는 차례. (a) 네모난 탑. 계단과 승강기는 가운데가 아니라 가장자리에 둔다(그림에는 안 보인다). (b) 층마다 바닥을 3 m 내민다. 위아래 자리를 어긋나게 해서, 내민 바닥 위로 두세 층이 빈다. (c) 그 빈 곳에 나무를 심는다. (d) 결과. 내민 깊이 3 m, 높이 76 m, 나무가 세 층까지 자란다는 것은 자료에 있다. 18층, 평면 21 × 27 m, 발코니의 자리와 나무 수는 어림이다. 어느 층 어느 자리가 튀어나왔는지는 실제와 다르다 [C1, C3, C50].', [
-  ['탑', [bBody(0), ...bTop]], ['바닥을 어긋나게 내밀기', [bBody(1), ...bTop, ...Z(balB)]], ['나무 심기', [bBody(1), ...bTop, ...balB, ...Z(bT)]], ['결과', [bBody(1), ...bTop, ...balB, ...bT]]], { hatch: 1.1 });
+  ['탑', [bBody(0), ...bTop]], ['바닥을 어긋나게 내밀기', [bBody(1), ...bTop, ...Z(balB)]], ['나무 심기', [bBody(1), ...bTop, ...balB, ...Z(bT)]], ['결과', [bBody(1), ...bTop, ...balB, ...bT]]], { hatch: 1.7 });
 
 // ── F2 하우스 N: 세 겹 상자
 const R4 = (x, y, w, d) => rect(x, y, x + w, y + d);
@@ -56,7 +56,7 @@ const slab = (P, Q, H, win, o = {}) => { const f = []; for (let i = 0; i < P.len
 const stP = Array.from({ length: N + 1 }, (_, i) => [(i * wave[N][0]) / N, 0]), stQ = stP.map(([x]) => [x, 10]);
 const mid = [wave[N][0] * 0.6, -19], cafe = (o) => prism([[mid[0] - 11, mid[1] - 9], [mid[0] + 9, mid[1] - 9], [mid[0] + 9, mid[1] + 7], [mid[0] - 11, mid[1] + 7]], 0, 5, { ...o, sep: true });
 const F4 = stepFigure('F4', '알바 알토, 베이커 하우스(케임브리지, 1949)를 만드는 차례. (a) 강을 따라 곧게 놓은 판. (b) 판을 뱀처럼 굽혀 강을 보는 면을 늘린다. (c) 굽은 면을 따라 방마다 창을 내고, 식당은 낮은 채로 떼어 강 쪽에 둔다. (d) 결과. 창은 모두 같지만 방마다 보는 쪽이 다르다. 굽힌 까닭과 낮은 식당은 자료에 있다. 여섯 층, 굽이의 꼴, 방 폭 3.3 m, 식당의 자리는 어림이고, 칸이 뭉개지지 않게 길이를 줄여 방 22칸만 그렸다. 북쪽의 계단은 뒤라 보이지 않는다. 강 쪽 면을 화면 오른쪽에 놓았다 [C17, C50].', [
-  ['곧은 판', [slab(stP, stQ, 18.6, 0)]], ['굽히기', [slab(wave, back, 18.6, 0, z1)]], ['방마다 창, 낮은 식당', [slab(wave, back, 18.6, 1, z1), cafe(z1)]], ['결과', [slab(wave, back, 18.6, 1), cafe()]]], { hatch: 1.4 });
+  ['곧은 판', [slab(stP, stQ, 18.6, 0)]], ['굽히기', [slab(wave, back, 18.6, 0, z1)]], ['방마다 창, 낮은 식당', [slab(wave, back, 18.6, 1, z1), cafe(z1)]], ['결과', [slab(wave, back, 18.6, 1), cafe()]]], { hatch: 1.7 });
 
 // ── F5 칸첸중가: 21 × 21 × 84, 28층 × 3 m
 const K = 21, KT = 84, kc = 6.4, kcy = 7.4;
@@ -80,7 +80,7 @@ const cCol = Array.from({ length: cn + 1 }, (_, i) => box(i * cb - 0.2, -0.45, 0
 const cRail = [lines([1, 2, 3, 4].flatMap((k) => [0.6, 1.05].map((h) => [[-0.6, 0, k * cf + 0.28 + h], [CL + 0.6, 0, k * cf + 0.28 + h]])), 'beyond')];
 const cMat = (o) => [[0.0, 0.95, 5, [3, 2.2, 3.4, 2.6]], [1.35, 2.25, 4, [2.6, 3.6, 2.4]], [2.6, 3.9, 5, [1.4, 2.2, 1.5, 2.6]], [2.95, 3.65, 3, [2.8, 2.2, 3]], [4.05, 5.05, 4, [3.6, 2.4, 3.2]], [0.3, 1.2, 2, [1.8, 2, 1.6]], [1.9, 2.8, 2, [1.9, 1.5, 2]], [4.3, 5.05, 1, [1, 1, 1]]].map(([a, b, k, dn], q) => { const zt = k * cf + 0.5, n = dn.length * 2, L = (b - a) * cb, bot = Array.from({ length: n + 1 }, (_, i) => [(L * i) / n, zt - (i % 2 ? 1 : 0.62) * dn[Math.min(dn.length - 1, i >> 1)] * 1.25]), top = Array.from({ length: n + 1 }, (_, i) => [L - (L * i) / n, zt + (i % 2 ? 0.55 : 0)]); return { ...o, sep: true, faces: wall([a * cb, -0.75 - q * 0.02], [b * cb, -0.75 - q * 0.02], 0, 20, [], { outer: [...bot, ...top] }).faces }; }), cBase = [0.4, 1.6, 2.5, 3.7, 4.7].map((i, k) => tree(i * cb, -3.4, 0, 3.6 + (k % 3) * 1.1, 1.4)), cTop = [0.5, 1.7, 3, 4.3].map((i, k) => tree(i * cb, 2.6 + (k % 2), cf * 5 + 0.28, 3.8, 1.6));
 const F6 = stepFigure('F6', '제프리 바와, 칸달라마 호텔(담불라, 1995)의 객실 띠 한 토막(5칸 × 5층)을 만드는 차례. (a) 벼랑을 따라 길고 얇게 편 덩어리. (b) 방 앞에 바닥과 기둥만으로 된 발코니 겹을 하나 둔다. 방의 유리는 이 겹만큼 뒤로 물러난다. (c) 겹의 바깥에 풀이 타고 오르게 한다. (d) 결과. 멀리서 보이는 얼굴은 벽이 아니라 풀과 그늘이다. 길고 얇은 띠, 벼랑, 풀이 뼈대를 오르는 것은 자료에 있다. 칸 수·층수·기둥 간격 4.4 m·겹의 깊이 2.4 m 는 어림이다. 호수 쪽을 화면 오른쪽에 놓았다 [C26, C50].', [
-  ['벼랑을 따라 늘이기', [...cliff, box(0, cg, CL, cd - cg, 0, cf * 5)]], ['발코니 겹 두르기', [...cliff, cRoom(1), ...Z([...cPl, ...cCol, ...cRail])]], ['풀 올리기', [...cliff, cRoom(1), ...cPl, ...cCol, ...cRail, ...cMat(z1), ...Z(cBase), ...Z(cTop)]], ['결과', [...cliff, cRoom(1), ...cPl, ...cCol, ...cRail, ...cMat(), ...cBase, ...cTop]]]);
+  ['벼랑을 따라 늘이기', [...cliff, box(0, cg, CL, cd - cg, 0, cf * 5)]], ['발코니 겹 두르기', [...cliff, cRoom(1), ...Z([...cPl, ...cCol, ...cRail])]], ['풀 올리기', [...cliff, cRoom(1), ...cPl, ...cCol, ...cRail, ...cMat(z1), ...Z(cBase), ...Z(cTop)]], ['결과', [...cliff, cRoom(1), ...cPl, ...cCol, ...cRail, ...cMat(), ...cBase, ...cTop]]], { hatch: 0.75 });
 
 // ── F7 카사 1413: 담 → 두께가 바뀌는 벽 → 복도 방 → 지붕. 마당이 앞(남쪽)이다
 const L1 = 26, L2 = 15, gh = 3.0;
