@@ -7,7 +7,7 @@ const PW = 1.3, HH = 1.5, y0 = 0.25, y1 = 1.05;
 const P = (title, shapes) => ({ title, width: PW, height: HH, shapes });
 const F12 = {
   id: 'F12', view: 'plan', units: 'm', wide: true,
-  caption: '자료에서 치수를 찾은 깊이만 같은 축척으로 자른 것. 아래가 바깥이다(f 는 단면). (a) 라이프니츠콜로나덴의 돌판 3~6 cm (b) 포츠다머 플라츠 1 의 클링커 타일 4 cm (c) 페더스톤의 그림자 줄 2 cm 와 인방 골 10 cm (d) 콜렌베르크의 벽 전체 36 cm (e) 라이프니츠콜로나덴의 기둥 지름 76 cm (f) 리슨 갤러리 2 의 바닥이 길보다 90 cm 낮은 것 [C5, C21, C29, C30, C32, C33]. 파란 것이 자료의 치수이고 뒤의 바탕벽 두께는 어림이다.',
+  caption: '자료에서 치수를 찾은 깊이만 같은 축척으로 자른 것. 아래가 바깥이다(f 는 단면). (a) 라이프니츠콜로나덴의 돌판 3~6 cm (b) 포츠다머 플라츠 1 의 클링커 타일 4 cm (c) 페더스톤의 그림자 줄 2 cm 와 인방 골 10 cm (d) 콜렌베르크의 벽 전체 36 cm (e) 라이프니츠콜로나덴의 기둥 지름 76 cm (f) 리슨 갤러리 2 의 바닥이 길보다 90 cm 낮은 것 [C5, C21, C29, C30, C32, C54]. 파란 것이 자료의 치수이고 뒤의 바탕벽 두께는 어림이다.',
   panels: [
     P('돌판', [R(0.1, y0 + 0.06, 1.2, y0 + 0.3, 'mass'), R(0.1, y0 + 0.03, 1.2, y0 + 0.06, 'zone'), R(0.45, y0, 0.85, y0 + 0.03, 'zone'), T(0.65, y0 + 0.48, '3~6 cm')]),
     P('타일', [R(0.1, y0 + 0.04, 1.2, y0 + 0.24, 'mass'), R(0.1, y0, 1.2, y0 + 0.04, 'zone'), T(0.65, y0 + 0.42, '4 cm')]),
@@ -29,11 +29,11 @@ const X0 = 7.2, CW = 2.9, RH = 0.72, N = CASES.length, TOP = N * RH + 0.4;
 const short = (s) => s.replace('(파브리크슈트라세 6)', '').replace(' S10·S20·S30', '').replace(' 주거와 어린이집', ' 주거');
 const F13 = {
   id: 'F13', view: 'diagram', units: 'm', wide: true, width: X0 + CW * 5 + 0.3, height: TOP + 1.2,
-  caption: '27채의 조작을 다섯 묶음에 놓은 것. 숫자는 그 건물에서 몇 번째 조작인가이고, 파란 칸이 첫 조작이다. 왼쪽 위에서 오른쪽으로 갈수록 숫자가 커진다. 묶음은 우리가 나눈 것이다 [C52].',
+  caption: '27채의 조작을 다섯 묶음에 놓은 것. 숫자는 그 건물에서 몇 번째 조작인가이고, 파란 칸이 첫 조작이다. 대체로 오른쪽 칸일수록 숫자가 크다. 묶음도, 자료가 차례를 말하지 않은 건물의 차례도 우리가 정한 것이다 [C52].',
   shapes: [
     ...GROUPS.map(([n], g) => T(X0 + CW * (g + 0.5), TOP + 0.35, n)),
     ...CASES.flatMap((c, i) => { const y = TOP - 0.3 - (i + 1) * RH + 0.15, cells = [[], [], [], [], []]; c.ops.forEach((o, k) => cells[groupOf(o.name)].push(k + 1));
-      return [...(i % 3 === 0 ? [{ kind: 'polyline', points: [[0, y + RH], [X0 + CW * 5, y + RH]], role: 'beyond' }] : []), T(X0 - 0.3, y + 0.24, short(c.name), 'end'), ...cells.flatMap((l, g) => (l.length ? [R(X0 + CW * g + 0.12, y + 0.05, X0 + CW * (g + 1) - 0.12, y + RH - 0.05, l.includes(1) ? 'zone' : 'mass'), T(X0 + CW * (g + 0.5), y + 0.24, l.join(', '))] : []))]; }),
+      return [...(i % 3 === 0 ? [{ kind: 'polyline', points: [[0, y + RH], [X0 + CW * 5, y + RH]], role: 'beyond' }] : []), T(X0 - 0.3, y + 0.3, short(c.name), 'end'), ...cells.flatMap((l, g) => (l.length ? [R(X0 + CW * g + 0.12, y + 0.05, X0 + CW * (g + 1) - 0.12, y + RH - 0.05, l.includes(1) ? 'zone' : 'mass'), T(X0 + CW * (g + 0.5), y + 0.3, l.join(', '))] : []))]; }),
   ],
 };
 export const FIGS = [F12, F13];

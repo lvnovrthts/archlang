@@ -30,7 +30,7 @@ const F10 = {
   caption: '페더스톤 빌딩의 한 칸(한 층 × 3 m). (a) 입면 (b) 단면 (c) 평면. 벽돌 네 장 폭의 기둥이 3 m 마다 서고, 그 사이에 창 둘과 11 cm 선대가 들어간다. 창틀과 기둥 사이에는 2 cm 그림자 줄을, 인방에는 10 cm 깊이의 오목한 골을 둔다 [C5, C6]. 같은 평면 안에서 2, 10, 11 cm 만으로 층이 갈린다. 치수를 적은 것만 자료의 수이고 층 높이, 창이 물린 깊이, 골의 수는 어림이다.',
   panels: [
     { title: '입면', width: W + 0.8, height: PH, shapes: at(elev10, 0.4, py) },
-    { title: '단면', width: 3, height: PH, shapes: at(sec10, 0.8, py) },
+    { title: '단면', width: W + 0.8, height: PH, shapes: at(sec10, 1.6, py) },
     { title: '평면', width: W + 0.8, height: PH, shapes: at(plan10, 0.4, py + 1.2) },
   ],
 };
@@ -49,8 +49,8 @@ const F11 = {
   caption: '콜렌베르크 사무소의 한 층 × 한 면. (a) 입면 (b) 단면 (c) 평면. 벽은 바깥부터 콘크리트 22 cm, 단열 10 cm, 안쪽 미장 4 cm 로 36 cm 뿐이고, 창 말고는 아무것도 덧대지 않는다 [C21, C22]. 위아래 층의 같은 창은 옆으로 밀려 있다(화살표). 벽 두께만 자료의 수이고 창 크기, 층 높이, 창이 앉은 자리는 어림이다.',
   panels: [
     { title: '입면', width: w + 0.8, height: h + 3, shapes: at(elev11, 0.4, 1.2) },
-    { title: '단면', width: 4.8, height: h + 3, shapes: at(sec11, 0.8, 1.2) },
-    { title: '평면', width: w + 2, height: h + 3, shapes: at(plan11, 0.4, 1.2) },
+    { title: '단면', width: w + 0.8, height: h + 3, shapes: at(sec11, 3, 1.2) },
+    { title: '평면', width: w + 0.8, height: h + 3, shapes: at(plan11, 0.4, 1.2) },
   ],
 };
 export const DETAILS = [F10, F11];
