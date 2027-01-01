@@ -88,6 +88,9 @@ node scripts/report/check-report.mjs research/reports/YYYY-MM-DD-<slug>
 }
 ```
 
+### 자리 표 (01-01 회의)
+액션이나 조작을 다루는 보고서는 층위와 상관없이 본문 `table` 로 자리 표를 둔다: 받는 자리 · 하는 일 · 내놓는 자리 · 말. 적는 법은 `.claude/skills/report/SKILL.md` 의 "자리 표".
+
 ### 도판 (아티클 형식)
 - 한 장짜리: `width`, `height`, `shapes`. 여러 칸: `panels: [{ "title", "width", "height", "shapes" }]` (칸마다 같은 축척, (a)(b)(c) 제목). `"flow": true` 면 칸 사이에 → 를 그린다. `"wide": true` 면 넓은 화면에서 본문보다 넓게.
 - `view`: plan / section / elevation / axon / diagram. diagram 은 축척 막대가 없다(개념도, 대응도, 그래프).
