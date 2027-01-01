@@ -3,7 +3,7 @@ id: GL-glossary
 version: 0.1.0
 status: draft
 owner: research
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # 용어집 v0
@@ -340,3 +340,9 @@ updated: 2026-12-29
 - #162(`research/reports/2026-12-29-buildingness-sources/`): 붙는 것, 덧붙이는 액션, 밖의 검사, 좌표로 적는 말 / 다듬은 말.
 - #163(`research/reports/2026-12-29-unwritten-forms/`): 판 따라 높이(높이 기준), 받는 방식("의도한 어긋남"을 대신함), 가로 구간, 지나는 길.
 - #127(`research/reports/2026-12-29-finish-map/`): 실 마감표, 가장자리 마감, 안 모서리 / 밖 모서리, 나눔선.
+- 1/1 회의(ADR-0081): **붙을 자리**(액션이 붙는 곳), 받는 자리 / 내놓는 자리, 바라는 자리(기능이 원하는 곳), 앉는 자리(사람이 앉는 곳, #146), 변형, 여섯 칸(대상·자리·깊이·되풀이·변화·맞춤), 겹방 두르기, 조각 돌리기, 라움플란.
+- #182(`research/reports/2027-01-01-mass-operation-combos/`): 엮음, 이어받음, 대비, 따로, 자리 다툼.
+- #184(`research/reports/2027-01-01-mass-facade-theory/`): 면의 깊이, 맞춤, 켜, 장식된 헛간 / 오리.
+- #175(`research/reports/2027-01-01-mass-generator-v2/`): 맞추는 것, 크기의 출처, 언제 쓰나, 직렬 주차.
+- #146(`research/reports/2027-01-01-yard-sequence/`): 머무는 면, 등질 것, 볼 것 / 가릴 것, 지름길 선, 그늘나무 자리, 문 나무.
+- #185(`research/reports/2027-01-01-viewer-neighborhood/`): 넓게 흐림, 앞 이웃.

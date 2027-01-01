@@ -3,7 +3,7 @@ id: ops-progress
 version: 0.1.0
 status: draft
 owner: secretary
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 진행 메모
@@ -16,6 +16,14 @@ updated: 2026-12-31
 
 ## research
 
+- 2027-01-01: #146 마당 짜기 — 가정한 근생 마당 하나를 다섯 단계로, 안 넷. 그늘나무는 심을 때 24% 라 파고라로 94%. 커밋, D-283 / research/reports/2027-01-01-yard-sequence/
+- 2027-01-01: #175 매스 생성기 v2 — 땅 넷 30안 검사 통과. 정북 일조가 건축법 제61조 ①로 옮겨져 10~17 m 는 5 m. 새 치수 파일 ranges-2027.json. 커밋, D-280 / research/reports/2027-01-01-mass-generator-v2/
+- 2027-01-01: #182 매스 조작의 엮음 — 고리 120개 중 이어받음 103. 기록 links.mjs, 자리 14 값. 커밋, D-278·D-281 → #196 #197 / research/reports/2027-01-01-mass-operation-combos/
+- 2027-01-01: #183 겉의 조작 사전 v0 — 이름 134개를 열둘 + 사전 밖 여섯 칸으로. 건축면적 산입 원문은 미확인. 커밋, D-279 → #200 / research/reports/2027-01-01-facade-as-mass-operation/
+- 2027-01-01: #184 매스와 입면의 이론 — 25명 세 갈래, 조작 45개를 층·창 크기로 옮기니 그대로 18, 뜻 바뀜 17, 안 됨 10. 커밋, D-279 / research/reports/2027-01-01-mass-facade-theory/
+- 2027-01-01: #185 뷰어에 동네 넣기 — 이웃 열여덟 채, 흐림 범위 셋. 커밋, D-284. 다음 GUI 는 이 폴더의 viewer/ 와 shoot.mjs 에서 → #198 / research/reports/2027-01-01-viewer-neighborhood/
+- 2027-01-01: #186 건축가의 단면 ① — 아홉 곳 27채, 조작 여덟, 이름 없는 것 여섯. 커밋, D-282 → #201 / research/reports/2027-01-01-architect-section-1/
+- 2027-01-01: #187~#194 건축가의 입면 여덟 태도 — 216채, 조작 661번. 커밋. 묶은 종합은 meetings/2027-01-01-facade-synthesis/ → #199 #200 / research/reports/2027-01-01-facade-*/
 - 2026-12-31: #179 네모 아닌 매스 — 다섯 갈래 27채, 열 채 검사 통과. 300㎡에서 빗·고리·Y 는 안 됨. 커밋, D-273 → #175 / research/reports/2026-12-31-non-box-mass/
 - 2026-12-31: #171 매스 조작 사전 v1 — 108채 228조작 → 54가지, 새 이름 11. 90채가 조작을 둘 이상 엮음. 커밋, D-274·D-275 → #182 / research/reports/2026-12-31-mass-operation-dictionary/
 - 2026-12-31: #172 근생 13채 다시 적기 — 연면적 ±10% 안 8채, 차이는 땅 기록의 빈칸. 사진과는 아직 안 견줌. 커밋, D-276 → #175 / research/reports/2026-12-31-ordinary-remake/
