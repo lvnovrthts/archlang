@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뷰어에 동네 넣기: 땅을 넓게 흐리고 이웃과 함께 보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gray-0:#FFFFFF; --gray-25:#FAFBFC; --gray-50:#F4F6F8; --gray-100:#ECEFF2;
+    --gray-200:#DEE3E8; --gray-300:#CBD2D9; --gray-400:#A6AEB8; --gray-500:#7B828C;
+    --gray-600:#575D66; --gray-700:#3A3F47; --gray-800:#23272D; --gray-900:#14161A;
+    --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#ECEFF2;
+    --border:#DEE3E8; --border-strong:#CBD2D9;
+    --text:#14161A; --text-secondary:#575D66; --text-muted:#7B828C;
+    --accent:#000000; --on-accent:#FFFFFF;
+    --success:#1E7A50; --success-bg:#E6F3EC; --success-border:#BFE0CE;
+    --warning:#9A6A12; --warning-bg:#FBF1DC; --warning-border:#EAD3A0;
+    --danger:#B23A34;  --danger-bg:#FBEAE8;  --danger-border:#EFC4C0;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    --fs-caption:12px; --fs-small:14px; --fs-body:16px;
+    --fs-h3:20px; --fs-h2:24px; --fs-h1:32px;
+    --lh-body:1.6; --lh-heading:1.25;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-6:24px; --space-8:32px; --space-12:48px;
+    --radius:6px; --radius-card:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+      --border:#2E3239; --border-strong:#3A3F47;
+      --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+      --accent:#FFFFFF; --on-accent:#14161A;
+      --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+      --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+      --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#16181C; --surface:#1D2024; --surface-2:#24272C;
+    --border:#2E3239; --border-strong:#3A3F47;
+    --text:#F4F6F8; --text-secondary:#A6AEB8; --text-muted:#7B828C;
+    --accent:#FFFFFF; --on-accent:#14161A;
+    --success:#5CC090; --success-bg:#16281F; --success-border:#2A5540;
+    --warning:#E0A94A; --warning-bg:#2A2113; --warning-border:#574212;
+    --danger:#E37A72;  --danger-bg:#2A1817;  --danger-border:#5A2A26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-sans); font-size:var(--fs-body);
+    line-height:var(--lh-body); -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3 { line-height:var(--lh-heading); font-weight:500; margin:0 0 var(--space-4); }
+  h1{font-size:var(--fs-h1);} h2{font-size:var(--fs-h2);} h3{font-size:var(--fs-h3);}
+</style>
+<style>
+  :root { --fig-cut-fill: var(--border-strong); --fig-mass: #E3E8EE; --fig-accent: #2F5FD0; --fig-accent-bg: rgba(47,95,208,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); } }
+  :root[data-theme="dark"] { --fig-mass: #2A2F36; --fig-accent: #7FA2F0; --fig-accent-bg: rgba(127,162,240,.14); }
+  body { background: var(--surface); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-4) var(--space-12); }
+  .kicker { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-3); }
+  h1 { font-size: clamp(26px, 5vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+  .meta { color: var(--text-muted); font-size: var(--fs-small); margin: 0 0 var(--space-6); }
+  .abstract { border-top: 1px solid var(--text); border-bottom: 1px solid var(--border); padding: var(--space-4) 0; margin: 0 0 var(--space-6); font-size: 17px; line-height: 1.7; }
+  .abstract b { display: block; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); margin-bottom: var(--space-2); }
+  .tally { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-4); }
+  .questions { font-size: var(--fs-small); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+  .questions ol { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: var(--space-4); margin-bottom: var(--space-12); }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); text-decoration: underline; }
+  article section { margin: 0 0 var(--space-12); }
+  article h2 { font-size: 22px; margin: 0 0 var(--space-4); }
+  article h3 { font-size: 17px; margin: var(--space-6) 0 var(--space-3); }
+  article p { margin: 0 0 var(--space-4); font-size: 17px; line-height: 1.75; }
+  article ul { margin: 0 0 var(--space-4); padding-left: var(--space-6); font-size: 17px; line-height: 1.7; }
+  article li + li { margin-top: var(--space-1); }
+  sup.refs { font-size: 0.68em; line-height: 0; color: var(--text-muted); padding-left: 1px; }
+  a.ref { color: var(--text-muted); text-decoration: none; }
+  a.ref:hover { color: var(--fig-accent); }
+  a.fref { color: var(--fig-accent); text-decoration: none; }
+  .note { background: var(--surface-2); border-radius: var(--radius-card); padding: var(--space-4) var(--space-6); margin: 0 0 var(--space-6); font-size: var(--fs-small); line-height: 1.65; }
+  figure { margin: var(--space-8) 0; }
+  @media (min-width: 900px) { figure.wide { margin-left: -90px; margin-right: -90px; } }
+  figure svg { display: block; width: 100%; height: auto; }
+  .panels { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: center; justify-content: center; }
+  @media (max-width: 600px) { .panels { flex-wrap: wrap; } .panel-arrow { display: none; } .panel { flex: 1 1 140px !important; } }
+  .panel { min-width: 140px; }
+  .panel-title { font-size: var(--fs-caption); color: var(--text-secondary); margin-top: var(--space-1); text-align: center; }
+  .panel-arrow { color: var(--text-muted); font-size: 20px; flex: none; }
+  figcaption { color: var(--text-secondary); font-size: var(--fs-small); line-height: 1.55; margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  figcaption b { color: var(--text); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); margin-top: var(--space-2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .legend svg { width: 28px; height: 12px; }
+  .fig-label { font: 500 15px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text, .fig-text-s, .fig-text-l { font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .fig-text { font-size: 15px; } .fig-text-s { font-size: 13px; } .fig-text-l { font-size: 19px; font-weight: 500; }
+  .fig-dim line { stroke: var(--text-secondary); stroke-width: 0.9; }
+  .fig-dim text { font: 400 13px var(--font-sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .fig-scale line { stroke: var(--text-muted); stroke-width: 1; }
+  .fig-scale text { font: 400 13px var(--font-sans); fill: var(--text-muted); }
+  .table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  table caption { text-align: left; color: var(--text-secondary); font-size: var(--fs-small); margin-bottom: var(--space-2); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  thead th { font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--text); }
+  .appendix { border-top: 2px solid var(--text); padding-top: var(--space-8); }
+  .appendix h2 { font-size: 18px; }
+  .appendix p, .appendix li { font-size: var(--fs-small); line-height: 1.6; }
+  .claims td.id { color: var(--text-muted); white-space: nowrap; }
+  .claims tr:target { background: var(--fig-accent-bg); }
+  q { color: var(--text-secondary); }
+  .badge { display: inline-block; border-radius: var(--radius); padding: 0 var(--space-2); font-size: var(--fs-caption); white-space: nowrap; border: 1px solid transparent; }
+  .g-원문확인 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .g-2차자료 { background: var(--surface-2); color: var(--text-secondary); }
+  .g-추정 { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .sources li { color: var(--text-secondary); }
+  .sources a { color: var(--text); }
+  footer { color: var(--text-muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-12); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">archlang 리서치 보고서</p>
+<h1>뷰어에 동네 넣기: 땅을 넓게 흐리고 이웃과 함께 보기</h1>
+<p class="meta">2027-01-01 · research · 이슈 #185 · R-2027-01-01-viewer-neighborhood</p>
+<div class="abstract"><b>초록</b>카드 #180 은 뷰어의 땅을 반지름 20 m 두께 판으로 끝냈고, 책임자는 흐림 쪽으로 가되 더 넓게, 주변 건물과 함께 보자고 했다. 이 카드는 지도와 사무소 다이어그램에서 이웃을 그리고 가장자리를 끝내는 법 열한 가지를 모은 뒤, #180 뷰어의 복사본에 가정한 국내 저층 동네(길 넷, 이웃 열여덟 채)를 넣고, 땅을 넓게 깔아 가장자리를 흐렸다. 흐림의 범위 셋과 이웃의 그림 셋을 흑백과 컬러, 같은 각도로 견주고, 여덟 방향에서 집의 크기, 화면 끝의 끊김, 선 위계, 앞 이웃이 집을 가리는 몫, 프레임 시간을 스크립트로 쟀다. 넓게 깔수록 동네는 잘 읽히지만 집이 9 ~ 31 % 작아지고, 화면 끝 띠에서 녹이면 어느 방향에서도 땅과 이웃이 끊기지 않는다. 추천은 중간 범위(28 ~ 50 m), 윤곽과 층선, 집을 가리는 앞 이웃만 옅게다. 두께 판은 단추로 남아 있다.</div>
+<div class="tally"><span class="badge g-원문확인">원문확인 17</span><span class="badge g-2차자료">2차자료 2</span><span class="badge g-추정">추정 6</span></div>
+<div class="questions">이 보고서가 답하는 질문<ol><li>땅을 얼마나 넓게 깔고 어디서부터 흐려야 집이 주인공이면서 동네 안에 놓인 것으로 보이나.</li><li>주변 건물은 얼마나 그려야 하나: 흰 덩어리만, 윤곽선과 층선, 옅은 색과 창.</li><li>주변 건물이 집을 가리는 방향에서는 어떻게 하나.</li></ol></div>
+<nav class="toc"><a href="#s1">1. 동네와 흐림의 범위</a><a href="#s2">2. 주변을 그리는 열한 가지</a><a href="#s3">3. 견주기: 범위 셋 × 그림 셋</a><a href="#s4">4. 앞을 가리는 이웃과 돌리는 속도</a><a href="#conclusion">결론</a><a href="#appendix">부록: 근거</a></nav>
+<article>
+<section id="s1"><h2>1. 동네와 흐림의 범위</h2>
+<p>#180 은 땅을 반지름 20 m 판으로 끊었고, 책임자는 흐림 쪽이 좋겠지만 더 넓게, 그리고 주변 건물과 함께 봐야 한다고 했다 <sup class="refs"><a class="ref" href="#C1">C1</a>, <a class="ref" href="#C2">C2</a></sup>. 그래서 이 카드는 판을 버리지 않고 단추로 남긴 채, 땅을 넓게 깔고 가장자리를 흐리는 <strong>넓게 흐림</strong>을 새 기본으로 시험했다. 넓게 흐림, 곧 땅과 이웃을 건물 중심에서 정한 반지름부터 배경으로 옅게 하는 끝이다.</p>
+<p>동네는 가정한 국내 저층 주거지다 <sup class="refs"><a class="ref" href="#C21">C21</a></sup>. 남쪽에 보도 딸린 길, 서·북·동에 4 m 골목을 두고, 길 건너와 같은 블록에 이웃 열여덟 채를 놓았다. 층수는 2 ~ 5층, 꼴은 상자, 북쪽 끝 층을 물린 계단형, ㄱ자 셋이다. 계단형은 정북 일조 사선 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>을 흉내 낸 것으로, 실제 법 기준으로 계산한 모양은 아니다. 그림 F1 이 그 평면이다.</p>
+<figure id="F1" class="wide">
+<svg viewBox="0 0 640 452" role="img" aria-label="가정한 동네(평면, 실제 주소가 아니다). 가운데 굵은 상자가 우리 집(5층 근생, 25.2 × 13.2 m), 둘레의 상자가 이웃 열여덟 채(2 ~ 5층, 숫자는 층수)다. 남쪽은 보도 딸린 길(차도 4.2 m), 서·북·동은 4 m 골목, 점선은 필지 경계다. 꼴은 상자, 북쪽 끝 층을 3 m 물린 계단형(정북 일조 사선을 흉내 낸 것 [C9]), ㄱ자 셋이다. 이웃은 땅에 닿는 바닥만 그렸다. 근거 [C9, C21]." xmlns="http://www.w3.org/2000/svg">
+    <polygon points="190.79,296.51 436.52,296.51 436.52,141.46 190.79,141.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="436.52,296.51 503.24,296.51 503.24,141.46 436.52,141.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="42.79,404.57 110.92,404.57 110.92,331.28 42.79,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="110.92,404.57 181.4,404.57 181.4,331.28 110.92,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="181.4,404.57 251.87,404.57 251.87,331.28 181.4,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="251.87,404.57 327.05,404.57 327.05,331.28 251.87,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="327.05,404.57 388.13,404.57 388.13,331.28 327.05,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="388.13,404.57 458.6,404.57 458.6,331.28 388.13,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="458.6,404.57 522.03,404.57 522.03,331.28 458.6,331.28" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="108.57,122.67 179.05,122.67 179.05,38.1 108.57,38.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="179.05,122.67 249.52,122.67 249.52,38.1 179.05,38.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="249.52,122.67 312.95,122.67 312.95,38.1 249.52,38.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="312.95,122.67 383.43,122.67 383.43,38.1 312.95,38.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="383.43,122.67 442.16,122.67 442.16,38.1 383.43,38.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="442.16,122.67 503.24,122.67 503.24,38.1 442.16,38.1" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="89.78,296.51 172,296.51 172,223.68 89.78,223.68" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="89.78,223.68 172,223.68 172,141.46 89.78,141.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="522.03,296.51 597.21,296.51 597.21,218.98 522.03,218.98" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="522.03,218.98 597.21,218.98 597.21,141.46 522.03,141.46" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polygon>
+    <polygon points="256.1,261.74 374.5,261.74 374.5,199.72 256.1,199.72" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 집 5층</title></polygon>
+    <polygon points="24,323.76 616,323.76 616,304.03 24,304.03" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="172,296.51 190.79,296.51 190.79,24 172,24" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="24,141.46 616,141.46 616,122.67 24,122.67" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="503.24,296.51 522.03,296.51 522.03,24 503.24,24" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="172,428.06 190.79,428.06 190.79,331.28 172,331.28" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="503.24,428.06 522.03,428.06 522.03,331.28 503.24,331.28" style="fill:var(--surface-2);stroke:none" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>공간</title></polygon>
+    <polygon points="446.86,254.22 496.19,254.22 496.19,183.75 446.86,183.75" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 4층</title></polygon>
+    <polygon points="52.19,395.17 103.87,395.17 103.87,338.79 52.19,338.79" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 3층</title></polygon>
+    <polygon points="113.27,390.48 174.35,390.48 174.35,336.44 113.27,336.44" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 5층</title></polygon>
+    <polygon points="188.44,385.78 240.13,385.78 240.13,359.94 188.44,359.94" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 2층</title></polygon>
+    <polygon points="188.44,359.94 214.29,359.94 214.29,338.79 188.44,338.79" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="258.92,395.17 320,395.17 320,336.44 258.92,336.44" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 4층</title></polygon>
+    <polygon points="334.1,390.48 381.08,390.48 381.08,338.79 334.1,338.79" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 3층</title></polygon>
+    <polygon points="395.17,395.17 451.56,395.17 451.56,336.44 395.17,336.44" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 5층</title></polygon>
+    <polygon points="465.65,385.78 512.63,385.78 512.63,359.94 465.65,359.94" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 2층</title></polygon>
+    <polygon points="465.65,359.94 489.14,359.94 489.14,338.79 465.65,338.79" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="117.97,115.62 169.65,115.62 169.65,52.19 117.97,52.19" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 3층</title></polygon>
+    <polygon points="188.44,115.62 240.13,115.62 240.13,47.49 188.44,47.49" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 4층</title></polygon>
+    <polygon points="254.22,115.62 305.9,115.62 305.9,85.88 254.22,85.88" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 2층</title></polygon>
+    <polygon points="254.22,85.88 280.06,85.88 280.06,61.59 254.22,61.59" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="320,115.62 376.38,115.62 376.38,47.49 320,47.49" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 4층</title></polygon>
+    <polygon points="390.48,115.62 432.76,115.62 432.76,56.89 390.48,56.89" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 3층</title></polygon>
+    <polygon points="451.56,115.62 503.24,115.62 503.24,42.79 451.56,42.79" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 5층</title></polygon>
+    <polygon points="99.17,287.11 160.25,287.11 160.25,230.73 99.17,230.73" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 4층</title></polygon>
+    <polygon points="103.87,216.63 160.25,216.63 160.25,183.04 103.87,183.04" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 3층</title></polygon>
+    <polygon points="103.87,183.04 132.06,183.04 132.06,155.56 103.87,155.56" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="531.43,287.11 587.81,287.11 587.81,226.03 531.43,226.03" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 3층</title></polygon>
+    <polygon points="531.43,211.94 583.11,211.94 583.11,150.86 531.43,150.86" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 4층</title></polygon>
+    <text x="471.52" y="218.98" text-anchor="middle" dominant-baseline="central" class="fig-label">4층</text>
+    <text x="78.03" y="366.98" text-anchor="middle" dominant-baseline="central" class="fig-label">3층</text>
+    <text x="143.81" y="363.46" text-anchor="middle" dominant-baseline="central" class="fig-label">5층</text>
+    <text x="214.29" y="362.29" text-anchor="middle" dominant-baseline="central" class="fig-label">2층</text>
+    <text x="289.46" y="365.81" text-anchor="middle" dominant-baseline="central" class="fig-label">4층</text>
+    <text x="357.59" y="364.63" text-anchor="middle" dominant-baseline="central" class="fig-label">3층</text>
+    <text x="423.37" y="365.81" text-anchor="middle" dominant-baseline="central" class="fig-label">5층</text>
+    <text x="489.14" y="362.29" text-anchor="middle" dominant-baseline="central" class="fig-label">2층</text>
+    <text x="143.81" y="83.9" text-anchor="middle" dominant-baseline="central" class="fig-label">3층</text>
+    <text x="214.29" y="81.56" text-anchor="middle" dominant-baseline="central" class="fig-label">4층</text>
+    <text x="280.06" y="88.6" text-anchor="middle" dominant-baseline="central" class="fig-label">2층</text>
+    <text x="348.19" y="81.56" text-anchor="middle" dominant-baseline="central" class="fig-label">4층</text>
+    <text x="411.62" y="86.25" text-anchor="middle" dominant-baseline="central" class="fig-label">3층</text>
+    <text x="477.4" y="79.21" text-anchor="middle" dominant-baseline="central" class="fig-label">5층</text>
+    <text x="129.71" y="258.92" text-anchor="middle" dominant-baseline="central" class="fig-label">4층</text>
+    <text x="132.06" y="186.1" text-anchor="middle" dominant-baseline="central" class="fig-label">3층</text>
+    <text x="559.62" y="256.57" text-anchor="middle" dominant-baseline="central" class="fig-label">3층</text>
+    <text x="557.27" y="181.4" text-anchor="middle" dominant-baseline="central" class="fig-label">4층</text>
+    <text x="315.3" y="230.73" text-anchor="middle" dominant-baseline="central" class="fig-label">집 5층</text>
+    <text x="42.79" y="317.18" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">남쪽 길</text>
+    <text x="540.83" y="130.18" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">북쪽 골목</text>
+    <g><polyline points="587.81,70.98 587.81,38.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1.4" /><polygon points="582.81,49.1 587.81,38.1 592.81,49.1" style="fill:var(--text-secondary)" /></g>
+    <g class="fig-scale"><line x1="24" y1="444" x2="141.46" y2="444" /><text x="147.46" y="444" dominant-baseline="central">25m</text></g>
+  </svg>
+<figcaption><b>F1</b> 가정한 동네(평면, 실제 주소가 아니다). 가운데 굵은 상자가 우리 집(5층 근생, 25.2 × 13.2 m), 둘레의 상자가 이웃 열여덟 채(2 ~ 5층, 숫자는 층수)다. 남쪽은 보도 딸린 길(차도 4.2 m), 서·북·동은 4 m 골목, 점선은 필지 경계다. 꼴은 상자, 북쪽 끝 층을 3 m 물린 계단형(정북 일조 사선을 흉내 낸 것 <sup class="refs"><a class="ref" href="#C9">C9</a></sup>), ㄱ자 셋이다. 이웃은 땅에 닿는 바닥만 그렸다. 근거 <sup class="refs"><a class="ref" href="#C9">C9</a>, <a class="ref" href="#C21">C21</a></sup>. (평면, 126×86m, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--surface-2);stroke:none" /></svg>공간</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span></div>
+</figure>
+<p>흐림의 범위는 셋을 두었고 모두 #180 의 20 m 보다 넓다 <sup class="refs"><a class="ref" href="#C12">C12</a></sup>. 범위마다 &#39;흐림 시작&#39;과 &#39;흐림 끝&#39;과 &#39;화면이 잡는 원&#39;이 따로 있다. 화면 폭은 흐림 시작보다 조금 안쪽의 원을 잡고, 화면 밖으로 나가는 땅과 이웃은 화면 네 변의 띠(화면 짧은 변의 7.5 %)에서 배경으로 녹인다. 그래서 땅은 화면 위아래로는 흐림 끝까지 보이고, 좌우로는 화면 끝 띠에서 사라진다. 그림 F2 가 세 범위를 같은 축척으로 겹쳐 그린 것이다.</p>
+<figure id="F2" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 279" role="img" aria-label="좁게 24~38 m" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="116.55,151.52 162.45,151.52 162.45,127.48 116.55,127.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 집 5층</title></polygon>
+    <polygon points="183.21,139.5 183,135.22 182.38,130.98 181.34,126.8 179.88,122.78 178.06,118.9 175.86,115.22 173.29,111.76 170.41,108.59 167.24,105.71 163.78,103.14 160.1,100.94 156.22,99.12 152.2,97.66 148.02,96.62 143.78,96 139.5,95.79 135.22,96 130.98,96.62 126.8,97.66 122.78,99.12 118.9,100.94 115.22,103.14 111.76,105.71 108.59,108.59 105.71,111.76 103.14,115.22 100.94,118.9 99.12,122.78 97.66,126.8 96.62,130.98 96,135.22 95.79,139.5 96,143.78 96.62,148.02 97.66,152.2 99.12,156.22 100.94,160.1 103.14,163.78 105.71,167.24 108.59,170.41 111.76,173.29 115.22,175.86 118.9,178.06 122.78,179.88 126.8,181.34 130.98,182.38 135.22,183 139.5,183.21 143.78,183 148.02,182.38 152.2,181.34 156.22,179.88 160.1,178.06 163.78,175.86 167.24,173.29 170.41,170.41 173.29,167.24 175.86,163.78 178.06,160.1 179.88,156.22 181.34,152.2 182.38,148.02 183,143.78" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="208.71,139.5 208.39,132.72 207.38,126 205.73,119.41 203.45,113.02 200.54,106.88 197.06,101.05 193,95.59 188.44,90.56 183.41,86 177.95,81.94 172.12,78.46 165.98,75.55 159.59,73.27 153,71.62 146.28,70.61 139.5,70.29 132.72,70.61 126,71.62 119.41,73.27 113.02,75.55 106.88,78.46 101.05,81.94 95.59,86 90.56,90.56 86,95.59 81.94,101.05 78.46,106.88 75.55,113.02 73.27,119.41 71.62,126 70.61,132.72 70.29,139.5 70.61,146.28 71.62,153 73.27,159.59 75.55,165.98 78.46,172.12 81.94,177.95 86,183.41 90.56,188.44 95.59,193 101.05,197.06 106.88,200.54 113.02,203.45 119.41,205.73 126,207.38 132.72,208.39 139.5,208.71 146.28,208.39 153,207.38 159.59,205.73 165.98,203.45 172.12,200.54 177.95,197.06 183.41,193 188.44,188.44 193,183.41 197.06,177.95 200.54,172.12 203.45,165.98 205.73,159.59 207.38,153 208.39,146.28" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="190.5,148.61 209.63,148.61 209.63,121.29 190.5,121.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,199.61 110.36,199.61 110.36,189.59 90.32,189.59" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,189.59 100.34,189.59 100.34,181.39 90.32,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="117.64,203.25 141.32,203.25 141.32,180.48 117.64,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="146.79,201.43 165,201.43 165,181.39 146.79,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="170.46,203.25 192.32,203.25 192.32,180.48 170.46,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,94.88 110.36,94.88 110.36,68.46 90.32,68.46" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="115.82,94.88 135.86,94.88 135.86,83.35 115.82,83.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="115.82,83.35 125.84,83.35 125.84,73.93 115.82,73.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="141.32,94.88 163.18,94.88 163.18,68.46 141.32,68.46" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="168.64,94.88 185.04,94.88 185.04,72.11 168.64,72.11" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="55.71,161.36 79.39,161.36 79.39,139.5 55.71,139.5" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.54,134.04 79.39,134.04 79.39,121.01 57.54,121.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.54,121.01 68.46,121.01 68.46,110.36 57.54,110.36" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="179.57,139.5 179.37,135.57 178.81,131.69 177.84,127.86 176.53,124.16 174.84,120.61 172.81,117.24 170.48,114.07 167.84,111.16 164.93,108.52 161.76,106.19 158.39,104.16 154.84,102.47 151.14,101.16 147.31,100.19 143.43,99.63 139.5,99.43 135.57,99.63 131.69,100.19 127.86,101.16 124.16,102.47 120.61,104.16 117.24,106.19 114.07,108.52 111.16,111.16 108.52,114.07 106.19,117.24 104.16,120.61 102.47,124.16 101.16,127.86 100.19,131.69 99.63,135.57 99.43,139.5 99.63,143.43 100.19,147.31 101.16,151.14 102.47,154.84 104.16,158.39 106.19,161.76 108.52,164.93 111.16,167.84 114.07,170.48 117.24,172.81 120.61,174.84 124.16,176.53 127.86,177.84 131.69,178.81 135.57,179.37 139.5,179.57 143.43,179.37 147.31,178.81 151.14,177.84 154.84,176.53 158.39,174.84 161.76,172.81 164.93,170.48 167.84,167.84 170.48,164.93 172.81,161.76 174.84,158.39 176.53,154.84 177.84,151.14 178.81,147.31 179.37,143.43" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 화면 22 m</title></polygon>
+    <text x="139.5" y="186.86" text-anchor="middle" dominant-baseline="central" class="fig-label">화면 22 m</text>
+    <text x="139.5" y="139.5" text-anchor="middle" dominant-baseline="central" class="fig-label">집 5층</text>
+    
+  </svg><div class="panel-title">(a) 좁게 24~38 m</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 279" role="img" aria-label="중간 28~50 m" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="116.55,151.52 162.45,151.52 162.45,127.48 116.55,127.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 집 5층</title></polygon>
+    <polygon points="190.5,139.5 190.26,134.51 189.52,129.56 188.3,124.69 186.62,119.97 184.47,115.46 181.9,111.16 178.92,107.15 175.56,103.44 171.85,100.08 167.84,97.1 163.54,94.53 159.03,92.38 154.31,90.7 149.44,89.48 144.49,88.74 139.5,88.5 134.51,88.74 129.56,89.48 124.69,90.7 119.97,92.38 115.46,94.53 111.16,97.1 107.15,100.08 103.44,103.44 100.08,107.15 97.1,111.16 94.53,115.46 92.38,119.97 90.7,124.69 89.48,129.56 88.74,134.51 88.5,139.5 88.74,144.49 89.48,149.44 90.7,154.31 92.38,159.03 94.53,163.54 97.1,167.84 100.08,171.85 103.44,175.56 107.15,178.92 111.16,181.9 115.46,184.47 119.97,186.62 124.69,188.3 129.56,189.52 134.51,190.26 139.5,190.5 144.49,190.26 149.44,189.52 154.31,188.3 159.03,186.62 163.54,184.47 167.84,181.9 171.85,178.92 175.56,175.56 178.92,171.85 181.9,167.84 184.47,163.54 186.62,159.03 188.3,154.31 189.52,149.44 190.26,144.49" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="230.57,139.5 230.13,130.57 228.82,121.74 226.66,113.07 223.63,104.66 219.82,96.57 215.22,88.9 209.9,81.72 203.91,75.09 197.28,69.1 190.1,63.78 182.43,59.18 174.34,55.37 165.93,52.34 157.26,50.18 148.43,48.87 139.5,48.43 130.57,48.87 121.74,50.18 113.07,52.34 104.66,55.37 96.57,59.18 88.9,63.78 81.72,69.1 75.09,75.09 69.1,81.72 63.78,88.9 59.17,96.57 55.37,104.66 52.34,113.07 50.18,121.74 48.87,130.57 48.43,139.5 48.87,148.43 50.18,157.26 52.34,165.93 55.37,174.34 59.17,182.43 63.78,190.1 69.1,197.28 75.09,203.91 81.72,209.9 88.9,215.22 96.57,219.82 104.66,223.63 113.07,226.66 121.74,228.82 130.57,230.13 139.5,230.57 148.43,230.13 157.26,228.82 165.93,226.66 174.34,223.63 182.43,219.82 190.1,215.22 197.28,209.9 203.91,203.91 209.9,197.28 215.22,190.1 219.82,182.43 223.63,174.34 226.66,165.93 228.82,157.26 230.13,148.43" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="190.5,148.61 209.63,148.61 209.63,121.29 190.5,121.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="61.18,201.43 84.86,201.43 84.86,180.48 61.18,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,199.61 110.36,199.61 110.36,189.59 90.32,189.59" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,189.59 100.34,189.59 100.34,181.39 90.32,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="117.64,203.25 141.32,203.25 141.32,180.48 117.64,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="146.79,201.43 165,201.43 165,181.39 146.79,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="170.46,203.25 192.32,203.25 192.32,180.48 170.46,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="197.79,199.61 216,199.61 216,189.59 197.79,189.59" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="197.79,189.59 206.89,189.59 206.89,181.39 197.79,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="63,94.88 83.04,94.88 83.04,70.29 63,70.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,94.88 110.36,94.88 110.36,68.46 90.32,68.46" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="115.82,94.88 135.86,94.88 135.86,83.35 115.82,83.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="115.82,83.35 125.84,83.35 125.84,73.93 115.82,73.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="141.32,94.88 163.18,94.88 163.18,68.46 141.32,68.46" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="168.64,94.88 185.04,94.88 185.04,72.11 168.64,72.11" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="192.32,94.88 212.36,94.88 212.36,66.64 192.32,66.64" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="55.71,161.36 79.39,161.36 79.39,139.5 55.71,139.5" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.54,134.04 79.39,134.04 79.39,121.01 57.54,121.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.54,121.01 68.46,121.01 68.46,110.36 57.54,110.36" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="223.29,161.36 245.14,161.36 245.14,137.68 223.29,137.68" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="223.29,132.21 243.32,132.21 243.32,108.54 223.29,108.54" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="185.04,139.5 184.82,135.04 184.16,130.61 183.07,126.28 181.57,122.07 179.66,118.04 177.37,114.2 174.71,110.61 171.7,107.3 168.39,104.29 164.8,101.63 160.96,99.34 156.93,97.43 152.72,95.93 148.39,94.84 143.96,94.18 139.5,93.96 135.04,94.18 130.61,94.84 126.28,95.93 122.07,97.43 118.04,99.34 114.2,101.63 110.61,104.29 107.3,107.3 104.29,110.61 101.63,114.2 99.34,118.04 97.42,122.07 95.93,126.28 94.84,130.61 94.18,135.04 93.96,139.5 94.18,143.96 94.84,148.39 95.93,152.72 97.42,156.93 99.34,160.96 101.63,164.8 104.29,168.39 107.3,171.7 110.61,174.71 114.2,177.37 118.04,179.66 122.07,181.57 126.28,183.07 130.61,184.16 135.04,184.82 139.5,185.04 143.96,184.82 148.39,184.16 152.72,183.07 156.93,181.57 160.96,179.66 164.8,177.37 168.39,174.71 171.7,171.7 174.71,168.39 177.37,164.8 179.66,160.96 181.57,156.93 183.07,152.72 184.16,148.39 184.82,143.96" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 화면 25 m</title></polygon>
+    <text x="139.5" y="192.32" text-anchor="middle" dominant-baseline="central" class="fig-label">화면 25 m</text>
+    <text x="139.5" y="139.5" text-anchor="middle" dominant-baseline="central" class="fig-label">집 5층</text>
+    
+  </svg><div class="panel-title">(b) 중간 28~50 m</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 279" role="img" aria-label="넓게 34~68 m" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="116.55,151.52 162.45,151.52 162.45,127.48 116.55,127.48" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 집 5층</title></polygon>
+    <polygon points="201.43,139.5 201.14,133.43 200.24,127.42 198.77,121.52 196.71,115.8 194.12,110.3 190.99,105.09 187.37,100.21 183.29,95.71 178.79,91.63 173.91,88.01 168.7,84.88 163.2,82.29 157.48,80.23 151.58,78.76 145.57,77.86 139.5,77.57 133.43,77.86 127.42,78.76 121.52,80.23 115.8,82.29 110.3,84.88 105.09,88.01 100.21,91.63 95.71,95.71 91.63,100.21 88.01,105.09 84.88,110.3 82.29,115.8 80.23,121.52 78.76,127.42 77.86,133.43 77.57,139.5 77.86,145.57 78.76,151.58 80.23,157.48 82.29,163.2 84.88,168.7 88.01,173.91 91.63,178.79 95.71,183.29 100.21,187.37 105.09,190.99 110.3,194.12 115.8,196.71 121.52,198.77 127.42,200.24 133.43,201.14 139.5,201.43 145.57,201.14 151.58,200.24 157.48,198.77 163.2,196.71 168.7,194.12 173.91,190.99 178.79,187.37 183.29,183.29 187.37,178.79 190.99,173.91 194.12,168.7 196.71,163.2 198.77,157.48 200.24,151.58 201.14,145.57" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="263.36,139.5 262.76,127.35 260.97,115.33 258.02,103.55 253.92,92.11 248.73,81.12 242.48,70.69 235.23,60.92 227.07,51.93 218.08,43.77 208.31,36.52 197.88,30.27 186.89,25.08 175.45,20.98 163.67,18.03 151.65,16.24 139.5,15.64 127.35,16.24 115.33,18.03 103.55,20.98 92.11,25.08 81.12,30.27 70.69,36.52 60.92,43.77 51.93,51.93 43.77,60.92 36.52,70.69 30.27,81.12 25.08,92.11 20.98,103.55 18.03,115.33 16.24,127.35 15.64,139.5 16.24,151.65 18.03,163.67 20.98,175.46 25.08,186.89 30.27,197.88 36.52,208.31 43.77,218.08 51.93,227.07 60.92,235.23 70.69,242.48 81.12,248.73 92.11,253.92 103.55,258.02 115.33,260.97 127.35,262.76 139.5,263.36 151.65,262.76 163.67,260.97 175.45,258.02 186.89,253.92 197.88,248.73 208.31,242.48 218.08,235.23 227.07,227.07 235.23,218.08 242.48,208.31 248.73,197.88 253.92,186.89 258.02,175.46 260.97,163.67 262.76,151.65" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="190.5,148.61 209.63,148.61 209.63,121.29 190.5,121.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="37.5,203.25 57.54,203.25 57.54,181.39 37.5,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="61.18,201.43 84.86,201.43 84.86,180.48 61.18,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,199.61 110.36,199.61 110.36,189.59 90.32,189.59" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,189.59 100.34,189.59 100.34,181.39 90.32,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="117.64,203.25 141.32,203.25 141.32,180.48 117.64,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="146.79,201.43 165,201.43 165,181.39 146.79,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="170.46,203.25 192.32,203.25 192.32,180.48 170.46,180.48" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="197.79,199.61 216,199.61 216,189.59 197.79,189.59" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="197.79,189.59 206.89,189.59 206.89,181.39 197.79,181.39" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="63,94.88 83.04,94.88 83.04,70.29 63,70.29" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="90.32,94.88 110.36,94.88 110.36,68.46 90.32,68.46" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="115.82,94.88 135.86,94.88 135.86,83.35 115.82,83.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="115.82,83.35 125.84,83.35 125.84,73.93 115.82,73.93" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="141.32,94.88 163.18,94.88 163.18,68.46 141.32,68.46" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="168.64,94.88 185.04,94.88 185.04,72.11 168.64,72.11" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="192.32,94.88 212.36,94.88 212.36,66.64 192.32,66.64" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="55.71,161.36 79.39,161.36 79.39,139.5 55.71,139.5" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.54,134.04 79.39,134.04 79.39,121.01 57.54,121.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="57.54,121.01 68.46,121.01 68.46,110.36 57.54,110.36" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="223.29,161.36 245.14,161.36 245.14,137.68 223.29,137.68" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="223.29,132.21 243.32,132.21 243.32,108.54 223.29,108.54" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="192.32,139.5 192.07,134.33 191.3,129.19 190.04,124.16 188.3,119.28 186.09,114.6 183.41,110.16 180.34,105.99 176.86,102.14 173.01,98.66 168.84,95.59 164.4,92.91 159.72,90.7 154.84,88.96 149.81,87.7 144.67,86.93 139.5,86.68 134.33,86.93 129.19,87.7 124.16,88.96 119.28,90.7 114.6,92.91 110.16,95.59 105.99,98.66 102.14,102.14 98.66,105.99 95.59,110.16 92.91,114.6 90.7,119.28 88.96,124.16 87.7,129.19 86.93,134.33 86.68,139.5 86.93,144.67 87.7,149.81 88.96,154.84 90.7,159.72 92.91,164.4 95.59,168.84 98.66,173.01 102.14,176.86 105.99,180.34 110.16,183.41 114.6,186.09 119.28,188.3 124.16,190.04 129.19,191.3 134.33,192.07 139.5,192.32 144.67,192.07 149.81,191.3 154.84,190.04 159.72,188.3 164.4,186.09 168.84,183.41 173.01,180.34 176.86,176.86 180.34,173.01 183.41,168.84 186.09,164.4 188.3,159.72 190.04,154.84 191.3,149.81 192.07,144.67" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 화면 29 m</title></polygon>
+    <text x="139.5" y="199.61" text-anchor="middle" dominant-baseline="central" class="fig-label">화면 29 m</text>
+    <text x="139.5" y="139.5" text-anchor="middle" dominant-baseline="central" class="fig-label">집 5층</text>
+    <g class="fig-scale"><line x1="12" y1="271" x2="63.00" y2="271" /><text x="69.00" y="271" dominant-baseline="central">28m</text></g>
+  </svg><div class="panel-title">(c) 넓게 34~68 m</div></div></div>
+<figcaption><b>F2</b> 흐림의 범위 셋(평면, 같은 축척, 건물 중심에서 잰 반지름). 강조 원은 화면 폭이 잡는 원(#180 의 땅 판 20 m 자리), 안쪽 영역은 땅과 이웃이 온전히 보이는 곳, 바깥 흐린 원은 흐림이 끝나 배경만 남는 곳이다. 좁게는 24 m 에서 흐리기 시작해 38 m 에서 끝나고 화면이 22 m 를 잡는다. 중간은 28 ~ 50 m 에 25 m, 넓게는 34 ~ 68 m 에 29 m 다. 흐림 끝 안에 걸리는 이웃만 그린다(좁게 12채, 중간 17채, 넓게 18채). 근거 <sup class="refs"><a class="ref" href="#C12">C12</a>, <a class="ref" href="#C13">C13</a></sup>. (평면, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+</section>
+<section id="s2"><h2>2. 주변을 그리는 열한 가지</h2>
+<p>이웃을 그리는 방법은 크게 셋으로 나뉜다: 덩어리의 밝기로만, 선으로, 색과 무늬로. 지도 예제는 회색 반투명 돌출을 쓰고 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>, 도시 3D 화면은 이웃을 흰색에 가는 모서리로 두고 계획 건물만 색과 굵은 모서리로 띄운다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. 사무소의 다이어그램은 맥락 매스에 안개를 덮어 물리고 <sup class="refs"><a class="ref" href="#C5">C5</a></sup>, 모형에서는 블록 모형이 도시 조직의 결을 보인다 <sup class="refs"><a class="ref" href="#C8">C8</a></sup>.</p>
+<p>가장자리를 끝내는 방법도 셋이다: 흐림, 비네트·페더링, 그리고 끝을 긋는 판. 안개와 렌즈 흐림은 둘레를 옅게 해 눈을 가운데로 모으고 <sup class="refs"><a class="ref" href="#C6">C6</a></sup>, 비네팅과 지도의 페더링은 관심 영역의 끝을 바탕으로 섞는다 <sup class="refs"><a class="ref" href="#C7">C7</a></sup>. #180 의 두께 판은 셋째다 <sup class="refs"><a class="ref" href="#C2">C2</a></sup>.</p>
+<p>가리는 이웃은 성기게 그리는 것이 오랜 방법이다. 중요도 기반 렌더링은 중요한 것을 가리는 곳에서만 가리는 것을 성기게 한다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>. 우리 말로 바꾸면 &#39;집을 가리는 앞 이웃만 옅게&#39;이고, 이 카드의 &#39;옅게&#39; 단추가 그것이다.</p>
+<div class="table-wrap"><table><thead><tr><th>방법</th><th>이웃의 선과 색</th><th>투명도·그림자</th><th>끝내는 법</th><th>근거</th></tr></thead><tbody><tr><td>흰 덩어리</td><td>선 없음 또는 아주 옅은 모서리, 면 밝기 차</td><td>불투명, 그림자 있음</td><td>흐림</td><td><sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C8">C8</a></sup></td></tr><tr><td>회색 반투명 돌출</td><td>회색 한 색</td><td>불투명도 0.6</td><td>줌으로 끊음</td><td><sup class="refs"><a class="ref" href="#C3">C3</a></sup></td></tr><tr><td>흰 면 + 가는 모서리</td><td>흰색, 가는 어두운 모서리</td><td>불투명</td><td>화면 끝</td><td><sup class="refs"><a class="ref" href="#C4">C4</a></sup></td></tr><tr><td>안개로 물리기</td><td>맥락 전체를 옅게</td><td>안개</td><td>안개 속으로</td><td><sup class="refs"><a class="ref" href="#C5">C5</a></sup></td></tr><tr><td>렌즈 흐림·비네트</td><td>둘레를 흐리게</td><td>—</td><td>가장자리 옅어짐</td><td><sup class="refs"><a class="ref" href="#C6">C6</a>, <a class="ref" href="#C7">C7</a></sup></td></tr><tr><td>페더링</td><td>관심 영역 끝을 섞음</td><td>띠마다 투명도</td><td>바탕으로 섞임</td><td><sup class="refs"><a class="ref" href="#C7">C7</a></sup></td></tr><tr><td>도지도(그림-바탕)</td><td>바닥을 칠하거나 희게</td><td>—</td><td>지도 틀</td><td><sup class="refs"><a class="ref" href="#C10">C10</a></sup></td></tr><tr><td>바닥 윤곽만</td><td>바닥 선만</td><td>—</td><td>배치도 틀</td><td><sup class="refs"><a class="ref" href="#C24">C24</a></sup></td></tr><tr><td>그림자로만</td><td>이웃은 안 그리고 그림자만</td><td>그림자</td><td>—</td><td><sup class="refs"><a class="ref" href="#C24">C24</a></sup></td></tr><tr><td>가리는 것 성기게</td><td>가리는 곳만 옅게</td><td>가리는 곳 투명</td><td>—</td><td><sup class="refs"><a class="ref" href="#C11">C11</a></sup></td></tr><tr><td>옅은 색과 창</td><td>옅은 색, 창 무늬</td><td>불투명</td><td>줌·흐림</td><td><sup class="refs"><a class="ref" href="#C24">C24</a></sup></td></tr></tbody></table></div>
+<p>이 가운데 셋을 우리 뷰어의 &#39;이웃의 그림&#39;으로 골랐다: 흰 덩어리, 윤곽과 층선, 옅은 색과 창(그림 F3). 셋 모두 이웃의 선은 #173 의 선 위계 <sup class="refs"><a class="ref" href="#C16">C16</a></sup> 에서 나무 외곽(4단) 이하로 묶어 집 외곽(1단)보다 굵어지지 않게 했다. 사무소 도판의 그림은 직접 보지 못했다. 위 표의 선과 색은 글에서 읽은 것이거나 기억이다(한계 참고).</p>
+<figure id="F3" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 256" role="img" aria-label="흰 덩어리" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="127.91,93.14 228.75,35.18 148.08,-11.18 47.24,46.77" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="47.24,151.09 127.91,197.45 127.91,93.14 47.24,46.77" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="127.91,197.45 228.75,139.5 228.75,35.18 127.91,93.14" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    
+    
+  </svg><div class="panel-title">(a) 흰 덩어리</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 256" role="img" aria-label="윤곽·층선" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="127.91,93.14 228.75,35.18 148.08,-11.18 47.24,46.77" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="47.24,151.09 127.91,197.45 127.91,93.14 47.24,46.77" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="127.91,197.45 228.75,139.5 228.75,35.18 127.91,93.14" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="127.91,162.68 228.75,104.73" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="127.91,127.91 228.75,69.95" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="47.24,116.32 127.91,162.68" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="47.24,81.55 127.91,127.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    
+    
+  </svg><div class="panel-title">(b) 윤곽·층선</div></div><div class="panel" style="flex:0 1 279px"><svg viewBox="0 0 279 256" role="img" aria-label="색·창" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="47.24,151.09 127.91,197.45 127.91,93.14 47.24,46.77" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="127.91,197.45 228.75,139.5 228.75,35.18 127.91,93.14" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조 영역</title></polygon>
+    <polygon points="127.91,93.14 228.75,35.18 148.08,-11.18 47.24,46.77" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polyline points="127.91,162.68 228.75,104.73" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="127.91,127.91 228.75,69.95" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="47.24,116.32 127.91,162.68" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polyline points="47.24,81.55 127.91,127.91" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polyline>
+    <polygon points="141.01,179.49 155.15,171.38 155.15,156.31 141.01,164.42" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="171.26,162.1 185.4,153.99 185.4,138.92 171.26,147.03" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="201.51,144.72 215.65,136.6 215.65,121.53 201.51,129.65" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="141.01,144.72 155.15,136.6 155.15,121.53 141.01,129.65" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="171.26,127.33 185.4,119.22 185.4,104.15 171.26,112.26" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="201.51,109.94 215.65,101.83 215.65,86.76 201.51,94.88" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="141.01,109.94 155.15,101.83 155.15,86.76 141.01,94.88" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="171.26,92.56 185.4,84.44 185.4,69.38 171.26,77.49" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    <polygon points="201.51,75.17 215.65,67.06 215.65,51.99 201.51,60.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>개구부</title></polygon>
+    
+    <g class="fig-scale"><line x1="12" y1="248" x2="58.36" y2="248" /><text x="64.36" y="248" dominant-baseline="central">4m</text></g>
+  </svg><div class="panel-title">(c) 색·창</div></div></div>
+<figcaption><b>F3</b> 이웃의 그림 셋(같은 3층 상자의 축측 모식). (a) 흰 덩어리: 면의 밝기 차이와 아주 옅은 모서리만. 지도의 회색 돌출 <sup class="refs"><a class="ref" href="#C3">C3</a></sup>과 흰 맥락 모형 <sup class="refs"><a class="ref" href="#C4">C4</a>, <a class="ref" href="#C8">C8</a></sup>의 말투다. (b) 윤곽과 층선: 흰 면에 선 위계 4단(나무 외곽과 같은 단)의 모서리와 5단의 층선. 맥락을 흰색에 가는 검은 모서리로 두는 방식이다 <sup class="refs"><a class="ref" href="#C4">C4</a></sup>. (c) 옅은 색과 창: 이웃마다 옅은 색과 창 구멍을 둔다. 모서리와 층선은 (b) 와 같다. 근거 <sup class="refs"><a class="ref" href="#C3">C3</a>, <a class="ref" href="#C4">C4</a>, <a class="ref" href="#C8">C8</a>, <a class="ref" href="#C16">C16</a></sup>. (액소노메트릭, 치수는 예시)</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-accent-bg);stroke:var(--fig-accent);stroke-width:1.2" /></svg>강조 영역</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>개구부</span></div>
+</figure>
+</section>
+<section id="s3"><h2>3. 견주기: 범위 셋 × 그림 셋</h2>
+<p>범위 셋과 그림 셋, 아홉 조합을 같은 각도(처음 시점 d0), 흑백과 컬러로 찍었다: shots/grid-color-d0.jpg, shots/grid-mono-d0.jpg. 화면은 #173·#180 과 같은 휴대폰 크기(412 × 850, 배율 2.6)다.</p>
+<p>넓게 깔수록 동네는 잘 읽히지만 집이 작아진다. 1 m 의 화소가 #180 의 9.90 에서 좁게 9.00, 중간 7.92, 넓게 6.83 으로 줄었다(9, 20, 31 %) <sup class="refs"><a class="ref" href="#C13">C13</a></sup>. 화면이 원을 잡으므로 여덟 방향 모두 같은 비로 줄고 돌려도 출렁이지 않는다(그림 F4).</p>
+<figure id="F4" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 148" role="img" aria-label="집 가로 몫(×10)" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="25.72,135.52 341.38,135.52" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,108.07 341.38,108.07" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,80.62 341.38,80.62" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,53.17 341.38,53.17" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,25.72 341.38,25.72" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="39.45,42.6 80.62,46.31 121.79,51.8 162.97,78.84 204.14,42.6 245.31,46.31 286.48,51.8 327.66,78.84" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: #180</title></polyline>
+    <polyline points="39.45,50.98 80.62,54.41 121.79,59.35 162.97,84.05 204.14,50.98 245.31,54.41 286.48,59.35 327.66,84.05" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 좁게</title></polyline>
+    <polyline points="39.45,71.43 80.62,74.03 121.79,77.74 162.97,96.4 204.14,71.43 245.31,74.03 286.48,77.74 327.66,96.4" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 넓게</title></polyline>
+    <polyline points="39.45,61.13 80.62,64.15 121.79,68.54 162.97,90.23 204.14,61.13 245.31,64.15 286.48,68.54 327.66,90.23" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 중간</title></polyline>
+    <text x="334.52" y="78.84" text-anchor="middle" dominant-baseline="central" class="fig-label">#180</text>
+    <text x="334.52" y="79.93" text-anchor="middle" dominant-baseline="central" class="fig-label">좁게</text>
+    <text x="334.52" y="90.23" text-anchor="middle" dominant-baseline="central" class="fig-label">중간</text>
+    <text x="334.52" y="100.52" text-anchor="middle" dominant-baseline="central" class="fig-label">넓게</text>
+    <text x="20.23" y="108.07" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0.2</text>
+    <text x="20.23" y="80.62" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0.4</text>
+    <text x="20.23" y="53.17" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0.6</text>
+    <text x="20.23" y="25.72" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">0.8</text>
+    <text x="39.45" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d0</text>
+    <text x="80.62" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d1</text>
+    <text x="121.79" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d2</text>
+    <text x="162.97" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d3</text>
+    <text x="204.14" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d4</text>
+    <text x="245.31" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d5</text>
+    <text x="286.48" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d6</text>
+    <text x="327.66" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d7</text>
+    <text x="25.72" y="20.23" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">몫</text>
+    
+  </svg><div class="panel-title">(a) 집 가로 몫(×10)</div></div><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 148" role="img" aria-label="1 m 의 화소" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="25.72,135.52 341.38,135.52" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,108.07 341.38,108.07" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,80.62 341.38,80.62" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,53.17 341.38,53.17" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="25.72,25.72 341.38,25.72" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="39.45,26.82 80.62,26.82 121.79,26.82 162.97,26.82 204.14,26.82 245.31,26.82 286.48,26.82 327.66,26.82" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적: #180</title></polyline>
+    <polyline points="39.45,36.7 80.62,36.7 121.79,36.7 162.97,36.7 204.14,36.7 245.31,36.7 286.48,36.7 327.66,36.7" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 좁게</title></polyline>
+    <polyline points="39.45,60.58 80.62,60.58 121.79,60.58 162.97,60.58 204.14,60.58 245.31,60.58 286.48,60.58 327.66,60.58" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 넓게</title></polyline>
+    <polyline points="39.45,48.51 80.62,48.51 121.79,48.51 162.97,48.51 204.14,48.51 245.31,48.51 286.48,48.51 327.66,48.51" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 중간</title></polyline>
+    <text x="334.52" y="26.82" text-anchor="middle" dominant-baseline="central" class="fig-label">#180</text>
+    <text x="334.52" y="36.7" text-anchor="middle" dominant-baseline="central" class="fig-label">좁게</text>
+    <text x="334.52" y="48.51" text-anchor="middle" dominant-baseline="central" class="fig-label">중간</text>
+    <text x="334.52" y="60.58" text-anchor="middle" dominant-baseline="central" class="fig-label">넓게</text>
+    <text x="20.23" y="108.07" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="20.23" y="80.62" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">4</text>
+    <text x="20.23" y="53.17" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">6</text>
+    <text x="20.23" y="25.72" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">8</text>
+    <text x="39.45" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d0</text>
+    <text x="80.62" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d1</text>
+    <text x="121.79" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d2</text>
+    <text x="162.97" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d3</text>
+    <text x="204.14" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d4</text>
+    <text x="245.31" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d5</text>
+    <text x="286.48" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d6</text>
+    <text x="327.66" y="147.87" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d7</text>
+    <text x="25.72" y="20.23" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">px/m</text>
+    
+  </svg><div class="panel-title">(b) 1 m 의 화소</div></div></div>
+<figcaption><b>F4</b> 집이 얼마나 작아지나. 휴대폰 화면(412 × 459 CSS px)에서 여덟 방향(d0 ~ d7)의 집 실루엣 가로 몫(왼쪽)과 화면 1 m 의 화소(오른쪽). 흐린 선이 #180 의 두께 판(1 m = 9.9 px)이다. 좁게 9 px(9 % 작아짐), 중간 7.92 px(20 %), 넓게 6.83 px(31 %). 화면이 원을 잡으므로 돌려도 크기가 같다. 근거 <sup class="refs"><a class="ref" href="#C13">C13</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>땅·이웃·그림자는 어느 조합, 어느 방향에서도 화면 끝에서 뚝 끊기지 않았다. 144 장면에서 화면 끝 테두리의 색이 배경과 다른 정도는 최대 3/255 이고, 나무와 화초도 화면 끝에 걸리지 않았다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 여덟 방향을 #180 과 나란히 찍은 것이 shots/dirs-color.jpg, shots/dirs-mono.jpg 다.</p>
+<p>선 위계는 지켜졌다: 집이 가장 굵다. 집 외곽 1.5 px 에 견주어 이웃의 가장 굵은 선은 0.31 ~ 0.54 px 이고, 진하기까지 곱한 무게는 집의 4 ~ 21 % 다 <sup class="refs"><a class="ref" href="#C15">C15</a></sup>. 그림 F5 가 그 값이다. 다만 화면이 작아지며 집 외곽도 #180 의 1.65 px 에서 1.5 px(가장 가는 바닥값)로 내려왔다.</p>
+<figure id="F5" class="wide">
+<div class="panels"><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 157" role="img" aria-label="선 굵기 px(×4)" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="12,144.67 410,144.67" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="104.87,144.67 138.03,144.67 138.03,75.02 104.87,75.02" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 집 모서리</title></polygon>
+    <polygon points="215.97,144.67 249.14,144.67 249.14,124.1 215.97,124.1" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="292.26,144.67 325.42,144.67 325.42,108.85 292.26,108.85" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="368.54,144.67 401.71,144.67 401.71,108.85 368.54,108.85" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="181.15,144.67 214.32,144.67 214.32,124.1 181.15,124.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 흰 덩어리</title></polygon>
+    <polygon points="257.43,144.67 290.6,144.67 290.6,108.85 257.43,108.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 윤곽·층선</title></polygon>
+    <polygon points="333.72,144.67 366.88,144.67 366.88,108.85 333.72,108.85" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 색·창</title></polygon>
+    <polygon points="28.58,144.67 61.75,144.67 61.75,45.17 28.58,45.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 집 외곽</title></polygon>
+    <text x="45.17" y="36.88" text-anchor="middle" dominant-baseline="central" class="fig-label">집 외곽</text>
+    <text x="121.45" y="66.72" text-anchor="middle" dominant-baseline="central" class="fig-label">집 모서리</text>
+    <text x="197.73" y="115.81" text-anchor="middle" dominant-baseline="central" class="fig-label">흰 덩어리</text>
+    <text x="274.02" y="100.55" text-anchor="middle" dominant-baseline="central" class="fig-label">윤곽·층선</text>
+    <text x="350.3" y="100.55" text-anchor="middle" dominant-baseline="central" class="fig-label">색·창</text>
+    
+  </svg><div class="panel-title">(a) 선 굵기 px(×4)</div></div><div class="panel" style="flex:0 1 422px"><svg viewBox="0 0 422 157" role="img" aria-label="선 무게(×4)" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="12,144.67 410,144.67" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="104.87,144.67 138.03,144.67 138.03,91.93 104.87,91.93" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>매스: 집 모서리</title></polygon>
+    <polygon points="215.97,144.67 249.14,144.67 249.14,140.69 215.97,140.69" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="292.26,144.67 325.42,144.67 325.42,125.93 292.26,125.93" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="368.54,144.67 401.71,144.67 401.71,125.93 368.54,125.93" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="181.15,144.67 214.32,144.67 214.32,142.01 181.15,142.01" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 흰 덩어리</title></polygon>
+    <polygon points="257.43,144.67 290.6,144.67 290.6,132.89 257.43,132.89" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 윤곽·층선</title></polygon>
+    <polygon points="333.72,144.67 366.88,144.67 366.88,129.08 333.72,129.08" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머: 색·창</title></polygon>
+    <polygon points="28.58,144.67 61.75,144.67 61.75,69.21 28.58,69.21" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조: 집 외곽</title></polygon>
+    <text x="45.17" y="60.92" text-anchor="middle" dominant-baseline="central" class="fig-label">집 외곽</text>
+    <text x="121.45" y="83.64" text-anchor="middle" dominant-baseline="central" class="fig-label">집 모서리</text>
+    <text x="197.73" y="133.72" text-anchor="middle" dominant-baseline="central" class="fig-label">흰 덩어리</text>
+    <text x="274.02" y="124.6" text-anchor="middle" dominant-baseline="central" class="fig-label">윤곽·층선</text>
+    <text x="350.3" y="120.79" text-anchor="middle" dominant-baseline="central" class="fig-label">색·창</text>
+    
+  </svg><div class="panel-title">(b) 선 무게(×4)</div></div></div>
+<figcaption><b>F5</b> 선 위계: 집이 가장 굵은가. 중간 범위, 처음 시점(d0), 휴대폰 화면에서 잰 값. 왼쪽은 선 굵기(CSS px, ×4), 오른쪽은 선의 무게(굵기 × 진하기 × 알파, ×4). 집 외곽(1단) 1.5 px 에 견주어 이웃의 가장 굵은 선은 0.31 px(흰 덩어리) ~ 0.54 px(윤곽·층선, 색·창)이고, 무게로는 집의 4 ~ 21 % 다. 흑백(오른쪽 막대 쌍의 뒤)도 같은 순서다. 근거 <sup class="refs"><a class="ref" href="#C14">C14</a>, <a class="ref" href="#C15">C15</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><rect x="1" y="2" width="26" height="8" style="fill:var(--fig-mass);stroke:var(--text-secondary);stroke-width:1.2" /></svg>매스</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>그림 셋 가운데 윤곽·층선이 &#39;집이 먼저, 동네는 뒤&#39;에 가장 가깝다고 본다 <sup class="refs"><a class="ref" href="#C22">C22</a></sup>. 흰 덩어리는 동네가 땅과 섞여 너무 흐리고, 색·창은 이웃의 옅은 벽돌빛이 집과 겨룬다. 범위는 중간이 집 크기와 동네의 양 사이의 절충이다 <sup class="refs"><a class="ref" href="#C23">C23</a></sup>. 이 판단은 Claude 가 찍은 그림을 본 것이라 추정이고, 책임자가 휴대폰에서 고르면 된다.</p>
+</section>
+<section id="s4"><h2>4. 앞을 가리는 이웃과 돌리는 속도</h2>
+<p><strong>앞 이웃</strong>, 곧 집과 카메라 사이에 서서 화면에서 집과 겹치는 이웃은 중간 범위에서 여덟 방향 중 다섯에서 1 ~ 3채다 <sup class="refs"><a class="ref" href="#C17">C17</a></sup>. 처리는 셋을 단추로 두었다: 그대로, 옅게(진하기 30 %, 그림자 없음), 바닥만(점선 바닥 윤곽). 가장 많이 가리는 d3 에서 덮인 몫이 9 % → 2.7 % → 0 % 로 준다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. 그림 F6 과 shots/occlude-d3.jpg 를 보라.</p>
+<figure id="F6" class="wide">
+<svg viewBox="0 0 640 201" role="img" aria-label="앞 이웃이 집을 얼마나 가리나(중간 범위, 윤곽·층선, 컬러). 막대는 집 실루엣 가운데 집보다 앞에 선 이웃에 덮인 몫(그린 진하기로 무게, % ÷ 2)이다. 흐린 막대는 그대로 그릴 때, 가운데 막대는 앞 이웃을 옅게(진하기 30 %), 강조 막대는 바닥 윤곽만 남길 때다. 집을 가리는 이웃은 여덟 방향 중 다섯에서 1 ~ 3채이고, 가장 많이 가리는 d3 에서 그대로 9 % → 옅게 2.7 % → 바닥만 0 % 다. 근거 [C17, C18]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="45.93,177.48 550.22,177.48" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.93,155.56 550.22,155.56" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.93,122.67 550.22,122.67" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="45.93,67.85 550.22,67.85" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="41.54,177.48 57.99,177.48 57.99,176.17 41.54,176.17" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="107.32,177.48 123.76,177.48 123.76,147.88 107.32,147.88" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="173.1,177.48 189.54,177.48 189.54,176.17 173.1,176.17" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="238.87,177.48 255.32,177.48 255.32,78.81 238.87,78.81" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="304.65,177.48 321.1,177.48 321.1,176.17 304.65,176.17" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="370.43,177.48 386.87,177.48 386.87,146.79 370.43,146.79" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="436.21,177.48 452.65,177.48 452.65,176.17 436.21,176.17" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="501.99,177.48 518.43,177.48 518.43,163.23 501.99,163.23" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="60.18,177.48 76.62,177.48 76.62,176.17 60.18,176.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="125.96,177.48 142.4,177.48 142.4,168.71 125.96,168.71" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="191.73,177.48 208.18,177.48 208.18,176.17 191.73,176.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="257.51,177.48 273.96,177.48 273.96,147.88 257.51,147.88" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="323.29,177.48 339.73,177.48 339.73,176.17 323.29,176.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="389.07,177.48 405.51,177.48 405.51,167.61 389.07,167.61" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="454.84,177.48 471.29,177.48 471.29,176.17 454.84,176.17" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="520.62,177.48 537.07,177.48 537.07,173.1 520.62,173.1" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="78.81,177.48 95.26,177.48 95.26,176.17 78.81,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="144.59,177.48 161.04,177.48 161.04,176.17 144.59,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="210.37,177.48 226.81,177.48 226.81,176.17 210.37,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="276.15,177.48 292.59,177.48 292.59,176.17 276.15,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="341.93,177.48 358.37,177.48 358.37,176.17 341.93,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="407.7,177.48 424.15,177.48 424.15,176.17 407.7,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="473.48,177.48 489.93,177.48 489.93,176.17 473.48,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="539.26,177.48 555.7,177.48 555.7,176.17 539.26,176.17" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    
+    <text x="37.16" y="155.56" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">2</text>
+    <text x="37.16" y="122.67" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">5</text>
+    <text x="37.16" y="67.85" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">10</text>
+    <text x="67.85" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d0</text>
+    <text x="133.63" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d1</text>
+    <text x="199.41" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d2</text>
+    <text x="265.19" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d3</text>
+    <text x="330.96" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d4</text>
+    <text x="396.74" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d5</text>
+    <text x="462.52" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d6</text>
+    <text x="528.3" y="197.21" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">d7</text>
+    <text x="45.93" y="37.16" text-anchor="start" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">%</text>
+    
+  </svg>
+<figcaption><b>F6</b> 앞 이웃이 집을 얼마나 가리나(중간 범위, 윤곽·층선, 컬러). 막대는 집 실루엣 가운데 집보다 앞에 선 이웃에 덮인 몫(그린 진하기로 무게, % ÷ 2)이다. 흐린 막대는 그대로 그릴 때, 가운데 막대는 앞 이웃을 옅게(진하기 30 %), 강조 막대는 바닥 윤곽만 남길 때다. 집을 가리는 이웃은 여덟 방향 중 다섯에서 1 ~ 3채이고, 가장 많이 가리는 d3 에서 그대로 9 % → 옅게 2.7 % → 바닥만 0 % 다. 근거 <sup class="refs"><a class="ref" href="#C17">C17</a>, <a class="ref" href="#C18">C18</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+<p>옅게와 바닥만은 각자 감수할 점이 있다. 옅게는 컬러에서 앞 이웃 자리에 흰 막이 화단 위에 남고, 바닥만은 길 건너 한 채가 빈 땅처럼 보인다 <sup class="refs"><a class="ref" href="#C25">C25</a></sup>. 추천은 옅게다: 동네의 밀도가 유지되고, 가리는 곳에서만 성기게 하는 오랜 방법과 같다 <sup class="refs"><a class="ref" href="#C11">C11</a></sup>.</p>
+<p>휴대폰 크기에서 멈춘 그림과 &#39;화단 가까이&#39; 그림에는 깨짐이 보이지 않았다 <sup class="refs"><a class="ref" href="#C20">C20</a></sup>. &#39;화단 가까이&#39;는 잘라 본 그림이라 화면 끝 띠를 끄고 그대로 자른다. Pixel 7 과 iPhone 13 에뮬레이션으로 찍은 것이 shots/phone.jpg 다.</p>
+<p>이웃을 넣으면 돌리는 동안 프레임 시간이 17 ~ 38 % 늘었다 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>. 그림 F7 이 그 값이다. 이웃 상자를 그리는 데는 몇 ms 밖에 들지 않고, 늘어난 몫은 이웃을 담는 두 겹 캔버스를 화면 끝 띠로 녹여 합치는 데서 오는 것으로 보인다(추정). 뒤 이웃을 땅 겹에 함께 그리면 겹 하나를 줄일 수 있다. 이 컨테이너는 그래픽 가속이 없어 절대값은 휴대폰과 다르다.</p>
+<figure id="F7" class="wide">
+<svg viewBox="0 0 640 245" role="img" aria-label="돌리는 동안의 프레임 시간(ms, 헤드리스 Chromium 의 소프트웨어 그리기, 휴대폰 화면 412 × 459, 가운데값). 왼쪽 막대가 컬러, 오른쪽이 흑백이다(÷20). 이웃이 없을 때 컬러 129.7 ms 에서 이웃을 넣으면 164.9 ~ 169.5 ms 로 늘었다(흑백 포함 17 ~ 38 %). 이 컨테이너는 그래픽 가속이 없어 #180 도 134.3 ms 로 느리므로 절대값이 아니라 늘어난 비만 본다. 근거 [C19]." xmlns="http://www.w3.org/2000/svg">
+    <polyline points="24,221.33 616,221.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="24,172 616,172" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="24,122.67 616,122.67" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polyline points="24,73.33 616,73.33" style="fill:none;stroke:var(--border);stroke-width:0.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>격자</title></polyline>
+    <polygon points="35.84,221.33 67.41,221.33 67.41,88.73 35.84,88.73" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="118.72,221.33 150.29,221.33 150.29,102.54 118.72,102.54" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="201.6,221.33 233.17,221.33 233.17,93.26 201.6,93.26" style="fill:none;stroke:var(--border-strong);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>이전 상태·흔적</title></polygon>
+    <polygon points="71.36,221.33 102.93,221.33 102.93,98 71.36,98" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="154.24,221.33 185.81,221.33 185.81,89.12 154.24,89.12" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="237.12,221.33 268.69,221.33 268.69,88.73 237.12,88.73" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="320,221.33 351.57,221.33 351.57,57.35 320,57.35" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="402.88,221.33 434.45,221.33 434.45,66.23 402.88,66.23" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="485.76,221.33 517.33,221.33 517.33,62.09 485.76,62.09" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="568.64,221.33 600.21,221.33 600.21,37.81 568.64,37.81" style="fill:none;stroke:var(--text-secondary);stroke-width:1" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>너머</title></polygon>
+    <polygon points="284.48,221.33 316.05,221.33 316.05,53.99 284.48,53.99" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="367.36,221.33 398.93,221.33 398.93,55.18 367.36,55.18" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="450.24,221.33 481.81,221.33 481.81,58.53 450.24,58.53" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    <polygon points="533.12,221.33 564.69,221.33 564.69,54.19 533.12,54.19" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"><title>강조</title></polygon>
+    
+    <text x="18.08" y="172" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">50</text>
+    <text x="18.08" y="122.67" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">100</text>
+    <text x="18.08" y="73.33" text-anchor="end" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">150</text>
+    <text x="69.39" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">#180</text>
+    <text x="152.27" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">두께 판</text>
+    <text x="235.15" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">흐림만</text>
+    <text x="318.03" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">흰 덩어리</text>
+    <text x="400.91" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">윤곽·층선</text>
+    <text x="483.79" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">색·창</text>
+    <text x="566.67" y="237.12" text-anchor="middle" dominant-baseline="central" class="fig-text-s" style="fill:var(--text-secondary)">색·창 넓게</text>
+    
+  </svg>
+<figcaption><b>F7</b> 돌리는 동안의 프레임 시간(ms, 헤드리스 Chromium 의 소프트웨어 그리기, 휴대폰 화면 412 × 459, 가운데값). 왼쪽 막대가 컬러, 오른쪽이 흑백이다(÷20). 이웃이 없을 때 컬러 129.7 ms 에서 이웃을 넣으면 164.9 ~ 169.5 ms 로 늘었다(흑백 포함 17 ~ 38 %). 이 컨테이너는 그래픽 가속이 없어 #180 도 134.3 ms 로 느리므로 절대값이 아니라 늘어난 비만 본다. 근거 <sup class="refs"><a class="ref" href="#C19">C19</a></sup>.</figcaption>
+<div class="legend"><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border);stroke-width:0.6" /></svg>격자</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--border-strong);stroke-width:1" /></svg>이전 상태·흔적</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--text-secondary);stroke-width:1" /></svg>너머</span><span><svg viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="fill:none;stroke:var(--fig-accent);stroke-width:2.2" /></svg>강조</span></div>
+</figure>
+</section>
+<section id="conclusion"><h2>결론</h2>
+<p>땅은 화면이 잡는 원보다 넓게 깔고, 흐림 원과 화면 끝 띠 두 겹으로 녹이면 어느 방향에서도 끊기지 않는다 <sup class="refs"><a class="ref" href="#C14">C14</a></sup>. 우리에게는 &#39;화면이 잡는 원&#39;과 &#39;흐림의 범위&#39;를 따로 두는 것이 열쇠라는 뜻이다. 넓이는 집의 크기와 맞바꾸는 값이고(중간에서 20 % 작아짐) <sup class="refs"><a class="ref" href="#C13">C13</a></sup>, 책임자가 단추로 고를 수 있다.</p>
+<p>이웃은 윤곽과 층선으로, 선 위계의 4단 이하로 그리면 집이 먼저 보인다 <sup class="refs"><a class="ref" href="#C15">C15</a>, <a class="ref" href="#C22">C22</a></sup>. 이웃의 그림은 장면 기술자 하나(이웃의 그림: 흰 덩어리 / 윤곽·층선 / 색·창)로 두면 되고, 집의 그림체와 따로 바꿀 수 있다.</p>
+<p>집을 가리는 앞 이웃만 옅게 하면 가림이 9 % 에서 2.7 % 로 준다 <sup class="refs"><a class="ref" href="#C18">C18</a></sup>. 남은 일은 책임자의 휴대폰 확인과 고르기, 겹을 줄여 돌리기를 #180 만큼 빠르게 하는 것, 그리고 다음 카드인 발코니와 깊은 창의 입면이다.</p>
+</section>
+</article>
+<div class="appendix" id="appendix">
+<section><h2>부록 A. 근거 (주장표)</h2>
+<p>본문의 작은 번호(C1, C2 …)가 이 표의 행이다. 등급은 원문확인(원전·표준을 직접 열어 위치까지 확인) / 2차자료(해설·논문을 거쳐 확인) / 추정(기억이나 추론).</p>
+<div class="table-wrap"><table class="claims">
+<thead><tr><th>ID</th><th>주장</th><th>출처</th><th>위치</th><th>등급</th></tr></thead>
+<tbody>
+<tr id="C1"><td class="id">C1</td><td>책임자는 #180 을 보고 페이딩이 좋겠지만 범위가 더 넓어야 하고, 주변 건물이 함께 들어가야 느낌을 볼 수 있다고 했다(D-277).<br><q>범위가 이것보다는 좀 넓어야겠지 싶고</q></td><td><a href="#src-S2">S2</a></td><td>5. 뷰어 (#180), 결정 목록 D-277</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C2"><td class="id">C2</td><td>#180 의 땅은 건물 중심의 반지름 20 m 판이고, 두께 판의 옆면은 1 m, 흐려짐은 반지름의 0.8 ~ 1 사이에서 다섯 점 곡선으로 옅어진다.</td><td><a href="#src-S1">S1</a></td><td>viewer/ground.js GROUND, drawGround</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C3"><td class="id">C3</td><td>Mapbox 의 3D 건물 예제는 이웃 건물을 회색(#aaa) 돌출로, 불투명도 0.6 으로, 줌 15 부터 그린다.</td><td><a href="#src-S3">S3</a></td><td>예제 코드 fill-extrusion 층</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C4"><td class="id">C4</td><td>Esri 의 글은 지금 있는 건물을 흰색에 가는 어두운 모서리로 두고, 계획 건물은 상태별 색과 굵은 스케치 모서리로 도드라지게 한다.<br><q>use different edge styles to uniquely emphasize the Boston future projects</q></td><td><a href="#src-S4">S4</a></td><td>본문(보스턴 예)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C5"><td class="id">C5</td><td>Hogrefe 는 다이어그램에서 맥락 매스에 안개를 덮어 맥락을 누그러뜨리고 글을 넣을 자리를 만든다고 쓴다.<br><q>This also tones down the context</q></td><td><a href="#src-S5">S5</a></td><td>본문 중간(안개 단계)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C6"><td class="id">C6</td><td>Hogrefe 는 같은 그림에서 렌즈 흐림과 안개로 눈을 가운데로 모으고 둘레를 옅게 한다.</td><td><a href="#src-S5">S5</a></td><td>본문 뒤쪽(흐림 단계)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C7"><td class="id">C7</td><td>비네팅은 가장자리를 옅게 해 눈을 가운데로 모으고, 지도의 페더링은 관심 영역의 끝을 바탕으로 부드럽게 섞는다(#180 이 모은 자료).</td><td><a href="#src-S1">S1</a></td><td>data.json 주장 C6, C7</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C8"><td class="id">C8</td><td>블록 모형은 도시 조직의 결을 보여 주는 데 쓰인다고 소개된다.<br><q>general grain of the urban fabric</q></td><td><a href="#src-S8">S8</a></td><td>Block model 절</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C9"><td class="id">C9</td><td>전용·일반주거지역에서는 정북방향 인접 대지경계선에서 높이 10 m 이하 부분은 1.5 m 이상, 10 m 를 넘는 부분은 그 높이의 1/2 이상 띄운다.</td><td><a href="#src-S9">S9</a></td><td>본문(건축법 시행령 제86조제1항 해설)</td><td><span class="badge g-2차자료">2차자료</span></td></tr>
+<tr id="C10"><td class="id">C10</td><td>놀리 지도는 판테온 안처럼 공공에 열린 곳을 희게, 사적인 곳을 칠해 그려 건물과 빈 곳의 관계를 보인다.<br><q>The white areas of the map were defined as more public spaces</q></td><td><a href="#src-S7">S7</a></td><td>본문</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C11"><td class="id">C11</td><td>중요도 기반 렌더링은 더 중요한 구조를 가리는 화면 영역에서만 가리는 물체를 성기게 그린다.<br><q>where an object occludes more important structures it is displayed more sparsely</q></td><td><a href="#src-S6">S6</a></td><td>연구 쪽 요약 문단</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C12"><td class="id">C12</td><td>흐림의 범위 셋은 좁게 24 ~ 38 m(화면 22 m), 중간 28 ~ 50 m(25 m), 넓게 34 ~ 68 m(29 m)이고, 흐림 끝 안에 걸려 그려지는 이웃은 12, 17, 18채다.</td><td><a href="#src-S10">S10</a></td><td>viewer/hood.js RANGES, measure.json rows.neighbors</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C13"><td class="id">C13</td><td>휴대폰 화면에서 1 m 의 화소는 #180 의 9.90 에서 좁게 9.00, 중간 7.92, 넓게 6.83 으로 줄고(9, 20, 31 %), 처음 시점의 집 가로 몫은 0.677 에서 0.616, 0.542, 0.467 이 된다. 여덟 방향 모두 같은 비로 줄고 돌려도 크기가 같다.</td><td><a href="#src-S10">S10</a></td><td>measure.json rows(edge, rng, dir, s, w)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C14"><td class="id">C14</td><td>넓게 흐림의 144 장면(범위 셋 × 그림 셋 × 여덟 방향 × 흑백·컬러)에서 화면 끝 1 px 테두리의 색은 배경만 그린 것과 최대 3/255 다르고, 나무와 화초가 화면 끝에 걸린 수는 0 이다.</td><td><a href="#src-S10">S10</a></td><td>measure.json rows.edgeStep, treesCut, plantsCut</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C15"><td class="id">C15</td><td>선 굵기는 집 외곽 1.5 px, 집 면 모서리 1.05 px 이고, 이웃의 가장 굵은 선은 흰 덩어리 0.31 px, 윤곽·층선과 색·창 0.54 px 다. 굵기 × 진하기 × 알파로 잰 무게는 집 외곽의 4 ~ 21 % 다.</td><td><a href="#src-S10">S10</a></td><td>measure.json rows.lines(중간, d0)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C16"><td class="id">C16</td><td>#173 의 선 위계는 집 외곽 &gt; 면 모서리·창 구멍 &gt; 층선·창틀 &gt; 나무 외곽 &gt; 속선·해칭·땅 선의 다섯 단이고, 굵기는 기준의 1, 0.7, 0.44, 0.36, 0.25 배다.</td><td><a href="#src-S1">S1</a></td><td>viewer/main.js 37 ~ 42행(TIER)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C17"><td class="id">C17</td><td>앞 이웃의 판정은 집과 이웃 사이에 수직 평면이 있고 카메라가 이웃 쪽에 있으며 화면 위의 두 볼록 껍질이 겹치는 것이다. 중간 범위에서 그런 이웃은 여덟 방향 중 다섯에서 1 ~ 3채다.</td><td><a href="#src-S10">S10</a></td><td>viewer/hood.js hoodFront, convexHit, hoodSort; measure.json rows.over</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C18"><td class="id">C18</td><td>가장 많이 가리는 d3 에서 앞 이웃이 덮는 집 실루엣의 몫은 그대로 9 %, 옅게(진하기 30 %) 2.7 %, 바닥만 0 % 다.</td><td><a href="#src-S10">S10</a></td><td>measure.json rows.hoodCov(중간, 윤곽·층선, d3)</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C19"><td class="id">C19</td><td>돌리는 동안의 프레임 시간(헤드리스 Chromium 소프트웨어 그리기, 가운데값)은 컬러에서 이웃이 없을 때 129.7 ms, 이웃을 넣으면 164.9 ~ 169.5 ms, 흑백에서 134.3 ms 와 157.1 ~ 185.9 ms 로, 17 ~ 38 % 늘었다.</td><td><a href="#src-S10">S10</a></td><td>measure.json time, shoot.mjs --only time</td><td><span class="badge g-원문확인">원문확인</span></td></tr>
+<tr id="C20"><td class="id">C20</td><td>Pixel 7 과 iPhone 13 에뮬레이션에서 멈춘 그림과 &#39;화단 가까이&#39; 그림에 띠·얼룩·끊김은 보이지 않았다(Claude 가 찍은 그림을 본 판정).</td><td><a href="#src-S10">S10</a></td><td>shots/phone.jpg</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C21"><td class="id">C21</td><td>동네는 국내 저층 주거지를 흉내 내어 가정한 것이다: 필지 폭 11 ~ 16 m, 2 ~ 5층, 층 높이 3 m, 계단형·ㄱ자·상자. 실제 동네의 통계와 견주지 않았다.</td><td><a href="#src-S11">S11</a></td><td>viewer/hood.js HOOD</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C22"><td class="id">C22</td><td>같은 각도로 보면 흰 덩어리는 동네가 너무 흐려 땅과 구분이 약하고, 색·창은 이웃의 옅은 벽돌빛이 집의 벽돌과 겨룬다. 윤곽·층선이 집을 먼저 보이게 하면서 동네의 층수와 결이 읽힌다(Claude 의 판단).</td><td><a href="#src-S10">S10</a></td><td>shots/grid-color-d0.jpg, grid-mono-d0.jpg</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C23"><td class="id">C23</td><td>범위는 중간이 집 크기(20 % 줄어듦)와 동네의 양(17채, 길 건너 두 줄) 사이의 절충으로 보인다. 넓게는 동네가 가장 잘 읽히지만 집이 #173 보다도 작아진다(Claude 의 판단).</td><td><a href="#src-S10">S10</a></td><td>shots/grid-*.jpg, measure.json</td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C24"><td class="id">C24</td><td>배치도에서 이웃을 바닥 윤곽만으로 그리는 것, 이웃을 그림자로만 암시하는 것, 지도 앱의 3D 건물이 옅은 색과 창 무늬를 쓰는 것은 흔한 관습이다.</td><td><a href="#src-S11">S11</a></td><td></td><td><span class="badge g-추정">추정</span></td></tr>
+<tr id="C25"><td class="id">C25</td><td>옅게 처리하면 컬러에서는 앞 이웃 자리에 흰 막이 화단 위에 남고, 흑백에서는 앞 이웃이 거의 사라진다. 바닥만 처리하면 집은 깨끗하지만 길 건너 한 채가 빈 땅처럼 보인다(Claude 의 판단).</td><td><a href="#src-S10">S10</a></td><td>shots/occlude-d3.jpg</td><td><span class="badge g-추정">추정</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>부록 B. 방법과 한계</h2>
+<p>카드 #185 의 질문 셋을 그대로 썼다. 출발 파일은 #180 뷰어(research/reports/2026-12-31-viewer-ground-background/viewer)로, 이 폴더의 viewer/ 에 복사해 hood.js(동네, 흐림 범위, 이웃 그리기, 앞 이웃 판정, 화면 끝 띠: 새 파일)를 더하고 ground.js(넓게 흐림 끝, 길 늘리기, 이웃 그림자), main.js(이웃 겹 그리기, 단추, 재는 함수에 가림·끊김·선 무게), index.html(단추 줄, 스크립트)만 고쳤다. tree.js, plant.js, materials.js, palettes.js, model.js, core.js, ink.js 는 그대로다. 이 뷰어는 캔버스 2D 라 three.js 를 받지 않고, 공용 scripts/report/viewer3d.mjs 는 건드리지 않았다. 견주기와 재기는 shoot.mjs 하나로 했다: 휴대폰 크기(412 × 850, 배율 2.6), 벽돌, 질감 정도 3, 그림자 켬, 해 124도, 씨앗 3, 나무 적게(#180 compare.mjs 와 같은 조건)에서 여덟 방향 × (두께 판 + 범위 셋 × 그림 셋 + 가림 처리 둘) × 흑백·컬러 192 장면을 재고, 접촉 인화 여섯 장을 만들었다. 휴대폰은 Playwright 의 Pixel 7, iPhone 13 기기 에뮬레이션이다. 프레임 시간은 같은 쪽에서 draw(true) 열두 번의 가운데값이다. 줄눈 확인용 quality.mjs 는 이번에 다시 돌리지 않았다(재료와 질감은 #180 그대로이고, 멈춘 휴대폰 그림 shots/phone.jpg 로만 보았다). 자료 조사는 웹 검색과 페이지 읽기(글만, 그림은 보지 못함)로 15분 안에 했다. 도판은 gen.mjs 가 measure.json 과 viewer/hood.js 의 값에서 만든다.</p>
+<h3>한계</h3><ul><li>예쁨과 &#39;집이 먼저 보이나&#39;의 판정(C20, C22, C23, C25)은 Claude 가 휴대폰 크기로 찍은 그림을 본 것이라 추정이다. 확인 방법(휴대폰에서 돌려 보기, 하나씩 고르기)은 책임자의 몫이다.</li><li>자료는 글만 읽었다. 사무소 액소노와 지도 화면의 그림을 직접 보지 못했으므로, 표의 선 굵기·색은 글의 서술이거나 기억(추정)이다. OMA·BIG 같은 사무소 도판은 찾아 확인하지 못해 넣지 않았다.</li><li>동네는 가정이다(C21). 실제 필지 통계, 실제 일조 사선 계산, 경사, 담장, 전봇대, 주차는 없다. 지도 자료 불러오기는 범위 밖이다.</li><li>이웃은 집에 그림자를 드리우지 않고, 집의 그림자도 이웃에 떨어지지 않는다. 이웃 그림자는 땅에만 떨어진다.</li><li>프레임 시간은 그래픽 가속이 없는 컨테이너의 헤드리스 Chromium 값이다. 휴대폰 실기기의 값이 아니고, 늘어난 비만 본다. 늘어난 까닭(겹 캔버스 합치기)은 재 보지 않은 추정이다.</li><li>축측 높이(내려보는 각 0.52)의 여덟 방향만 쟀다. 손으로 기울인 시점, 평면·입면 단추에서는 재지 않았다. 입면 시점에서는 이웃을 그리지 않는다.</li></ul>
+<h3>다음 질문</h3><ul><li>GUI 후보 ①: 발코니와 깊게 물린 창을 단 입면(#183 의 결과를 받아). 이 뷰어의 동네 위에서 같은 각도 견주기와 quality.mjs 를 그대로 쓴다.</li><li>GUI 후보 ②: 빠른 동네와 시점별 동네. 뒤 이웃을 땅 겹에 합쳐 겹을 하나 줄이고 돌리기를 #180 만큼 빠르게 한 뒤, 평면·입면 시점과 &#39;화단 가까이&#39;에서도 이웃을 맞게 그린다(입면에서는 뒤 이웃을 실루엣으로).</li></ul>
+</section>
+<section><h2>부록 C. 출처</h2><ol class="sources"><li id="src-S1">S1. <a href="https://github.com/lvnovrthts/archlang/tree/main/research/reports/2026-12-31-viewer-ground-background" rel="noopener">카드 #180 보고서와 뷰어(research/reports/2026-12-31-viewer-ground-background: data.json, viewer/ground.js, viewer/main.js)</a> · 원전</li><li id="src-S2">S2. <a href="https://github.com/lvnovrthts/archlang/blob/main/meetings/2026-12-31-evening.md" rel="noopener">회의록 2026-12-31 저녁 회의(meetings/2026-12-31-evening.md)</a> · 원전</li><li id="src-S3">S3. <a href="https://docs.mapbox.com/mapbox-gl-js/example/3d-buildings/" rel="noopener">Mapbox GL JS 예제: Display 3D buildings</a> · 문서</li><li id="src-S4">S4. <a href="https://www.esri.com/arcgis-blog/products/arcgis-online/3d-gis/edge-styles-in-urban-environments" rel="noopener">Matt Miller, Edge styles in urban environments, ArcGIS Blog (Esri, 2018-10-29)</a> · 해설</li><li id="src-S5">S5. <a href="https://visualizingarchitecture.com/?p=5309" rel="noopener">Alex Hogrefe, Philly Diagram Study, Visualizing Architecture (2017-06-01)</a> · 해설</li><li id="src-S6">S6. <a href="https://www.cg.tuwien.ac.at/research/vis/adapt/2004_idvr/index.html" rel="noopener">Viola, Kanitsar, Gröller, Importance-Driven Volume Rendering (IEEE Visualization 2004) 연구 쪽</a> · 논문</li><li id="src-S7">S7. <a href="https://ohiostate.pressbooks.pub/exploringarchitectureandlandscape/chapter/nolli-map/" rel="noopener">Nolli Map, Exploring Architecture and Landscape (Ohio State University Pressbooks)</a> · 해설</li><li id="src-S8">S8. <a href="https://www.designingbuildings.co.uk/wiki/Architectural_modelling" rel="noopener">Designing Buildings Wiki, Architectural modelling</a> · 해설</li><li id="src-S9">S9. <a href="https://www.easylaw.go.kr/CSA/template/hwp/csm/1409/1-2-2-6/parsed/content.view.html" rel="noopener">찾기 쉬운 생활법령정보, 일조 등의 확보를 위한 건축물 높이 제한(건축법 제61조, 시행령 제86조 해설)</a> · 해설</li><li id="src-S10">S10. 이 카드의 뷰어 viewer/(hood.js·ground.js·main.js), 잰 값 measure.json, 찍은 그림 shots/, 찍는 스크립트 shoot.mjs · 원전</li><li id="src-S11">S11. 건축 도면·지도 표현 관행에 대한 일반 지식(배치도의 이웃 바닥 윤곽, 그림자로 맥락 암시, 국내 저층 주거지의 모습) · 기억</li></ol></section>
+</div>
+<footer>이 페이지는 data.json 에서 생성됐다(scripts/report). 손으로 고치지 않는다.</footer>
+</main>
+</body>
+</html>
