@@ -10,6 +10,7 @@ export function ghApi(method, path, body) {
     input: body !== undefined ? JSON.stringify(body) : undefined,
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024, // 기본 1MB 를 이슈 목록 한 쪽(100개)이 넘긴다
   });
   return out ? JSON.parse(out) : null;
 }
